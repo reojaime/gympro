@@ -8,8 +8,23 @@ PWA independiente de ChatGPT/Claude, usable en móvil (Android/iOS) y PC, sincro
 - Rutinas por días: crear, editar, duplicar, archivar/eliminar de forma segura, ordenar ejercicios; series, rango de repeticiones, carga objetivo opcional, descanso, RIR/RPE opcional y notas.
 - Entrenamiento en vivo: iniciar desde rutina, ver cada serie del último entrenamiento completado por ejercicio (aunque fuese otra rutina), registrar peso, repeticiones, RIR/RPE opcional, completar/editar/añadir/quitar series y ejercicios, pausar, recuperar y finalizar. Cronómetro configurable, basado en timestamps, aviso visual y sonido cuando se permita. No prometer vibración o avisos fiables en segundo plano.
 - Guardado automático cloud; sesión activa recuperable desde otro dispositivo. Borrador local temporal persistente (preferiblemente IndexedDB), cola idempotente y reintentos ante pérdida de conexión. Mostrar estados pendiente/sincronizado/error. No afirmar guardado cloud hasta confirmación. Evitar duplicados y conflictos silenciosos. No prometer que el almacenamiento del navegador sea infalible.
-- Historial real con fecha, duración, ejercicios, series, pesos y notas; estadísticas básicas (frecuencia, volumen de series completadas con peso, evolución por ejercicio y récords básicos). No mezclar kg y lb ni contar sesiones canceladas. Historial intacto al editar rutinas.
+- Historial real con fecha, duración, ejercicios, series, pesos y notas; estadísticas básicas (frecuencia, evolución por ejercicio y récords personales). No mezclar kg y lb ni contar sesiones canceladas. Historial intacto al editar rutinas.
 - Interfaz en español, es-ES, kg por defecto, diseño oscuro carbón y acento verde lima, modo claro opcional, responsive, controles grandes de una mano. Inspiración Hevy/Strong sin copiar diseño. Accesibilidad, estados vacíos, carga/error reales. PWA instalable según navegador.
+
+## Preferencia del propietario sobre estadísticas (todas las fases)
+**Sin volumen de entrenamiento.** No calcular ni mostrar kilogramos × repeticiones (por ejercicio, por sesión ni acumulado), ni gráficos, estadísticas o récords basados en él. Se conservan los pesos y repeticiones originales. Lo que importa: peso y repeticiones de cada serie, resultado anterior, récord de peso, récord de repeticiones con un mismo peso, evolución de cada ejercicio, RIR/RPE, sensaciones (notas) e historial.
+
+## Entrenamiento en directo (fase 4)
+Requisitos del propietario del 2026-12-09. Completan los puntos del MVP.
+- Entrar por «Entrenar»: elegir rutina y día viendo antes sus ejercicios, o entrenamiento libre. Una sola sesión abierta, siempre visible; no se puede empezar un día vacío. Pausar, reanudar, finalizar y cancelar.
+- Series: objetivos, peso y repeticiones reales (coma o punto, teclado numérico, kg), RIR/RPE opcional, calentamiento o efectiva (persistente). Nada se marca como hecho automáticamente.
+- **Memoria por ejercicio (prioridad alta):** ligada al ejercicio y al usuario, no a la rutina ni al nombre. En el entrenamiento: fecha de la última vez, columna «Anterior» por serie (copiable con un toque, sin inventar equivalencias), comparación, récord con repeticiones y fecha, aviso discreto de récord (provisional hasta finalizar), historial básico con notas sin salir de la pantalla. Sin datos, estado vacío.
+- Récords: solo series completadas, no calentamiento, de sesiones completadas; se recalculan al editar o borrar. Carga externa: más peso; repeticiones con un mismo peso. Peso corporal: sin lastre cuentan las repeticiones; con lastre, el lastre. Asistido: **menos** ayuda es mejor.
+- Descanso: arranca al completar una serie, cuenta atrás con hora absoluta (sobrevive a recargar), sumar/restar y saltar, aviso con sonido/vibración si el dispositivo lo permite. Sin promesas en segundo plano.
+- Guardado automático con estado real (guardando, guardado, sin conexión, pendiente, error). Cola local por usuario cuando se pierde la conexión; reintentos con el mismo identificador; conflictos por versión sin sobrescribir en silencio; los pendientes de una cuenta nunca se envían con otra ni se descartan al cerrar sesión.
+- Durante el entrenamiento: añadir, quitar y ordenar ejercicios y series, cambiar objetivos y descansos, notas. No modifica la rutina original.
+- Al terminar: resumen con duración, ejercicios, series, repeticiones, récords y notas, solo tras confirmar el guardado; avisar de series sin completar o cambios pendientes.
+- Fuera de la fase 4: gráficos avanzados (fase 5), importación de rutinas, funciones comerciales.
 
 ## Importar rutinas (antes de la publicación definitiva)
 Requisito añadido por el propietario el 2026-12-09. Extensión de la gestión de rutinas; no forma parte de las correcciones de la fase 3. Formato y prompt: [docs/importar-rutinas.md](docs/importar-rutinas.md).
