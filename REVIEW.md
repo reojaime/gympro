@@ -7,7 +7,7 @@ El informe anterior (correcciones de fiabilidad) está en el historial de Git: `
 ## Estado
 - Comprobaciones pedidas: hechas.
 - Migración `20261209232619_workout_reliability` (antes `20261209235900`; solo cambia el número, que asigna Supabase): **aplicada** con autorización. Las anteriores no se han modificado ni repetido.
-- Correcciones posteriores a `d292461`: **sin subir** a GitHub hasta tener autorización.
+- Correcciones posteriores a `d292461`: subidas al GitHub privado con autorización (2026-12-10).
 
 ## Cambios de código desde la última revisión (`21e4c6c`)
 1. **Cola dañada:** finalizar o terminar de corregir exige confirmar que se han revisado los datos. Si no se puede ni apartar la copia dañada, el aviso sale igualmente.
