@@ -28,3 +28,6 @@ backups/
 .claude/
 .DS_Store
 Thumbs.db
+
+# Paquetes para revisión externa
+*.diff
