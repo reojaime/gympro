@@ -1,6 +1,10 @@
-// Prueba contra el proyecto Supabase REAL (de pruebas) con dos cuentas.
+// Prueba contra el proyecto Supabase REAL (de pruebas) con dos cuentas SIN datos.
 // Uso: npm run verify:remote   (en una terminal; pide correos y contraseñas)
-// Las contraseñas no se guardan ni se muestran. Crea datos temporales y los borra.
+// Seguridad:
+//  * Se detiene si alguna cuenta ya tiene rutinas, ejercicios o entrenamientos.
+//  * Modificar y borrar solo apunta, por id, a filas creadas por esta prueba.
+//  * Al terminar borra lo creado y comprueba que no queda nada.
+//  * No guarda ni muestra contraseñas, correos ni tokens.
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
@@ -23,7 +27,7 @@ const ask = (question, secret = false) =>
     rl.question(question, (answer) => {
       hidden = false;
       if (secret) process.stdout.write("\n");
-      resolve(answer.trim());
+      resolve(secret ? answer : answer.trim());
     });
     hidden = secret;
   });
@@ -43,14 +47,27 @@ async function must(query) {
   return data;
 }
 
+// Tablas con datos de usuario, de hijas a padres.
+const TABLES = [
+  "workout_sets",
+  "session_exercises",
+  "workout_sessions",
+  "routine_exercises",
+  "routine_days",
+  "routines",
+  "exercise_favorites",
+  "custom_exercises",
+];
+
 const accounts = [];
 for (const name of ["A", "B"]) {
   const email = await ask(`Correo de la cuenta ${name}: `);
   const password = await ask(`Contraseña de la cuenta ${name} (no se ve al escribir): `, true);
-  accounts.push({ name, email, password });
+  accounts.push({ name, email, password, rows: {} });
 }
 rl.close();
 console.log("");
+const [a, b] = accounts;
 
 // 1. Registro público cerrado
 const signup = await newClient().auth.signUp({
@@ -64,10 +81,7 @@ check(
 );
 
 // 2. Contraseña incorrecta
-const wrong = await newClient().auth.signInWithPassword({
-  email: accounts[0].email,
-  password: randomUUID(),
-});
+const wrong = await newClient().auth.signInWithPassword({ email: a.email, password: randomUUID() });
 check("Contraseña incorrecta rechazada", wrong.error?.code === "invalid_credentials", wrong.error?.code);
 
 // 3. Inicio de sesión
@@ -77,11 +91,11 @@ for (const account of accounts) {
     email: account.email,
     password: account.password,
   });
+  account.password = undefined;
   check(`La cuenta ${account.name} inicia sesión`, !error, error?.code);
   if (error) process.exit(1);
   account.id = data.user.id;
 }
-const [a, b] = accounts;
 if (a.id === b.id) {
   console.log("Las dos cuentas son la misma. Usa dos distintas.");
   process.exit(1);
@@ -96,49 +110,50 @@ for (const account of accounts) {
   check(`La cuenta ${account.name} renueva la sesión y sigue operando`, renewed && !query.error, error?.code);
 }
 
-const TABLES = [
-  "custom_exercises",
-  "routines",
-  "routine_days",
-  "routine_exercises",
-  "workout_sessions",
-  "session_exercises",
-  "workout_sets",
-];
+/** Inserta una fila de prueba y recuerda su id. */
+async function add(account, table, values) {
+  const id = randomUUID();
+  (account.rows[table] ??= []).push(id);
+  await must(account.db.from(table).insert({ id, user_id: account.id, ...values }));
+  return id;
+}
 
 async function createData(account) {
-  const ids = { custom: randomUUID(), routine: randomUUID(), day: randomUUID(), session: randomUUID() };
-  account.ids = ids;
-  const user_id = account.id;
-  const db = account.db;
-  await must(db.from("custom_exercises").insert({ id: ids.custom, user_id, name: "PRUEBA ejercicio", primary_muscle: "back", equipment: "cable" }));
-  await must(db.from("exercise_favorites").insert({ user_id, custom_exercise_id: ids.custom }));
-  await must(db.from("routines").insert({ id: ids.routine, user_id, name: "PRUEBA rutina" }));
-  await must(db.from("routine_days").insert({ id: ids.day, user_id, routine_id: ids.routine, name: "PRUEBA día", position: 0 }));
-  await must(db.from("routine_exercises").insert({ user_id, routine_day_id: ids.day, custom_exercise_id: ids.custom, position: 0, target_sets: 3, target_reps_min: 8, target_reps_max: 12 }));
+  const custom = await add(account, "custom_exercises", { name: "PRUEBA ejercicio", primary_muscle: "back", equipment: "cable" });
+  await add(account, "exercise_favorites", { custom_exercise_id: custom });
+  const routine = await add(account, "routines", { name: "PRUEBA rutina" });
+  const day = await add(account, "routine_days", { routine_id: routine, name: "PRUEBA día", position: 0 });
+  await add(account, "routine_exercises", { routine_day_id: day, custom_exercise_id: custom, position: 0, target_sets: 3, target_reps_min: 8, target_reps_max: 12 });
+  account.routine = routine;
+  account.day = day;
 
   // Seis peticiones simultáneas con el mismo identificador.
+  const session = randomUUID();
+  account.rows.workout_sessions = [session];
   const calls = await Promise.all(
     Array.from({ length: 6 }, () =>
-      db.rpc("start_workout", { p_session_id: ids.session, p_routine_day_id: ids.day }),
+      account.db.rpc("start_workout", { p_session_id: session, p_routine_day_id: day }),
     ),
   );
   const errors = calls.filter((call) => call.error);
   check(`${account.name}: 6 inicios simultáneos sin errores`, errors.length === 0, `${errors.length} fallaron: ${errors[0]?.error.message}`);
-  const sessions = await must(db.from("workout_sessions").select("id"));
-  const exercises = await must(db.from("session_exercises").select("id").eq("session_id", ids.session));
-  const sets = await must(db.from("workout_sets").select("id"));
+
+  const sessions = await must(account.db.from("workout_sessions").select("id"));
+  const exercises = await must(account.db.from("session_exercises").select("id"));
+  const sets = await must(account.db.from("workout_sets").select("id"));
+  account.rows.session_exercises = exercises.map((row) => row.id);
+  account.rows.workout_sets = sets.map((row) => row.id);
   check(`${account.name}: sin duplicados (1 sesión, 1 ejercicio, 3 series)`,
-    sessions.filter((s) => s.id === ids.session).length === 1 && exercises.length === 1 && sets.length === 3,
-    `${exercises.length} ejercicios, ${sets.length} series`);
+    sessions.length === 1 && exercises.length === 1 && sets.length === 3,
+    `${sessions.length} sesiones, ${exercises.length} ejercicios, ${sets.length} series`);
 }
 
 async function snapshot(account) {
   const result = {};
-  for (const table of [...TABLES, "exercise_favorites"]) {
-    result[table] = await must(account.db.from(table).select("*").eq("user_id", account.id).order("id"));
+  for (const table of TABLES) {
+    result[table] = await must(account.db.from(table).select("*").in("id", account.rows[table]).order("id"));
   }
-  result.profiles = await must(account.db.from("profiles").select("*"));
+  result.profile = await must(account.db.from("profiles").select("*"));
   return JSON.stringify(result);
 }
 
@@ -146,64 +161,99 @@ async function attack(attacker, victim) {
   const who = `${attacker.name} contra ${victim.name}`;
   const before = await snapshot(victim);
   const leaks = [];
-  for (const table of [...TABLES, "exercise_favorites"]) {
-    const read = await attacker.db.from(table).select("id").eq("user_id", victim.id);
+
+  for (const table of TABLES) {
+    const ids = victim.rows[table];
+    const read = await attacker.db.from(table).select("id").in("id", ids);
     if (read.data?.length) leaks.push(`lee ${table}`);
     if (table !== "exercise_favorites") {
-      const update = await attacker.db.from(table).update({ user_id: attacker.id }).eq("user_id", victim.id).select("id");
+      // Escribe el mismo valor: aunque lo permitiera, no cambiaría el dueño.
+      const update = await attacker.db.from(table).update({ user_id: victim.id }).in("id", ids).select("id");
       if (update.data?.length) leaks.push(`modifica ${table}`);
     }
-    const remove = await attacker.db.from(table).delete().eq("user_id", victim.id).select("id");
+    const remove = await attacker.db.from(table).delete().in("id", ids).select("id");
     if (remove.data?.length) leaks.push(`borra ${table}`);
   }
+
   const profile = await attacker.db.from("profiles").select("id").eq("id", victim.id);
   if (profile.data?.length) leaks.push("lee el perfil");
-  const rename = await attacker.db.from("profiles").update({ display_name: "intruso" }).eq("id", victim.id).select("id");
+  // El perfil es un dato real: se intenta escribir el nombre que ya tiene.
+  const [{ display_name }] = await must(victim.db.from("profiles").select("display_name"));
+  const rename = await attacker.db.from("profiles").update({ display_name }).eq("id", victim.id).select("id");
   if (rename.data?.length) leaks.push("modifica el perfil");
-  const impersonate = await attacker.db.from("routines").insert({ user_id: victim.id, name: "intrusa" });
+
+  // Si alguno de estos intentos funcionara, la fila queda anotada para borrarla.
+  const foreign = randomUUID();
+  (victim.rows.routines ??= []).push(foreign);
+  const impersonate = await attacker.db.from("routines").insert({ id: foreign, user_id: victim.id, name: "PRUEBA intrusa" });
   if (!impersonate.error) leaks.push("crea a nombre ajeno");
-  const child = await attacker.db.from("routine_days").insert({ user_id: attacker.id, routine_id: victim.ids.routine, name: "intruso", position: 9 });
+
+  const orphan = randomUUID();
+  attacker.rows.routine_days.push(orphan);
+  const child = await attacker.db.from("routine_days").insert({ id: orphan, user_id: attacker.id, routine_id: victim.routine, name: "PRUEBA intruso", position: 9 });
   if (!child.error) leaks.push("cuelga datos de un padre ajeno");
-  const rpc = await attacker.db.rpc("start_workout", { p_session_id: randomUUID(), p_routine_day_id: victim.ids.day });
+
+  const stolen = randomUUID();
+  attacker.rows.workout_sessions.push(stolen);
+  const rpc = await attacker.db.rpc("start_workout", { p_session_id: stolen, p_routine_day_id: victim.day });
   if (!rpc.error) leaks.push("entrena con una rutina ajena");
 
   check(`${who}: no puede leer, modificar, borrar ni crear nada`, leaks.length === 0, leaks.join(", "));
   check(`${who}: los datos de ${victim.name} siguen intactos`, (await snapshot(victim)) === before);
 }
 
-/** Borra solo lo creado por esta prueba. */
-async function cleanUp(account) {
-  if (!account.ids) return;
-  const { db, ids } = account;
-  const results = [
-    await db.from("workout_sessions").delete().eq("id", ids.session),
-    await db.from("routines").delete().eq("id", ids.routine),
-    await db.from("custom_exercises").delete().eq("id", ids.custom),
-  ];
-  check(`${account.name}: datos de prueba eliminados`, results.every((r) => !r.error));
+async function checkAnonymous() {
+  const anon = newClient();
+  const open = [];
+  for (const table of [...TABLES, "profiles", "exercises"]) {
+    if (!(await anon.from(table).select("*").limit(1)).error) open.push(`lee ${table}`);
+  }
+  const id = randomUUID();
+  a.rows.routines.push(id);
+  if (!(await anon.from("routines").insert({ id, user_id: a.id, name: "PRUEBA anónima" })).error) {
+    open.push("crea rutinas");
+  }
+  check("Sin sesión no se puede leer ni crear nada", open.length === 0, open.join(", "));
 }
 
+/** Borra solo lo creado por esta prueba y comprueba que no queda nada. */
+async function cleanUp(account) {
+  const problems = [];
+  for (const table of ["workout_sessions", "routine_days", "routines", "custom_exercises"]) {
+    if (!account.rows[table]?.length) continue;
+    const { error } = await account.db.from(table).delete().in("id", account.rows[table]);
+    if (error) problems.push(`${table}: ${error.message}`);
+  }
+  for (const table of TABLES) {
+    const { data, error } = await account.db.from(table).select("id");
+    if (error || data.length) problems.push(`quedan filas en ${table}`);
+  }
+  check(`${account.name}: datos de prueba eliminados (0 filas restantes)`, problems.length === 0, problems.join(", "));
+}
+
+let safeToClean = false;
 try {
   for (const account of accounts) {
-    const open = await must(account.db.from("workout_sessions").select("id").in("status", ["active", "paused"]));
-    if (open.length) throw new Error(`La cuenta ${account.name} tiene un entrenamiento abierto.`);
+    for (const table of TABLES) {
+      const rows = await must(account.db.from(table).select("id").limit(1));
+      if (rows.length) {
+        throw new Error(`La cuenta ${account.name} ya tiene datos en ${table}. Usa cuentas de prueba vacías.`);
+      }
+    }
   }
+  safeToClean = true;
   await createData(a);
   await createData(b);
   await attack(a, b);
   await attack(b, a);
-
-  const anon = newClient();
-  const open = [];
-  for (const table of [...TABLES, "exercise_favorites", "profiles", "exercises"]) {
-    if (!(await anon.from(table).select("*").limit(1)).error) open.push(table);
-  }
-  check("Sin sesión no se puede leer ninguna tabla", open.length === 0, open.join(", "));
+  await checkAnonymous();
 } catch (error) {
   check("La prueba se completó", false, error.message);
 } finally {
-  await cleanUp(a);
-  await cleanUp(b);
+  if (safeToClean) {
+    await cleanUp(a);
+    await cleanUp(b);
+  }
   for (const account of accounts) await account.db.auth.signOut({ scope: "local" });
 }
 

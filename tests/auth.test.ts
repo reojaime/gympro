@@ -101,12 +101,17 @@ describe("validación de formularios", () => {
 describe("recuperación frente a cambio de contraseña", () => {
   const now = 1_000_000;
 
-  it.each(["recovery", "otp"])("un enlace reciente (%s) permite recuperar", (method) => {
-    expect(isRecentRecovery([{ method, timestamp: now - 60 }], now)).toBe(true);
+  it("un enlace de recuperación reciente permite recuperar", () => {
+    expect(isRecentRecovery([{ method: "recovery", timestamp: now - 60 }], now)).toBe(true);
   });
 
-  it("un acceso con contraseña no permite saltarse la contraseña actual", () => {
-    expect(isRecentRecovery([{ method: "password", timestamp: now }], now)).toBe(false);
+  it.each(["password", "otp", "magiclink", "invite"])("el método %s no cuenta", (method) => {
+    expect(isRecentRecovery([{ method, timestamp: now }], now)).toBe(false);
+  });
+
+  it("rechaza marcas de tiempo futuras", () => {
+    expect(isRecentRecovery([{ method: "recovery", timestamp: now + 3600 }], now)).toBe(false);
+    expect(isRecentRecovery([{ method: "recovery", timestamp: now + 31 }], now)).toBe(false);
   });
 
   it("un enlace antiguo o un token sin datos no sirven", () => {

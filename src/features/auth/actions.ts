@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSupabaseEnv, type SupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
+import { EMAIL_RECOVERY_ENABLED } from "./recovery";
 import { requireRecovery, requireUser } from "./session";
 import { loginSchema, newPasswordSchema, recoverySchema } from "./validation";
 
@@ -40,6 +41,7 @@ export async function requestPasswordReset(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  if (!EMAIL_RECOVERY_ENABLED) return { error: "La recuperación por correo está desactivada." };
   const email = String(formData.get("email") ?? "");
   const parsed = recoverySchema.safeParse({ email });
   if (!parsed.success) return { error: parsed.error.issues[0].message, email };
@@ -60,21 +62,16 @@ export async function requestPasswordReset(
 
 /** Consume el enlace de correo. Solo por POST: abrir el enlace no lo gasta. */
 export async function confirmEmailLink(formData: FormData) {
+  if (!EMAIL_RECOVERY_ENABLED) redirect("/login");
   const env = getSupabaseEnv();
   const code = String(formData.get("code") ?? "");
-  const tokenHash = String(formData.get("token_hash") ?? "");
-  const type = String(formData.get("type") ?? "");
 
+  // Solo PKCE: exige la cookie creada en este navegador al pedir la recuperación.
   let verified = false;
-  if (env) {
+  if (env && code) {
     const supabase = await createClient(env);
-    if (tokenHash && (type === "recovery" || type === "invite")) {
-      const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-      verified = !error;
-    } else if (code) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      verified = !error;
-    }
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    verified = !error;
   }
 
   // Destinos fijos: no se acepta ninguna URL por parámetro.

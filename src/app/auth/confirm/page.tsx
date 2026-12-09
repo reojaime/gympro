@@ -1,18 +1,22 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { confirmEmailLink } from "@/features/auth/actions";
+import { EMAIL_RECOVERY_ENABLED } from "@/features/auth/recovery";
 
 /**
  * Destino de los enlaces de correo. Mostrar la página no consume el enlace (los
  * antivirus y filtros de correo los abren solos): hace falta pulsar el botón.
+ *
+ * Solo se acepta `code` (PKCE): funciona únicamente en el navegador que pidió la
+ * recuperación, así que un enlace de otra persona no puede iniciar su sesión aquí.
  */
 export default async function ConfirmPage({
   searchParams,
 }: {
-  searchParams: Promise<{ code?: string; token_hash?: string; type?: string }>;
+  searchParams: Promise<{ code?: string }>;
 }) {
-  const { code, token_hash: tokenHash, type } = await searchParams;
-  if (!code && !tokenHash) redirect("/login?error=enlace");
+  const { code } = await searchParams;
+  if (!EMAIL_RECOVERY_ENABLED || !code) redirect("/login?error=enlace");
 
   return (
     <>
@@ -21,9 +25,7 @@ export default async function ConfirmPage({
         <p className="mt-2 text-muted">Pulsa el botón para elegir una contraseña nueva.</p>
       </header>
       <form action={confirmEmailLink} className="flex flex-col">
-        <input type="hidden" name="code" value={code ?? ""} />
-        <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
-        <input type="hidden" name="type" value={type ?? ""} />
+        <input type="hidden" name="code" value={code} />
         <button type="submit" className="h-12 rounded-lg bg-accent font-semibold text-accent-text">
           Continuar
         </button>

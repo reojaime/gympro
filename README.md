@@ -58,7 +58,6 @@ En **Authentication**:
 ### 6. Comprobar
 - [ ] Entras con las dos cuentas y cada una ve su propio correo.
 - [ ] **Cerrar sesión** te devuelve al login y http://localhost:3000/inicio ya no se abre.
-- [ ] **He olvidado mi contraseña** envía un correo y el enlace (abierto en el mismo navegador) permite cambiarla.
 - [ ] El registro público está cerrado. Ejecuta en PowerShell, sustituyendo los dos valores en mayúsculas; debe responder con un error que indique que los registros están desactivados:
 
 ```powershell
@@ -67,6 +66,25 @@ Invoke-RestMethod -Method Post -Uri "URL_DEL_PROYECTO/auth/v1/signup" -Headers @
 
 ### Sobre los correos
 El servicio de correo incluido en Supabase tiene límites muy bajos y puede que solo entregue a direcciones del equipo del proyecto. Si el correo de recuperación no llega a la segunda cuenta, habrá que configurar un proveedor SMTP propio (decisión pendiente).
+
+## Recuperar una contraseña (administrador)
+La recuperación por correo está desactivada. Si alguien olvida su contraseña:
+
+1. En Supabase, abre **SQL Editor** y ejecuta, sustituyendo los dos valores en mayúsculas (la contraseña temporal, de 12 caracteres o más):
+
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('CONTRASEÑA_TEMPORAL', extensions.gen_salt('bf'))
+where email = 'CORREO_DE_LA_PERSONA';
+
+delete from auth.sessions
+where user_id = (select id from auth.users where email = 'CORREO_DE_LA_PERSONA');
+```
+
+2. La persona entra con la temporal y la cambia enseguida en **Cambiar contraseña**.
+3. Borra la consulta del SQL Editor para que la temporal no quede guardada.
+
+No borres y vuelvas a crear el usuario: **se perderían todos sus datos**.
 
 ## Estructura
 
