@@ -2,8 +2,10 @@
 - Fase 1: diseño de base de datos cerrado e implementado como migración versionada.
 - Fase 2: **código local terminado, pendiente de verificación contra Supabase real y de aprobación del propietario.**
   - Hecho: Git (rama `fase-2`), Next.js, migración con RLS, pruebas de aislamiento, login, recuperación, cambio de contraseña, cierre de sesión, rutas privadas, README.
-  - Pendiente (requiere al propietario): crear/configurar el proyecto Supabase, aplicar la migración, cerrar el registro, crear las dos cuentas y seguir la lista de comprobación del README.
-  - Pendiente (requiere autorización): repositorio privado en GitHub y preparación del proyecto en Vercel. Nada remoto se ha tocado.
+  - Hecho en Supabase (autorizado por el propietario): proyecto de pruebas `gympro` (ref `pdxrlickzbayqmjyxjia`, eu-central-1, plan gratuito) y migración `initial_schema` aplicada. Comprobado: sin avisos del analizador de seguridad, RLS en las 10 tablas, 401 sin sesión. No volver a ejecutar la migración (README paso 1 y 2 ya hechos; `.env.local` creado).
+  - Nota: la versión registrada en Supabase no coincide con la fecha del nombre del archivo local; ajustarlo antes de usar `supabase db push`.
+  - Pendiente (requiere al propietario): cerrar el registro público (sigue abierto), configurar URLs, crear las dos cuentas y seguir la lista de comprobación del README.
+  - Pendiente (requiere autorización): repositorio privado en GitHub y preparación del proyecto en Vercel.
 - Fases 3–6: no iniciadas. No empezar sin aprobación.
 
 ## Decisiones de diseño
