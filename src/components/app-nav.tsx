@@ -1,11 +1,12 @@
 "use client";
 
-import { ClipboardList, Dumbbell, House, UserRound } from "lucide-react";
+import { CirclePlay, ClipboardList, Dumbbell, House, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const ITEMS = [
   { href: "/inicio", label: "Inicio", Icon: House },
+  { href: "/entrenar", label: "Entrenar", Icon: CirclePlay },
   { href: "/rutinas", label: "Rutinas", Icon: ClipboardList },
   { href: "/ejercicios", label: "Ejercicios", Icon: Dumbbell },
   { href: "/perfil", label: "Perfil", Icon: UserRound },

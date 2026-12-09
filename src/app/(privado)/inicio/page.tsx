@@ -18,7 +18,7 @@ export default async function HomePage() {
       .eq("is_archived", false),
     supabase
       .from("workout_sessions")
-      .select("name, started_at")
+      .select("id, name, started_at")
       .eq("status", "completed")
       .order("started_at", { ascending: false })
       .limit(1),
@@ -108,7 +108,10 @@ export default async function HomePage() {
           <h2 id="ultima-sesion" className="text-xl font-bold">
             Última sesión
           </h2>
-          <div className="card flex items-start gap-4 p-5">
+          <Link
+            href={lastSession ? `/entrenar/${lastSession.id}` : "/entrenar"}
+            className="card flex items-start gap-4 p-5 hover:border-accent"
+          >
             <History aria-hidden size={26} className="shrink-0 text-muted" />
             {lastSession ? (
               <div>
@@ -118,12 +121,10 @@ export default async function HomePage() {
             ) : (
               <div>
                 <p className="font-semibold">Sin entrenamientos todavía</p>
-                <p className="text-sm text-muted">
-                  Registrar entrenamientos aún no está disponible. Llegará en la próxima fase.
-                </p>
+                <p className="text-sm text-muted">Toca aquí para empezar el primero.</p>
               </div>
             )}
-          </div>
+          </Link>
         </section>
       </div>
     </>

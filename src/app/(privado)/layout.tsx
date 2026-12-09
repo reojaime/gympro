@@ -1,12 +1,22 @@
 import { Suspense, type ReactNode } from "react";
+import { ActiveWorkout } from "@/components/active-workout";
 import { AppNav } from "@/components/app-nav";
 import { ConflictNotice } from "@/components/notice";
+import { userDb } from "@/lib/user-db";
 
 // El contenido privado se genera en cada petición: nunca se prerrenderiza ni se
 // cachea. Cada página sigue llamando a requireUser().
 export const dynamic = "force-dynamic";
 
-export default function PrivateLayout({ children }: { children: ReactNode }) {
+export default async function PrivateLayout({ children }: { children: ReactNode }) {
+  const { supabase } = await userDb();
+  // Si esta consulta falla solo se pierde el aviso, no la pantalla.
+  const { data: open } = await supabase
+    .from("workout_sessions")
+    .select("id, name, status")
+    .in("status", ["active", "paused"])
+    .maybeSingle();
+
   return (
     <>
       <a
@@ -24,6 +34,7 @@ export default function PrivateLayout({ children }: { children: ReactNode }) {
           <Suspense>
             <ConflictNotice />
           </Suspense>
+          {open && <ActiveWorkout id={open.id} name={open.name} paused={open.status === "paused"} />}
           {children}
         </main>
       </div>

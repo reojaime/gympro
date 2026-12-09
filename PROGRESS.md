@@ -2,7 +2,7 @@
 - Fase 1: cerrada.
 - Fase 2: aprobada por el propietario el 2026-12-09.
 - Fase 3 (rama `fase-3`): correcciones de la revisión hechas (134/134, build, audit 0, 11/11 en Supabase real; detalle en REVIEW.md). Aislamiento comprobado también en pantalla con la segunda cuenta. **Aprobada** el 2026-12-09. Pendiente de respaldar en GitHub.
-- Fase 4 (rama `fase-4`): en desarrollo.
+- Fase 4 (rama `fase-4`): programada y con pruebas locales. **Pendiente:** aplicar la migración `workout_logging` en Supabase (requiere permiso), pruebas en la app, capturas e informe.
 - Fases 5–6: pendientes.
 - Preferencia permanente: **sin métricas de volumen** (kg × repeticiones) en ninguna fase.
 - Importar rutinas (JSON y CSV): requisito registrado el 2026-12-09, **sin programar**. Hacer antes de la publicación definitiva, como extensión de rutinas. Hecho: requisito, formato y prompt (`docs/importar-rutinas.md`). Pendiente: lectura y validación, alias de ejercicios (migración nueva), resolución manual, vista previa, guardado transaccional y pruebas.

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ActionButton, PageHeader } from "@/components/ui";
 import { setTheme } from "@/features/profile/actions";
 import { ProfileForm } from "@/features/profile/profile-form";
+import { LogoutForm } from "@/features/workouts/pending";
 import { THEME_COOKIE } from "@/lib/theme";
 import { must, userDb } from "@/lib/user-db";
 
@@ -28,11 +29,7 @@ export default async function ProfilePage() {
           <Link href="/cambiar-contrasena" className="btn">
             Cambiar contraseña
           </Link>
-          <form action="/auth/logout" method="post" className="flex flex-col">
-            <button type="submit" className="btn">
-              Cerrar sesión
-            </button>
-          </form>
+          <LogoutForm userId={user.id} />
         </div>
       </div>
     </>
