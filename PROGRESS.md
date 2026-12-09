@@ -21,5 +21,5 @@ CSP completa, límites de acceso adicionales, revisión de dependencias.
 - Claves compuestas `(id, user_id)`. Ejercicios en uso se archivan; borrar una rutina conserva el historial.
 - Una sesión abierta por usuario; `start_workout()` atómico e idempotente. Columna `version` para conflictos.
 - Auth solo en servidor, cookies `httpOnly`.
-- Biblioteca de 94 ejercicios cargada por migración. Reordenar y duplicar rutinas mediante funciones SQL atómicas.
+- Biblioteca de 89 ejercicios cargada por migración. Reordenar y duplicar rutinas mediante funciones SQL atómicas.
 - Perfil: nombre y modo claro/oscuro. La unidad lb no se ofrece todavía.
