@@ -1,32 +1,43 @@
-# Informe final de la Fase 2
+# Informe de la Fase 3
 
-2026-12-09 · rama `fase-2` · GitHub privado `reojaime/gympro` · código de la app en `0e5b6b8` · **pendiente de aprobación del propietario**.
+2026-12-09 · rama `fase-3` (base `fase-2`) · código de la app en `2551a62` · **pendiente de aprobación del propietario**.
 
-## Requisitos completados
-- Next.js, Git, rutas privadas, inicio y cierre de sesión, cambio de contraseña exigiendo la actual.
-- Cierre de sesión que borra las cookies aunque Supabase falle; respuestas privadas con `no-store`.
-- Base de datos con RLS y claves compuestas. Migraciones aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`.
-- Registro público cerrado; contraseña mínima 12.
-- Recuperación por correo desactivada; se hace por vía administrativa (README). Para reactivarla ya solo admite `amr` = `recovery` reciente (rechaza fechas futuras) y código PKCE.
-- Prueba remota limitada a filas creadas por ella, con cuentas vacías y limpieza verificada.
-- Respaldo en GitHub privado (`main` y `fase-2`), con `package-lock.json` y sin secretos en el historial.
+## Objetivo
+Interfaz, biblioteca de ejercicios, perfil y gestión de rutinas con persistencia.
 
-## Pruebas reales ejecutadas
-- `npm run verify:remote` contra Supabase, 17/17: alta pública y contraseña incorrecta rechazadas; ambas cuentas inician y renuevan sesión; 6 inicios simultáneos por cuenta sin errores ni duplicados; aislamiento A↔B (leer, modificar, borrar, crear); anónimo sin acceso; datos temporales eliminados.
-- En la app (propietario): acceso, cambio de contraseña y cierre de sesión.
-- Recuperación administrativa de contraseña por SQL en la segunda cuenta.
-- Repositorio de GitHub: una petición sin sesión devuelve 404.
+## Cambios
+- Interfaz móvil oscura con acento lima, modo claro opcional, navegación inferior, estados vacío, de carga y de error.
+- Biblioteca de 89 ejercicios: búsqueda sin tildes, filtros por músculo y equipo, favoritos; ejercicios propios editables y archivables.
+- Rutinas: crear, editar, duplicar, archivar, eliminar; días; ordenar; series, rango de repeticiones, peso, descanso, RIR/RPE y notas.
+- Perfil: nombre, tema, cambiar contraseña, cerrar sesión.
+- Archivos: `src/features/{exercises,routines,profile}`, `src/app/(privado)`, `src/app/(acceso)` (páginas públicas movidas), `src/components`.
+
+## Decisiones
+- Migraciones `20261209200740_exercise_library` y `20261209200753_routine_functions` (aplicadas con autorización; contenido remoto idéntico al local).
+- Reordenar y duplicar con funciones SQL `SECURITY INVOKER`: atómicas y sujetas a RLS.
+- Única dependencia nueva: `lucide-react` (iconos, prevista en la arquitectura).
 
 ## Pruebas locales
-`npm run check` (lint, tipos, 108/108, build) correcto sobre `0e5b6b8`; `npm test` repetido tras renombrar la migración. `npm audit`: 0 vulnerabilidades (sin cambios de dependencias desde entonces).
+`npm run check` (lint, tipos, 127/127, build) correcto sobre `2551a62`; `npm test` repetido tras renombrar las migraciones. Incluye RLS de las funciones nuevas (no actúan sobre rutinas ajenas ni sin sesión).
 
-## Aplazado hasta antes de publicar
-- Envío de correo propio, reactivar y probar la recuperación.
-- Opción de Supabase «Require current password when updating».
-- 2FA en Supabase, GitHub y Vercel.
+## Pruebas reales (app local contra Supabase, tamaño móvil)
+- Crear rutina, añadir dos ejercicios, rechazar un rango de repeticiones inválido, guardar peso «62,5».
+- Reordenar, duplicar y eliminar la copia.
+- Buscar «biceps barra», marcar y quitar favorito, crear ejercicio propio.
+- Modo claro y vuelta al oscuro.
+- El propietario creó además una rutina propia. Datos de prueba borrados después.
+- Analizador de Supabase: un aviso, protección de contraseñas filtradas desactivada (solo disponible en plan de pago).
 
-## Aplazado a la Fase 6
-CSP completa, límites de acceso adicionales, revisión de dependencias.
+## No probado
+Archivar rutinas y ejercicios, editar un ejercicio propio, varios días (añadir, renombrar, mover, eliminar), guardar el nombre del perfil, escritorio, dispositivos reales y la segunda cuenta en estas pantallas.
+
+## Riesgos y limitaciones
+- Todavía no se puede registrar un entrenamiento (Fase 4).
+- Si falla el segundo paso al crear una rutina, queda sin «Día 1»; se puede añadir a mano.
+- La unidad lb no se ofrece.
+
+## Aplazado
+Antes de publicar: envío de correo y recuperación, «Require current password when updating», 2FA. Fase 6: CSP completa, límites de acceso, revisión de dependencias.
 
 ## Siguiente
-Fase 3 (interfaz, biblioteca de ejercicios, rutinas), solo tras la aprobación.
+Fase 4 (entrenamiento en vivo), solo tras la aprobación.
