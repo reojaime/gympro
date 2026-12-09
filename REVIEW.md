@@ -19,15 +19,14 @@ Historial de Git sin claves ni contraseñas; solo `.env.example` versionado.
 ## Pruebas reales ejecutadas (Supabase)
 - Migraciones aplicadas: `20261209191330_initial_schema` y `20261209194421_start_workout_lock` (autorizada por el propietario). Función remota idéntica a la local; `anon` no puede ejecutarla. Cuentas: 2, sin datos.
 - `npm run verify:remote` (ejecutado por el propietario, 17/17 OK): alta pública y contraseña incorrecta rechazadas; ambas cuentas inician y renuevan sesión; 6 `start_workout` simultáneos por cuenta sin errores ni duplicados; A↔B no pueden leer, modificar, borrar ni crear datos ajenos; anónimo sin acceso; datos temporales eliminados (0 filas).
+- En la app, probado por el propietario: inicio de sesión, cambio de contraseña (sustituyendo la débil) y cierre de sesión.
 - La contraseña de la segunda cuenta se restableció con el procedimiento administrativo (SQL) y funcionó.
 - Alta pública sin contraseña: rechazada (422 `signup_disabled`).
 - Analizador de seguridad sin avisos; 401 sin sesión.
 - Inicio, persistencia y cierre de sesión (con el código anterior de cierre).
 
 ## Falta para cerrar
-1. Confirmar que la cuenta del propietario ya no usa la contraseña débil.
-2. Inicio, cambio de contraseña y cierre de sesión en la app con el código actual.
-3. Subida a GitHub privado (requiere autorización).
+1. Subida a GitHub privado (requiere autorización).
 
 ## Aplazado hasta antes de publicar
 - Envío de correo propio, reactivar y probar la recuperación.
