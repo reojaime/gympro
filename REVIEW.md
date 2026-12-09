@@ -1,43 +1,59 @@
-# Informe de la Fase 3
+# Informe de la Fase 3 (correcciones de la revisión)
 
-2026-12-09 · rama `fase-3` (base `fase-2`) · código de la app en `2551a62` · **pendiente de aprobación del propietario**.
+2026-12-09 · rama `fase-3` (base `fase-2`) · código de la app en `6722151` · **pendiente de aprobación del propietario**.
 
 ## Objetivo
-Interfaz, biblioteca de ejercicios, perfil y gestión de rutinas con persistencia.
+Atender la aprobación condicionada: diseño adaptable, página de inicio, rutinas fiables y pruebas pendientes.
 
 ## Cambios
-- Interfaz móvil oscura con acento lima, modo claro opcional, navegación inferior, estados vacío, de carga y de error.
-- Biblioteca de 89 ejercicios: búsqueda sin tildes, filtros por músculo y equipo, favoritos; ejercicios propios editables y archivables.
-- Rutinas: crear, editar, duplicar, archivar, eliminar; días; ordenar; series, rango de repeticiones, peso, descanso, RIR/RPE y notas.
-- Perfil: nombre, tema, cambiar contraseña, cerrar sesión.
-- Archivos: `src/features/{exercises,routines,profile}`, `src/app/(privado)`, `src/app/(acceso)` (páginas públicas movidas), `src/components`.
+- **Diseño:** barra inferior en móvil, barra estrecha en tableta, barra lateral en PC; contenido en columnas. Mismos colores y modo claro/oscuro. Bordes de campos con más contraste.
+- **Inicio** (`/inicio`): saludo con el nombre del perfil, número de rutinas y ejercicios, accesos, y última sesión. Dice claramente que registrar entrenamientos aún no está disponible.
+- **Rutinas:** migración nueva `20261209203424_routine_reliability` (aplicada con autorización; funciones remotas idénticas a las locales).
+  - `create_routine`: rutina y «Día 1» en una transacción, repetible sin duplicar.
+  - `add_routine_day`, `add_routine_exercise`: bloquean la fila padre y calculan la posición dentro de la transacción; el identificador lo pone el cliente, así un reintento no duplica. Un identificador usado para otra cosa da error.
+  - Todas `SECURITY INVOKER`, sin acceso anónimo. `nextPosition()` eliminado; ya no se ignoran errores 23505.
+  - Editar, archivar y eliminar comprueban filas afectadas; si otro dispositivo cambió el dato, se avisa en lugar de informar éxito.
+- Pantalla «No encontrado» en español.
+- **Requisito nuevo del propietario** (importar rutinas): solo documentado en `REQUIREMENTS.md` y `docs/importar-rutinas.md`. Sin código.
+- Archivos principales: `src/components/{app-nav,notice}.tsx`, `src/app/(privado)`, `src/features/routines`, `scripts/verify-routines.mjs`.
 
 ## Decisiones
-- Migraciones `20261209200740_exercise_library` y `20261209200753_routine_functions` (aplicadas con autorización; contenido remoto idéntico al local).
-- Reordenar y duplicar con funciones SQL `SECURITY INVOKER`: atómicas y sujetas a RLS.
-- Única dependencia nueva: `lucide-react` (iconos, prevista en la arquitectura).
+- Conflictos entre dispositivos con `updated_at` y bloqueos de fila; sin infraestructura nueva.
+- Los 89 ejercicios no cambian. Sin imágenes, vídeos ni APIs externas.
 
-## Pruebas locales
-`npm run check` (lint, tipos, 127/127, build) correcto sobre `2551a62`; `npm test` repetido tras renombrar las migraciones. Incluye RLS de las funciones nuevas (no actúan sobre rutinas ajenas ni sin sesión).
+## Resultados reales
+- `npm run check`: lint, tipos, **134/134** pruebas y build correctos.
+- `npm audit`: 0 vulnerabilidades.
+- `npm run verify:routines` contra Supabase real: **11/11**. Peticiones simultáneas y repetidas sin duplicados; lista de orden desactualizada rechazada; ejercicio archivado sigue en la rutina; una segunda sesión de A ve sus datos; B no ve ni modifica lo de A; datos previos intactos.
+- Analizador de seguridad de Supabase: un aviso (protección de contraseñas filtradas, solo en plan de pago).
 
-## Pruebas reales (app local contra Supabase, tamaño móvil)
-- Crear rutina, añadir dos ejercicios, rechazar un rango de repeticiones inválido, guardar peso «62,5».
-- Reordenar, duplicar y eliminar la copia.
-- Buscar «biceps barra», marcar y quitar favorito, crear ejercicio propio.
-- Modo claro y vuelta al oscuro.
-- El propietario creó además una rutina propia. Datos de prueba borrados después.
-- Analizador de Supabase: un aviso, protección de contraseñas filtradas desactivada (solo disponible en plan de pago).
+### En la app, con registros de prueba
+Correcto: crear rutina; añadir tres días; renombrar, reordenar y eliminar un día; añadir ejercicio y editar objetivos; quitarlo; duplicar; archivar, recuperar y eliminar rutinas; crear, editar, archivar y recuperar un ejercicio propio (archivado, sigue en la rutina); favorito persistente tras recargar; cambiar el nombre del perfil; modo claro; cerrar sesión (`/rutinas` redirige al acceso); dirección de una rutina borrada muestra «No encontrado».
+
+### Pantallas y accesibilidad
+- Sin desplazamiento horizontal a **320, 390, 768 y 1440 px** en las pantallas revisadas.
+- Contraste calculado en ambos temas: texto entre 5,3:1 y 17,9:1; botón principal 13,4:1 (oscuro) y 6,2:1 (claro); borde de campos ≥ 3,6:1.
+- Botones de 48 px de alto, foco visible, enlace para saltar al contenido.
+- 12 capturas reales (móvil 390 px y escritorio 1440 px, reducidas por la herramienta) en `capturas/`, fuera de Git porque muestran el correo. Corregido durante la revisión: el Perfil se veía estirado en PC.
 
 ## No probado
-Archivar rutinas y ejercicios, editar un ejercicio propio, varios días (añadir, renombrar, mover, eliminar), guardar el nombre del perfil, escritorio, dispositivos reales y la segunda cuenta en estas pantallas.
+- Aislamiento **visual** con la segunda cuenta tras cerrar sesión (el aislamiento de datos sí está probado). Pendiente.
+- Otro navegador o dispositivo físico (solo segunda sesión por API).
+- Las pantallas de carga y de error inesperado no se forzaron; tampoco el aviso de conflicto desde la interfaz.
+- `npm run verify:remote` (exige cuentas sin datos).
 
 ## Riesgos y limitaciones
 - Todavía no se puede registrar un entrenamiento (Fase 4).
-- Si falla el segundo paso al crear una rutina, queda sin «Día 1»; se puede añadir a mano.
+- Una vez, en desarrollo, la consola mostró «The server could not finish this Suspense boundary»; la página se recuperó y no se ha podido reproducir.
 - La unidad lb no se ofrece.
 
+## Tareas manuales
+- Entrar con la segunda cuenta para la comprobación pendiente.
+- Queda en la cuenta A el ejercicio «PRUEBA Claude editado»; se archivará al terminar esa comprobación.
+- Autorizar la subida a GitHub.
+
 ## Aplazado
-Antes de publicar: envío de correo y recuperación, «Require current password when updating», 2FA. Fase 6: CSP completa, límites de acceso, revisión de dependencias.
+Antes de publicar: importar rutinas, envío de correo y recuperación, «Require current password when updating», 2FA. Fase 6: CSP completa, límites de acceso, revisión de dependencias.
 
 ## Siguiente
 Fase 4 (entrenamiento en vivo), solo tras la aprobación.

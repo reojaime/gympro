@@ -1,6 +1,6 @@
 # GYMPRO
 
-Registro de entrenamientos (PWA en construcción). Estado: **Fase 2** — base del proyecto, base de datos y acceso con correo y contraseña. Todavía no hay rutinas ni entrenamientos en pantalla.
+Registro de entrenamientos (PWA en construcción). Estado: **Fase 3** — acceso, página de inicio, biblioteca de ejercicios, rutinas y perfil, adaptado a móvil, tableta y PC. Todavía no se pueden registrar entrenamientos. La importación de rutinas está definida en [docs/importar-rutinas.md](docs/importar-rutinas.md), sin programar.
 
 ## Requisitos
 - Node.js 22.12 o superior (probado con 24.15) y Git.
@@ -30,7 +30,7 @@ En https://supabase.com/dashboard pulsa **New project**. Región: **Central EU (
 ### 2. Crear las tablas
 1. Abre los archivos de `supabase/migrations/` **en orden de nombre**.
 2. Por cada uno: en Supabase, **SQL Editor** → **New query** → pega el contenido → **Run**.
-3. Cada archivo se ejecuta **una sola vez**. En el proyecto `gympro` ya está aplicado el inicial: no lo repitas.
+3. Cada archivo se ejecuta **una sola vez**. En el proyecto `gympro` ya están aplicados todos: no los repitas.
 
 ### Cambios futuros de la base de datos
 1. Crear un archivo nuevo en `supabase/migrations/` (nunca editar uno ya aplicado).
@@ -91,7 +91,7 @@ No borres y vuelvas a crear el usuario: **se perderían todos sus datos**.
 
 ```
 src/app/            páginas
-src/features/auth/  acceso, recuperación y sesión
+src/features/       acceso, ejercicios, rutinas y perfil
 src/components/     piezas de interfaz compartidas
 src/lib/            configuración y cliente de Supabase
 src/proxy.ts        protege las rutas privadas y renueva la sesión
