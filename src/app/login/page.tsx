@@ -6,13 +6,22 @@ import { getSupabaseEnv } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
+const NOTICES: Record<string, string> = {
+  cambiada: "Contraseña actualizada. Entra con la nueva.",
+  "cambiada-sin-cierre":
+    "Contraseña actualizada, pero no se pudieron cerrar otras sesiones abiertas.",
+  "salida-local":
+    "Sesión cerrada en este dispositivo. No se pudo confirmar con el servidor.",
+};
+
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; aviso?: string }>;
 }) {
   if (await getUser()) redirect("/inicio");
-  const { error } = await searchParams;
+  const { error, aviso } = await searchParams;
+  const notice = aviso && Object.hasOwn(NOTICES, aviso) ? NOTICES[aviso] : null;
 
   return (
     <>
@@ -25,6 +34,11 @@ export default async function LoginPage({
       {!getSupabaseEnv() && (
         <p role="alert" className="rounded-lg border border-line bg-surface p-3 text-sm">
           Falta conectar Supabase. Sigue los pasos del archivo README.md.
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="text-sm text-accent">
+          {notice}
         </p>
       )}
       {error === "enlace" && (

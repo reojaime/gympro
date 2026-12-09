@@ -1,8 +1,10 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { isRecentRecovery } from "@/features/auth/recovery";
 import { loginSchema, newPasswordSchema } from "@/features/auth/validation";
 import { getSupabaseEnv } from "@/lib/env";
 import { isPublicPath } from "@/lib/routes";
+import { isSameOrigin } from "@/lib/same-origin";
 import { proxy } from "@/proxy";
 
 function configure(key = "sb_publishable_valor_de_prueba") {
@@ -46,13 +48,13 @@ describe("configuración", () => {
 
 describe("rutas protegidas", () => {
   it("solo son públicas las rutas de acceso", () => {
-    expect(["/login", "/recuperar", "/auth/confirm"].every(isPublicPath)).toBe(true);
-    for (const path of ["/", "/inicio", "/actualizar-contrasena", "/login/otra", "/rutinas"]) {
+    expect(["/login", "/recuperar", "/auth/confirm", "/auth/logout"].every(isPublicPath)).toBe(true);
+    for (const path of ["/", "/inicio", "/cambiar-contrasena", "/nueva-contrasena", "/rutinas"]) {
       expect(isPublicPath(path)).toBe(false);
     }
   });
 
-  it.each(["/", "/inicio", "/actualizar-contrasena", "/ruta-nueva"])(
+  it.each(["/", "/inicio", "/cambiar-contrasena", "/nueva-contrasena", "/ruta-nueva"])(
     "sin sesión, %s redirige a /login",
     async (path) => {
       configure();
@@ -94,4 +96,41 @@ describe("validación de formularios", () => {
     expect(check("ñ".repeat(37))).toBe(false);
     expect(check("a".repeat(12), "b".repeat(12))).toBe(false);
   });
+});
+
+describe("recuperación frente a cambio de contraseña", () => {
+  const now = 1_000_000;
+
+  it.each(["recovery", "otp"])("un enlace reciente (%s) permite recuperar", (method) => {
+    expect(isRecentRecovery([{ method, timestamp: now - 60 }], now)).toBe(true);
+  });
+
+  it("un acceso con contraseña no permite saltarse la contraseña actual", () => {
+    expect(isRecentRecovery([{ method: "password", timestamp: now }], now)).toBe(false);
+  });
+
+  it("un enlace antiguo o un token sin datos no sirven", () => {
+    expect(isRecentRecovery([{ method: "recovery", timestamp: now - 3600 }], now)).toBe(false);
+    expect(isRecentRecovery(undefined, now)).toBe(false);
+  });
+});
+
+describe("cierre de sesión y caché", () => {
+  const headers = (origin?: string) =>
+    new Headers({ host: "localhost:3000", ...(origin ? { origin } : {}) });
+
+  it("solo acepta peticiones de la propia aplicación", () => {
+    expect(isSameOrigin(headers("http://localhost:3000"))).toBe(true);
+    expect(isSameOrigin(headers("https://atacante.example"))).toBe(false);
+    expect(isSameOrigin(headers("null"))).toBe(false);
+    expect(isSameOrigin(headers())).toBe(false);
+  });
+
+  it.each(["/login", "/inicio", "/auth/confirm", "/auth/logout"])(
+    "%s no se guarda en caché",
+    async (path) => {
+      configure();
+      expect((await visit(path)).headers.get("cache-control")).toBe("private, no-store");
+    },
+  );
 });

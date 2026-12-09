@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { signOut } from "@/features/auth/actions";
 import { requireUser } from "@/features/auth/session";
 
 export default async function HomePage() {
@@ -13,12 +12,12 @@ export default async function HomePage() {
       </header>
       <p className="text-muted">Las rutinas y los entrenamientos llegarán en las próximas fases.</p>
       <Link
-        href="/actualizar-contrasena"
+        href="/cambiar-contrasena"
         className="flex h-12 items-center justify-center rounded-lg border border-line"
       >
         Cambiar contraseña
       </Link>
-      <form action={signOut} className="flex flex-col">
+      <form action="/auth/logout" method="post" className="flex flex-col">
         <button type="submit" className="h-12 rounded-lg border border-line">
           Cerrar sesión
         </button>

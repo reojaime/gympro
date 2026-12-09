@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
+import { isRecentRecovery } from "./recovery";
 
 /** Usuario verificado contra el servidor de Auth, o null. */
 export const getUser = cache(async () => {
@@ -17,4 +18,14 @@ export async function requireUser() {
   const user = await getUser();
   if (!user) redirect("/login");
   return user;
+}
+
+/** Solo para sesiones abiertas con un enlace de recuperación reciente. */
+export async function requireRecovery() {
+  await requireUser();
+  const env = getSupabaseEnv();
+  if (!env) redirect("/login");
+  const supabase = await createClient(env);
+  const { data } = await supabase.auth.getClaims();
+  if (!isRecentRecovery(data?.claims.amr)) redirect("/cambiar-contrasena");
 }

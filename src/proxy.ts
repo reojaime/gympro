@@ -9,7 +9,18 @@ import { cookieOptions } from "@/lib/supabase/cookies";
  * comprobación de cada página privada ni a RLS en la base de datos.
  */
 export async function proxy(request: NextRequest) {
-  const isPublic = isPublicPath(request.nextUrl.pathname);
+  // Ninguna respuesta dependiente de la sesión debe quedar en caché.
+  const response = await handle(request);
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
+async function handle(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  // Al cerrar sesión no se renueva nada: la propia ruta borra las cookies.
+  if (pathname === "/auth/logout") return NextResponse.next({ request });
+
+  const isPublic = isPublicPath(pathname);
   const env = getSupabaseEnv();
   if (!env) return isPublic ? NextResponse.next({ request }) : toLogin(request);
 

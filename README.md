@@ -17,6 +17,7 @@ Registro de entrenamientos (PWA en construcción). Estado: **Fase 2** — base d
 | `npm run typecheck` | Revisión de tipos |
 | `npm run build` | Compila la versión de producción |
 | `npm run check` | Los cuatro anteriores seguidos |
+| `npm run verify:remote` | Prueba el aislamiento entre dos cuentas en Supabase real (pide sus contraseñas) |
 
 ## Conectar con Supabase (una sola vez)
 
@@ -26,9 +27,16 @@ Usa un proyecto **de pruebas**, vacío. Los nombres de los menús de Supabase pu
 En https://supabase.com/dashboard pulsa **New project**. Región: **Central EU (Frankfurt)**. Plan **Free**. Guarda la contraseña de la base de datos en un gestor de contraseñas (no la pegues en ningún chat).
 
 ### 2. Crear las tablas
-1. Abre el archivo `supabase/migrations/20261209000001_initial_schema.sql` y copia todo.
-2. En Supabase: **SQL Editor** → **New query** → pega → **Run**.
-3. Debe terminar sin errores. Ejecútalo **una sola vez**.
+1. Abre los archivos de `supabase/migrations/` **en orden de nombre**.
+2. Por cada uno: en Supabase, **SQL Editor** → **New query** → pega el contenido → **Run**.
+3. Cada archivo se ejecuta **una sola vez**. En el proyecto `gympro` ya está aplicado el inicial: no lo repitas.
+
+### Cambios futuros de la base de datos
+1. Crear un archivo nuevo en `supabase/migrations/` (nunca editar uno ya aplicado).
+2. Probarlo con `npm test`.
+3. Aplicarlo en Supabase (conector o SQL Editor), con autorización del propietario.
+4. Si Supabase le asigna otro número de versión, renombrar el archivo local para que coincida.
+5. Comprobar que `supabase/schema-fingerprint.sql` da el mismo resultado en el SQL Editor y en local.
 
 No ejecutes nunca `supabase/tests/supabase-stub.sql`: es solo para las pruebas locales.
 

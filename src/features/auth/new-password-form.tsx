@@ -2,14 +2,26 @@
 
 import { useActionState } from "react";
 import { Feedback, Field, SubmitButton } from "@/components/form";
-import { updatePassword } from "./actions";
+import { changePassword, resetPassword } from "./actions";
 import { MIN_PASSWORD_LENGTH } from "./validation";
 
-export function NewPasswordForm() {
-  const [state, action, pending] = useActionState(updatePassword, {});
+export function NewPasswordForm({ mode }: { mode: "reset" | "change" }) {
+  const [state, action, pending] = useActionState(
+    mode === "reset" ? resetPassword : changePassword,
+    {},
+  );
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      {mode === "change" && (
+        <Field
+          label="Contraseña actual"
+          name="current"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
+      )}
       <Field
         label="Contraseña nueva"
         name="password"
