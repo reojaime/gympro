@@ -1,7 +1,7 @@
 # Estado de GYMPRO (actualizado 2026-12-09)
 - Fase 1: cerrada.
-- Fase 2: completada y probada (`verify:remote` 17/17), respaldada en GitHub privado `reojaime/gympro`. Pendiente solo la aprobación del propietario. Detalle en REVIEW.md.
-- Fase 3 (interfaz, biblioteca de ejercicios, rutinas): no iniciada; esperar aprobación del propietario.
+- Fase 2: aprobada por el propietario el 2026-12-09.
+- Fase 3 (rama `fase-3`): programada y con pruebas locales superadas (127/127, build). **Pendiente:** aplicar en Supabase `20261209210000_exercise_library` y `20261209210001_routine_functions` (con autorización), probar las pantallas con sesión real, informe y subida a GitHub.
 - Fases 4–6: pendientes.
 
 ## Supabase
@@ -21,4 +21,5 @@ CSP completa, límites de acceso adicionales, revisión de dependencias.
 - Claves compuestas `(id, user_id)`. Ejercicios en uso se archivan; borrar una rutina conserva el historial.
 - Una sesión abierta por usuario; `start_workout()` atómico e idempotente. Columna `version` para conflictos.
 - Auth solo en servidor, cookies `httpOnly`.
-- Fase 3: carga inicial de la biblioteca de ejercicios (tabla vacía).
+- Biblioteca de 94 ejercicios cargada por migración. Reordenar y duplicar rutinas mediante funciones SQL atómicas.
+- Perfil: nombre y modo claro/oscuro. La unidad lb no se ofrece todavía.
