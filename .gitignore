@@ -1,0 +1,30 @@
+# Dependencias y compilación
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secretos y configuración local (solo se versiona .env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Supabase CLI
+supabase/.temp/
+supabase/.branches/
+
+# Alojamiento, logs y copias de seguridad
+.vercel/
+*.log
+backups/
+*.dump
+*.backup
+
+# Herramientas locales
+.claude/
+.DS_Store
+Thumbs.db
