@@ -30,6 +30,9 @@ Atender la aprobación condicionada: diseño adaptable, página de inicio, rutin
 ### En la app, con registros de prueba
 Correcto: crear rutina; añadir tres días; renombrar, reordenar y eliminar un día; añadir ejercicio y editar objetivos; quitarlo; duplicar; archivar, recuperar y eliminar rutinas; crear, editar, archivar y recuperar un ejercicio propio (archivado, sigue en la rutina); favorito persistente tras recargar; cambiar el nombre del perfil; modo claro; cerrar sesión (`/rutinas` redirige al acceso); dirección de una rutina borrada muestra «No encontrado».
 
+### Aislamiento en pantalla
+Tras cerrar la sesión de A y entrar con B: 0 rutinas, solo los 89 ejercicios comunes, sin archivados; las direcciones de un ejercicio y de una rutina de A muestran «No encontrado».
+
 ### Pantallas y accesibilidad
 - Sin desplazamiento horizontal a **320, 390, 768 y 1440 px** en las pantallas revisadas.
 - Contraste calculado en ambos temas: texto entre 5,3:1 y 17,9:1; botón principal 13,4:1 (oscuro) y 6,2:1 (claro); borde de campos ≥ 3,6:1.
@@ -37,7 +40,6 @@ Correcto: crear rutina; añadir tres días; renombrar, reordenar y eliminar un d
 - 12 capturas reales (móvil 390 px y escritorio 1440 px, reducidas por la herramienta) en `capturas/`, fuera de Git porque muestran el correo. Corregido durante la revisión: el Perfil se veía estirado en PC.
 
 ## No probado
-- Aislamiento **visual** con la segunda cuenta tras cerrar sesión (el aislamiento de datos sí está probado). Pendiente.
 - Otro navegador o dispositivo físico (solo segunda sesión por API).
 - Las pantallas de carga y de error inesperado no se forzaron; tampoco el aviso de conflicto desde la interfaz.
 - `npm run verify:remote` (exige cuentas sin datos).
@@ -48,8 +50,7 @@ Correcto: crear rutina; añadir tres días; renombrar, reordenar y eliminar un d
 - La unidad lb no se ofrece.
 
 ## Tareas manuales
-- Entrar con la segunda cuenta para la comprobación pendiente.
-- Queda en la cuenta A el ejercicio «PRUEBA Claude editado»; se archivará al terminar esa comprobación.
+- Ninguna pendiente en la app. Las rutinas de prueba están eliminadas; el ejercicio «PRUEBA Claude editado» queda archivado en la cuenta A (la app no borra ejercicios, solo los archiva).
 - Autorizar la subida a GitHub.
 
 ## Aplazado
