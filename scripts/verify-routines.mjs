@@ -43,10 +43,17 @@ async function must(query) {
   return data;
 }
 
-async function signIn(email, password) {
+async function signIn(name, { email, password }) {
   const db = newClient();
   const { data, error } = await db.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(`No se pudo entrar con una cuenta (${error.code})`);
+  if (error) {
+    console.log(
+      error.code === "invalid_credentials"
+        ? `La contraseña de la cuenta ${name} no es correcta. Vuelve a ejecutar la prueba.`
+        : `No se pudo entrar con la cuenta ${name} (${error.code}).`,
+    );
+    process.exit(1);
+  }
   return { db, id: data.user.id };
 }
 
@@ -61,10 +68,10 @@ for (const [index, name] of ["A", "B"].entries()) {
 rl.close();
 console.log("");
 
-const a = await signIn(accounts[0].email, accounts[0].password);
-const b = await signIn(accounts[1].email, accounts[1].password);
+const a = await signIn("A", accounts[0]);
+const b = await signIn("B", accounts[1]);
 // Segunda sesión independiente de A, como si fuera otro navegador.
-const other = await signIn(accounts[0].email, accounts[0].password);
+const other = await signIn("A", accounts[0]);
 for (const account of accounts) account.password = undefined;
 if (a.id === b.id) throw new Error("Usa dos cuentas distintas.");
 
