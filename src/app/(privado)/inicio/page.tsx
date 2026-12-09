@@ -1,27 +1,6 @@
-import Link from "next/link";
-import { requireUser } from "@/features/auth/session";
+import { redirect } from "next/navigation";
 
-export default async function HomePage() {
-  const user = await requireUser();
-
-  return (
-    <>
-      <header>
-        <h1 className="text-2xl font-bold">Sesión iniciada</h1>
-        <p className="mt-2 break-all text-muted">{user.email}</p>
-      </header>
-      <p className="text-muted">Las rutinas y los entrenamientos llegarán en las próximas fases.</p>
-      <Link
-        href="/cambiar-contrasena"
-        className="flex h-12 items-center justify-center rounded-lg border border-line"
-      >
-        Cambiar contraseña
-      </Link>
-      <form action="/auth/logout" method="post" className="flex flex-col">
-        <button type="submit" className="h-12 rounded-lg border border-line">
-          Cerrar sesión
-        </button>
-      </form>
-    </>
-  );
+// Destino tras iniciar sesión.
+export default function HomePage() {
+  redirect("/rutinas");
 }

@@ -1,0 +1,34 @@
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { PageHeader } from "@/components/ui";
+import { ExerciseBrowser } from "@/features/exercises/exercise-browser";
+import { listArchivedExercises, listExercises } from "@/features/exercises/data";
+
+export default async function ExercisesPage() {
+  const [exercises, archived] = await Promise.all([listExercises(), listArchivedExercises()]);
+
+  return (
+    <>
+      <PageHeader title="Ejercicios" />
+      <Link href="/ejercicios/nuevo" className="btn btn-primary">
+        <Plus aria-hidden size={20} />
+        Crear ejercicio
+      </Link>
+      <ExerciseBrowser exercises={exercises} />
+      {archived.length > 0 && (
+        <details className="card p-4">
+          <summary className="cursor-pointer font-semibold">Archivados ({archived.length})</summary>
+          <ul className="mt-2">
+            {archived.map((exercise) => (
+              <li key={exercise.id}>
+                <Link href={`/ejercicios/${exercise.id}`} className="block py-2 underline">
+                  {exercise.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}

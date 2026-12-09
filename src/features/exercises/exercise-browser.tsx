@@ -1,0 +1,130 @@
+"use client";
+
+import { Pencil, Plus, Star } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { ActionButton, EmptyState } from "@/components/ui";
+import { addExercise } from "@/features/routines/actions";
+import { toggleFavorite } from "./actions";
+import { EQUIPMENT, filterExercises, MUSCLES, type Exercise } from "./catalog";
+
+/**
+ * Lista con búsqueda y filtros. Con `pick`, cada ejercicio se puede añadir a un
+ * día de una rutina.
+ */
+export function ExerciseBrowser({
+  exercises,
+  pick,
+}: {
+  exercises: Exercise[];
+  pick?: { routineId: string; dayId: string };
+}) {
+  const [query, setQuery] = useState("");
+  const [muscle, setMuscle] = useState("");
+  const [equipment, setEquipment] = useState("");
+  const [favorites, setFavorites] = useState(false);
+  const results = filterExercises(exercises, { query, muscle, equipment, favorites });
+
+  return (
+    <div className="flex flex-col gap-3">
+      <input
+        type="search"
+        aria-label="Buscar ejercicio"
+        placeholder="Buscar ejercicio"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        className="input"
+      />
+      <div className="flex gap-2">
+        <select
+          aria-label="Filtrar por músculo"
+          value={muscle}
+          onChange={(event) => setMuscle(event.target.value)}
+          className="input min-w-0"
+        >
+          <option value="">Músculo</option>
+          {Object.entries(MUSCLES).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filtrar por equipamiento"
+          value={equipment}
+          onChange={(event) => setEquipment(event.target.value)}
+          className="input min-w-0"
+        >
+          <option value="">Equipo</option>
+          {Object.entries(EQUIPMENT).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          aria-pressed={favorites}
+          aria-label="Solo favoritos"
+          onClick={() => setFavorites(!favorites)}
+          className={`btn shrink-0 ${favorites ? "btn-primary" : ""}`}
+        >
+          <Star aria-hidden size={20} fill={favorites ? "currentColor" : "none"} />
+        </button>
+      </div>
+
+      <p aria-live="polite" className="text-sm text-muted">
+        {results.length} {results.length === 1 ? "ejercicio" : "ejercicios"}
+      </p>
+
+      {results.length === 0 ? (
+        <EmptyState title="Sin resultados">Prueba con otra búsqueda o quita filtros.</EmptyState>
+      ) : (
+        <ul className="card divide-y divide-line">
+          {results.map((exercise) => (
+            <li key={exercise.id} className="flex items-center gap-1 py-2 pr-2 pl-4">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{exercise.name}</p>
+                <p className="text-sm text-muted">
+                  {MUSCLES[exercise.primary_muscle]} · {EQUIPMENT[exercise.equipment]}
+                  {exercise.custom && <span className="text-accent"> · Tuyo</span>}
+                </p>
+              </div>
+              {exercise.custom && !pick && (
+                <Link
+                  href={`/ejercicios/${exercise.id}`}
+                  aria-label={`Editar ${exercise.name}`}
+                  className="flex size-12 items-center justify-center text-muted"
+                >
+                  <Pencil aria-hidden size={18} />
+                </Link>
+              )}
+              <form action={toggleFavorite}>
+                <input type="hidden" name="id" value={exercise.id} />
+                <input type="hidden" name="custom" value={String(exercise.custom)} />
+                <input type="hidden" name="favorite" value={String(exercise.favorite)} />
+                <ActionButton
+                  aria-label={`${exercise.favorite ? "Quitar de" : "Añadir a"} favoritos: ${exercise.name}`}
+                  className={`flex size-12 items-center justify-center disabled:opacity-40 ${exercise.favorite ? "text-accent" : "text-muted"}`}
+                >
+                  <Star aria-hidden size={20} fill={exercise.favorite ? "currentColor" : "none"} />
+                </ActionButton>
+              </form>
+              {pick && (
+                <form action={addExercise}>
+                  <input type="hidden" name="routine_id" value={pick.routineId} />
+                  <input type="hidden" name="day_id" value={pick.dayId} />
+                  <input type="hidden" name="exercise_id" value={exercise.id} />
+                  <input type="hidden" name="custom" value={String(exercise.custom)} />
+                  <ActionButton aria-label={`Añadir ${exercise.name}`} className="btn btn-primary px-3">
+                    <Plus aria-hidden size={20} />
+                  </ActionButton>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

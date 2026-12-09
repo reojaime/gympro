@@ -1,0 +1,16 @@
+import { randomUUID } from "node:crypto";
+import { PageHeader } from "@/components/ui";
+import { requireUser } from "@/features/auth/session";
+import { ExerciseForm } from "@/features/exercises/exercise-form";
+
+export default async function NewExercisePage() {
+  await requireUser();
+  return (
+    <>
+      <PageHeader title="Nuevo ejercicio" back={{ href: "/ejercicios", label: "Ejercicios" }}>
+        Solo lo verás tú.
+      </PageHeader>
+      <ExerciseForm id={randomUUID()} mode="new" />
+    </>
+  );
+}

@@ -101,7 +101,7 @@ beforeAll(async () => {
   }
   await db.query(
     `insert into exercises (id, slug, name, primary_muscle, secondary_muscles, equipment)
-     values ($1, 'press-banca', 'Press de banca', 'chest', '{triceps}', 'barbell')`,
+     values ($1, 'prueba-press', 'Press de banca', 'chest', '{triceps}', 'barbell')`,
     [GLOBAL_EXERCISE],
   );
   await seedUser(A, a, "a@example.test");
@@ -291,7 +291,7 @@ describe("padres ajenos con user_id propio", () => {
 describe("biblioteca común y privilegios", () => {
   it("un usuario puede leer la biblioteca", async () => {
     await asUser(A, async () => {
-      expect(await count("select 1 from exercises")).toBe(1);
+      expect(await count("select 1 from exercises")).toBeGreaterThan(80);
     });
   });
 
@@ -451,6 +451,72 @@ describe("sesiones e historial", () => {
     expect(await snapshot()).toEqual(before);
     expect(await rows("select routine_id, user_id from workout_sessions where id = $1", [a.session]))
       .toEqual([{ routine_id: null, user_id: A }]);
+  });
+});
+
+describe("funciones de rutinas", () => {
+  const order = () =>
+    rows<{ id: string }>(
+      "select id from routine_exercises where routine_day_id = $1 order by position",
+      [b.day],
+    ).then((list) => list.map((row) => row.id));
+  const reorder = (ids: string[]) =>
+    db.query("select reorder_routine_exercises($1, $2::uuid[])", [b.day, ids]);
+
+  it("reordena los ejercicios de un día", async () => {
+    await asUser(B, async () => {
+      await reorder([b.customRoutineExercise, b.routineExercise]);
+    });
+    expect(await order()).toEqual([b.customRoutineExercise, b.routineExercise]);
+  });
+
+  it("rechaza una lista incompleta o repetida sin cambiar nada", async () => {
+    const before = await order();
+    await asUser(B, async () => {
+      await expect(reorder([b.routineExercise])).rejects.toThrow(/order_mismatch/);
+      await expect(reorder([b.routineExercise, b.routineExercise])).rejects.toThrow(/order_mismatch/);
+    });
+    expect(await order()).toEqual(before);
+  });
+
+  it("no deja reordenar ni duplicar rutinas ajenas", async () => {
+    await asUser(A, async () => {
+      await expect(reorder([b.routineExercise, b.customRoutineExercise])).rejects.toThrow(
+        /order_mismatch/,
+      );
+      await expect(
+        db.query("select reorder_routine_days($1, $2::uuid[])", [b.routine, [b.day]]),
+      ).rejects.toThrow(/order_mismatch/);
+      await expect(
+        db.query("select duplicate_routine($1, gen_random_uuid())", [b.routine]),
+      ).rejects.toThrow(/routine_not_found/);
+    });
+  });
+
+  it("sin sesión no se pueden ejecutar", async () => {
+    await asAnon(async () => {
+      await expect(
+        db.query("select duplicate_routine($1, gen_random_uuid())", [b.routine]),
+      ).rejects.toThrow(/permission denied/);
+    });
+  });
+
+  it("duplica la rutina completa una sola vez", async () => {
+    const copy = "bbbbbbbb-0000-4000-8000-000000000099";
+    await asUser(B, async () => {
+      await db.query("select duplicate_routine($1, $2)", [b.routine, copy]);
+      await db.query("select duplicate_routine($1, $2)", [b.routine, copy]);
+    });
+    expect(await rows("select name, user_id from routines where id = $1", [copy])).toEqual([
+      { name: "Torso (copia)", user_id: B },
+    ]);
+    expect(
+      await count(
+        `select 1 from routine_exercises e join routine_days d on d.id = e.routine_day_id
+         where d.routine_id = $1`,
+        [copy],
+      ),
+    ).toBe(2);
   });
 });
 

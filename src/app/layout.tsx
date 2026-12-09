@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { THEME_COOKIE } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,16 +10,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#121416" };
+export const viewport: Viewport = { themeColor: "#0f1113" };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const light = (await cookies()).get(THEME_COOKIE)?.value === "light";
   return (
-    <html lang="es-ES">
-      <body className="min-h-dvh antialiased">
-        <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-5 py-10">
-          {children}
-        </main>
-      </body>
+    <html lang="es-ES" data-theme={light ? "light" : "dark"}>
+      <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );
 }
