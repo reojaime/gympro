@@ -1,12 +1,12 @@
 # Estado de GYMPRO (actualizado 2026-12-09)
 - Fase 1: cerrada.
-- Fase 2: aprobación técnica condicionada (tercera revisión). Pendiente: migración de concurrencia, contraseñas, `npm run verify:remote`, prueba en la app y GitHub. Detalle en REVIEW.md.
+- Fase 2: aprobación técnica condicionada (tercera revisión). Pendiente: contraseñas, `npm run verify:remote`, prueba en la app y GitHub. Detalle en REVIEW.md.
 - Fase 3 (interfaz, biblioteca de ejercicios, rutinas): no iniciada; esperar aprobación del propietario.
 - Fases 4–6: pendientes.
 
 ## Supabase
 Proyecto de pruebas `gympro` (ref `pdxrlickzbayqmjyxjia`, eu-central-1, gratuito). Registro cerrado, contraseña mínima 12, 2 cuentas.
-Aplicada: `20261209191330_initial_schema`. No añadir a la segunda persona como miembro de la organización.
+Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`. No añadir a la segunda persona como miembro de la organización.
 
 ## Antes de publicar
 - Envío de correo propio; poner `EMAIL_RECOVERY_ENABLED = true` y probar la recuperación (comprobar que el token trae `amr` = `recovery`).

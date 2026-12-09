@@ -17,17 +17,16 @@ Servidor local: `/auth/confirm?code=…` redirige al login, `/recuperar` no mues
 Historial de Git sin claves ni contraseñas; solo `.env.example` versionado.
 
 ## Pruebas reales ejecutadas (Supabase)
-- Historial: solo `20261209191330_initial_schema`. Cuentas: 2, sin datos.
+- Migraciones aplicadas: `20261209191330_initial_schema` y `20261209194421_start_workout_lock` (autorizada por el propietario). Función remota idéntica a la local; `anon` no puede ejecutarla. Cuentas: 2, sin datos.
 - Alta pública sin contraseña: rechazada (422 `signup_disabled`).
 - Analizador de seguridad sin avisos; 401 sin sesión.
 - Inicio, persistencia y cierre de sesión (con el código anterior de cierre).
 
 ## Falta para cerrar
-1. Aplicar `20261209200000_start_workout_lock.sql` (requiere autorización).
-2. Sustituir contraseñas débiles (propietario).
-3. `npm run verify:remote`: **no ejecutado todavía**. Cubre alta con contraseña, credenciales incorrectas, renovación, aislamiento A/B, anónimo y concurrencia.
-4. Inicio, cambio de contraseña y cierre de sesión en la app con el código actual.
-5. Subida a GitHub privado (requiere autorización).
+1. Sustituir contraseñas débiles (propietario).
+2. `npm run verify:remote`: **no ejecutado todavía**. Cubre alta con contraseña, credenciales incorrectas, renovación, aislamiento A/B, anónimo y concurrencia.
+3. Inicio, cambio de contraseña y cierre de sesión en la app con el código actual.
+4. Subida a GitHub privado (requiere autorización).
 
 ## Aplazado hasta antes de publicar
 - Envío de correo propio, reactivar y probar la recuperación.
