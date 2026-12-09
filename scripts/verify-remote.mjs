@@ -60,8 +60,11 @@ const TABLES = [
 ];
 
 const accounts = [];
-for (const name of ["A", "B"]) {
-  const email = await ask(`Correo de la cuenta ${name}: `);
+for (const [index, name] of ["A", "B"].entries()) {
+  // Los correos se pueden pasar como argumentos; las contraseñas, nunca.
+  const given = process.argv[2 + index];
+  if (given) console.log(`Cuenta ${name}: ${given}`);
+  const email = given ?? (await ask(`Correo de la cuenta ${name}: `));
   const password = await ask(`Contraseña de la cuenta ${name} (no se ve al escribir): `, true);
   accounts.push({ name, email, password, rows: {} });
 }
