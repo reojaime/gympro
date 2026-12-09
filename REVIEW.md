@@ -86,5 +86,17 @@ Las ramas `fase-3` y `fase-4` se subieron al repositorio privado con autorizaci�
 ## Aplazado
 Antes de publicar: importar rutinas, envío de correo y recuperación, «Require current password when updating», 2FA. Fase 5: gráficos de evolución. Fase 6: CSP completa, límites de acceso, revisión de dependencias.
 
+## Correcciones posteriores a este informe (`de96403`)
+Tras revisar las pantallas con las pautas «Web Interface Guidelines» de Vercel:
+1. Un número fuera de rango guardaba un trozo (al escribir 11 en RPE quedaba 1). Ahora se conserva el valor anterior y se explica el motivo.
+2. «Descartar lo mío» y «Quitar de la rutina» piden confirmación.
+3. Cerrar las opciones de un ejercicio con cambios sin guardar pregunta antes.
+4. Dos toques seguidos ya no amplían la página (`touch-action: manipulation`).
+5. La barra del navegador sigue el tema claro u oscuro.
+
+Resultados: `npm run check` correcto, **179/179** pruebas. En la app, con un entrenamiento de prueba ya eliminado: puntos 1 y 3 correctos; 2 correcto (conflicto simulado con SQL; en «Quitar de la rutina» solo se comprobó que pide el segundo toque). El punto 4 se comprobó en los estilos y el 5 en el HTML servido; ninguno en un móvil físico.
+
+Quedan sin hacer los detalles menores de esa revisión: indicador «Guardando…» en algunos botones, textos pulsables pequeños, nombres muy largos, «reducir movimiento» y aviso del fin del descanso a lectores de pantalla.
+
 ## Siguiente
 Fase 5, solo tras la aprobación.
