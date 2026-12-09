@@ -142,12 +142,12 @@ export function Logger({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 pb-20">
-      <header className="flex items-start gap-3">
+      <header className="flex items-start gap-2 sm:gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-muted">
             {historyMode ? "Corrigiendo un entrenamiento" : paused ? "En pausa" : "Entrenando"}
           </p>
-          <h1 className="text-2xl leading-tight font-black tracking-tight break-words">
+          <h1 className="text-lg leading-tight font-black tracking-tight break-words min-[360px]:text-xl sm:text-2xl">
             {session.name}
           </h1>
         </div>

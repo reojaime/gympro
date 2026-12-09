@@ -347,7 +347,11 @@ export function ExerciseCard({
         <button type="button" onClick={() => addSet(false)} className="btn">
           + Serie
         </button>
-        <button type="button" onClick={() => addSet(true)} className="btn text-muted">
+        <button
+          type="button"
+          onClick={() => addSet(true)}
+          className="btn px-1 text-sm whitespace-nowrap text-muted min-[360px]:text-base"
+        >
           + Calentamiento
         </button>
       </div>
