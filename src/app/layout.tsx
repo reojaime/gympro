@@ -10,10 +10,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#0f1113" };
+const isLight = async () => (await cookies()).get(THEME_COOKIE)?.value === "light";
+
+/** Color de la barra del navegador: el mismo que el fondo (globals.css). */
+export async function generateViewport(): Promise<Viewport> {
+  return { themeColor: (await isLight()) ? "#f4f6f3" : "#0f1113" };
+}
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const light = (await cookies()).get(THEME_COOKIE)?.value === "light";
+  const light = await isLight();
   return (
     <html lang="es-ES" data-theme={light ? "light" : "dark"}>
       <body className="min-h-dvh antialiased">{children}</body>

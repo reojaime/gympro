@@ -121,7 +121,15 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
                 Guardar lo mío
               </button>
             )}
-            <button type="button" onClick={() => void store.discard(change)} className="btn">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("¿Descartar tu cambio? No se puede deshacer.")) {
+                  void store.discard(change);
+                }
+              }}
+              className="btn"
+            >
               Descartar lo mío
             </button>
           </div>

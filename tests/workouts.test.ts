@@ -21,7 +21,9 @@ import {
   parseNumber,
   previousSet,
   recordSets,
+  targetsChanged,
   totals,
+  typedNumber,
 } from "@/features/workouts/records";
 import type { ExerciseRow, SetRow, Workout } from "@/features/workouts/types";
 
@@ -69,6 +71,39 @@ describe("números", () => {
   it("rechaza lo que no es válido", () => {
     for (const text of ["abc", "-1", "1,2,3", "2000"]) expect(parseNumber(text)).toBeUndefined();
     expect(parseNumber("8,5", { whole: true })).toBeUndefined();
+  });
+
+  // Al escribir «11» el campo pasa antes por «1», que sí es válido.
+  it("si lo escrito no vale, se queda el valor que había, no un trozo", () => {
+    expect(typedNumber("11", null, { max: 10 }).value).toBeNull();
+    expect(typedNumber("11", 8, { max: 10 }).value).toBe(8);
+    expect(typedNumber("7,5", 8, { max: 10 })).toEqual({ value: 7.5, problem: "" });
+    expect(typedNumber("", 8, { max: 10 })).toEqual({ value: null, problem: "" });
+  });
+
+  it("explica por qué no se ha guardado", () => {
+    expect(typedNumber("11", null, { max: 10 }).problem).toBe("No se guarda: el máximo es 10.");
+    expect(typedNumber("0", null, { min: 1, max: 10 }).problem).toBe(
+      "No se guarda: el mínimo es 1.",
+    );
+    expect(typedNumber("2,5", null, { whole: true }).problem).toBe(
+      "No se guarda: tiene que ser un número entero.",
+    );
+    expect(typedNumber("abc", null).problem).toBe("No se guarda: escribe solo un número.");
+  });
+});
+
+describe("opciones de un ejercicio sin guardar", () => {
+  it("detecta que se ha cambiado un objetivo o la nota", () => {
+    expect(targetsChanged({ ...exercise }, exercise)).toBe(false);
+    expect(targetsChanged({ ...exercise, restSeconds: 120 }, exercise)).toBe(true);
+    expect(targetsChanged({ ...exercise, targetWeight: null }, exercise)).toBe(true);
+    expect(targetsChanged({ ...exercise, notes: "agarre ancho" }, exercise)).toBe(true);
+  });
+
+  // Subir o bajar el ejercicio, o que el servidor lo confirme, no es editarlo.
+  it("no cuenta la posición ni la versión", () => {
+    expect(targetsChanged({ ...exercise, position: 3, version: 7 }, exercise)).toBe(false);
   });
 });
 

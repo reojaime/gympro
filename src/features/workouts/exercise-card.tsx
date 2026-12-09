@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Check, History as HistoryIcon, Settings2, Trash2, Trophy } from "lucide-react";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { NumberInput } from "./number-input";
 import {
   compareSets,
@@ -11,6 +11,7 @@ import {
   previousSet,
   recordSets,
   shortSet,
+  targetsChanged,
 } from "./records";
 import { prepareSound } from "./rest-timer";
 import type { ExerciseRow, History, SetRow } from "./types";
@@ -66,6 +67,8 @@ export function ExerciseCard({
   const [panel, setPanel] = useState<"history" | "options" | null>(null);
   const [openSet, setOpenSet] = useState<string | null>(null);
   const [hint, setHint] = useState("");
+  // Lo escrito en las opciones, hasta que se guarda.
+  const [draft, setDraft] = useState(exercise);
   const { session } = store.workout;
   const { loadType } = exercise;
   const last = history.sessions[0];
@@ -126,7 +129,18 @@ export function ExerciseCard({
     store.saveSet(next);
   };
 
-  const toggle = (name: "history" | "options") => setPanel(panel === name ? null : name);
+  const toggle = (name: "history" | "options") => {
+    if (
+      panel === "options" &&
+      targetsChanged(draft, exercise) &&
+      !window.confirm("¿Cerrar sin guardar? Se perderán los cambios de este ejercicio.")
+    ) {
+      return;
+    }
+    const next = panel === name ? null : name;
+    if (next === "options") setDraft(exercise);
+    setPanel(next);
+  };
   let number = 0;
 
   return (
@@ -178,6 +192,8 @@ export function ExerciseCard({
       {panel === "options" && (
         <Options
           exercise={exercise}
+          draft={draft}
+          setDraft={setDraft}
           onSave={(next) => {
             store.saveExercise(next);
             setPanel(null);
@@ -407,6 +423,8 @@ function PastSessions({ history, loadType }: { history: History; loadType: Exerc
 
 function Options({
   exercise,
+  draft,
+  setDraft,
   onSave,
   onRemove,
   onMove,
@@ -414,13 +432,14 @@ function Options({
   total,
 }: {
   exercise: ExerciseRow;
+  draft: ExerciseRow;
+  setDraft: Dispatch<SetStateAction<ExerciseRow>>;
   onSave: (next: ExerciseRow) => void;
   onRemove: () => void;
   onMove: (step: -1 | 1) => void;
   position: number;
   total: number;
 }) {
-  const [draft, setDraft] = useState(exercise);
   const [confirming, setConfirming] = useState(false);
   const field = (
     label: string,

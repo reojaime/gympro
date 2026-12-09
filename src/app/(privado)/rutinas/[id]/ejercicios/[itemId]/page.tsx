@@ -21,11 +21,17 @@ export default async function RoutineExercisePage({
       <PageHeader title={exerciseName(item)} back={{ href: `/rutinas/${id}`, label: routine.name }} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <TargetForm key={item.id} routineId={id} item={item} />
-      <form action={removeExercise} className="card flex flex-col p-4">
-        <input type="hidden" name="routine_id" value={id} />
-        <input type="hidden" name="id" value={item.id} />
-        <ActionButton className="btn text-danger">Quitar de la rutina</ActionButton>
-      </form>
+      <details className="card p-4">
+        <summary className="flex min-h-10 cursor-pointer items-center font-semibold text-danger">
+          Quitar de la rutina
+        </summary>
+        <form action={removeExercise} className="mt-2 flex flex-col gap-2">
+          <input type="hidden" name="routine_id" value={id} />
+          <input type="hidden" name="id" value={item.id} />
+          <p className="text-sm text-muted">Tus entrenamientos ya registrados se conservan.</p>
+          <ActionButton className="btn text-danger">Sí, quitarlo de la rutina</ActionButton>
+        </form>
+      </details>
       </div>
     </>
   );

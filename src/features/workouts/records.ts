@@ -24,6 +24,47 @@ export function parseNumber(text: string, { min = 0, max = 1000, whole = false }
   return value >= min && value <= max ? value : undefined;
 }
 
+/**
+ * Qué guardar mientras se escribe. Si lo escrito no vale, se guarda lo que había
+ * antes (`before`) y no el trozo que sí valía: «1» cuando se escribe «11».
+ */
+export function typedNumber(
+  text: string,
+  before: number | null,
+  limits: { min?: number; max?: number; whole?: boolean } = {},
+): { value: number | null; problem: string } {
+  const value = parseNumber(text, limits);
+  if (value !== undefined) return { value, problem: "" };
+
+  const { min = 0, max = 1000, whole = false } = limits;
+  const clean = text.trim().replace(",", ".");
+  const number = Number(clean);
+  let reason = "escribe solo un número";
+  if (/^\d+(\.\d*)?$/.test(clean)) {
+    if (number > max) reason = `el máximo es ${max}`;
+    else if (number < min) reason = `el mínimo es ${min}`;
+    else if (whole) reason = "tiene que ser un número entero";
+    else reason = "como mucho tres decimales";
+  }
+  return { value: before, problem: `No se guarda: ${reason}.` };
+}
+
+const EDITABLE = [
+  "targetSets",
+  "repsMin",
+  "repsMax",
+  "targetWeight",
+  "targetRir",
+  "targetRpe",
+  "restSeconds",
+  "notes",
+] as const;
+
+/** Si en las opciones de un ejercicio hay algo escrito que aún no se ha guardado. */
+export function targetsChanged(draft: ExerciseRow, saved: ExerciseRow) {
+  return EDITABLE.some((key) => draft[key] !== saved[key]);
+}
+
 export function describeSet(set: { weight: number | null; reps: number }, loadType: LoadType) {
   const weight = set.weight ?? 0;
   if (loadType === "bodyweight") {
