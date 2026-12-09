@@ -3,6 +3,32 @@
 ## Fase / tarea
 Fase 2: infraestructura base y autenticación (incluye el cierre del diseño de base de datos de la fase 1). Fecha: 2026-12-09.
 
+## Actualización: verificación contra Supabase real (2026-12-09)
+**Esta sección prevalece** sobre las filas «no aplicada» / «no probado» y los pasos pendientes de más abajo, escritos antes de conectar Supabase.
+
+Proyecto de pruebas `gympro`, eu-central-1, plan gratuito, PostgreSQL 17. Creado y configurado con autorización del propietario.
+
+| Comprobación | Resultado |
+|---|---|
+| Migración `initial_schema` aplicada | Correcta |
+| Analizador de seguridad de Supabase | Sin avisos |
+| RLS en las 10 tablas; `anon` sin permisos de tabla | Confirmado por consulta SQL |
+| API REST sin sesión (`routines`, `profiles`, `exercises`) | 401 |
+| Registro público | Desactivado; `/auth/v1/settings` devuelve `disable_signup: true`. No se intentó un alta real |
+| Proveedores activos | Solo correo; accesos anónimos desactivados |
+| Redirect URL `http://localhost:3000/auth/confirm` | Configurada |
+| Alta de la primera cuenta desde el panel | 1 usuario confirmado y perfil creado por el trigger |
+| Inicio de sesión desde la app local | Correcto (lo hizo el propietario) |
+| Sesión tras recargar `/inicio` | Se mantiene |
+| Cierre de sesión | Redirige a `/login`; `auth.sessions` queda en 0 |
+| `/inicio` tras cerrar sesión | Redirige a `/login` |
+
+Sigue **sin probar**: segunda cuenta y aislamiento A/B a través de la API real, contraseña incorrecta, recuperación y entrega de correo, cambio de contraseña, renovación de sesión tras caducar.
+
+**Riesgo nuevo:** a petición del propietario, la longitud mínima de contraseña en Supabase es **6** solo durante las pruebas (la app exige 12 al cambiarla) y la cuenta de pruebas usa una contraseña débil. Antes de publicar: volver a 12 y cambiar las contraseñas.
+
+La versión de la migración registrada en Supabase no coincide con la del nombre del archivo local; ajustar antes de usar `supabase db push`.
+
 ## Rama y hash de commit
 Rama `fase-2`. Código revisado: `46609c7`. Este informe se añade en un commit posterior que solo contiene documentación. Base: `main` (`cbcac76`, documentación inicial). No hay repositorio remoto.
 

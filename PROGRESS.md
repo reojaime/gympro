@@ -4,7 +4,8 @@
   - Hecho: Git (rama `fase-2`), Next.js, migración con RLS, pruebas de aislamiento, login, recuperación, cambio de contraseña, cierre de sesión, rutas privadas, README.
   - Hecho en Supabase (autorizado por el propietario): proyecto de pruebas `gympro` (ref `pdxrlickzbayqmjyxjia`, eu-central-1, plan gratuito) y migración `initial_schema` aplicada. Comprobado: sin avisos del analizador de seguridad, RLS en las 10 tablas, 401 sin sesión. No volver a ejecutar la migración (README paso 1 y 2 ya hechos; `.env.local` creado).
   - Nota: la versión registrada en Supabase no coincide con la fecha del nombre del archivo local; ajustarlo antes de usar `supabase db push`.
-  - Pendiente (requiere al propietario): cerrar el registro público (sigue abierto), configurar URLs, crear las dos cuentas y seguir la lista de comprobación del README.
+  - Verificado contra Supabase real: registro cerrado, URLs configuradas, primera cuenta creada, inicio y cierre de sesión (detalle en REVIEW.md).
+  - Pendiente: segunda cuenta (pareja), prueba de aislamiento entre ambas, recuperación de contraseña por correo.
   - Pendiente (requiere autorización): repositorio privado en GitHub y preparación del proyecto en Vercel.
 - Fases 3–6: no iniciadas. No empezar sin aprobación.
 
