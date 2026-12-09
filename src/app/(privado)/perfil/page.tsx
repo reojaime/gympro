@@ -18,19 +18,23 @@ export default async function ProfilePage() {
       <PageHeader title="Perfil">
         <span className="break-all">{user.email}</span>
       </PageHeader>
-      <ProfileForm displayName={profile.display_name} />
-      <form action={setTheme} className="flex flex-col">
-        <input type="hidden" name="theme" value={light ? "dark" : "light"} />
-        <ActionButton>{light ? "Usar modo oscuro" : "Usar modo claro"}</ActionButton>
-      </form>
-      <Link href="/cambiar-contrasena" className="btn">
-        Cambiar contraseña
-      </Link>
-      <form action="/auth/logout" method="post" className="flex flex-col">
-        <button type="submit" className="btn">
-          Cerrar sesión
-        </button>
-      </form>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <ProfileForm displayName={profile.display_name} />
+        <div className="flex flex-col gap-3">
+          <form action={setTheme} className="flex flex-col">
+            <input type="hidden" name="theme" value={light ? "dark" : "light"} />
+            <ActionButton>{light ? "Usar modo oscuro" : "Usar modo claro"}</ActionButton>
+          </form>
+          <Link href="/cambiar-contrasena" className="btn">
+            Cambiar contraseña
+          </Link>
+          <form action="/auth/logout" method="post" className="flex flex-col">
+            <button type="submit" className="btn">
+              Cerrar sesión
+            </button>
+          </form>
+        </div>
+      </div>
     </>
   );
 }
