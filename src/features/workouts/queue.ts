@@ -130,6 +130,8 @@ const damagedKey = (userId: string, sessionId: string) => `${DAMAGED}${userId}:$
 
 /** Colas que el navegador no dejó guardar: viven mientras la página siga abierta. */
 const inMemory = new Map<string, Change[]>();
+/** Datos ilegibles que ni siquiera se pudieron apartar. */
+const damagedInMemory = new Map<string, string>();
 
 function isChange(item: unknown): item is Change {
   const change = item as Partial<Change> | null;
@@ -168,7 +170,8 @@ export function loadQueue(userId: string, sessionId: string, storage?: Storage):
       box.setItem(damagedKey(userId, sessionId), raw);
       saveQueue(userId, sessionId, good, box);
     } catch {
-      // No se ha podido apartar: el original se queda donde está.
+      // No se ha podido apartar: se recuerda para poder avisar igualmente.
+      damagedInMemory.set(damagedKey(userId, sessionId), raw);
     }
   }
   return good;
@@ -221,21 +224,38 @@ export function onlyInMemory(userId: string) {
 }
 
 export function damagedQueue(userId: string, sessionId: string, storage?: Storage) {
+  const key = damagedKey(userId, sessionId);
   try {
-    return (storage ?? localStorage).getItem(damagedKey(userId, sessionId));
+    const stored = (storage ?? localStorage).getItem(key);
+    if (stored !== null) return stored;
   } catch {
-    return null;
+    // Sin acceso: queda lo que se recuerde en memoria.
   }
+  return damagedInMemory.get(key) ?? null;
 }
 
 export function damagedSessions(userId: string, storage?: Storage) {
-  return sessionsWith(DAMAGED, userId, storedKeys(storage));
+  return sessionsWith(DAMAGED, userId, new Set([...storedKeys(storage), ...damagedInMemory.keys()]));
 }
 
 export function discardDamaged(userId: string, sessionId: string, storage?: Storage) {
+  const key = damagedKey(userId, sessionId);
+  damagedInMemory.delete(key);
   try {
-    (storage ?? localStorage).removeItem(damagedKey(userId, sessionId));
+    (storage ?? localStorage).removeItem(key);
   } catch {
     // Sin acceso al almacenamiento no hay nada que borrar.
+  }
+}
+
+/** ¿Deja este navegador guardar datos? Se prueba escribiendo y borrando. */
+export function canStore(storage?: Storage) {
+  try {
+    const box = storage ?? localStorage;
+    box.setItem("gympro:prueba", "1");
+    box.removeItem("gympro:prueba");
+    return true;
+  } catch {
+    return false;
   }
 }

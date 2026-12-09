@@ -5,6 +5,7 @@ import { loadWorkout, saveChange, type SaveResult } from "./actions";
 import {
   acknowledge,
   applyQueue,
+  canStore,
   damagedQueue,
   discardDamaged,
   enqueue,
@@ -73,11 +74,13 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
 
   const update = useCallback(
     (change: (queue: Change[]) => Change[]) => {
+      // Sin el turno, la cola es de otra pestaña: no se toca.
+      if (!mine.current) return;
       const next = change(read());
       setStorageOk(saveQueue(userId, sessionId, next));
       setQueue(next);
     },
-    [read, userId, sessionId],
+    [read, userId, sessionId, mine],
   );
 
   const send = useCallback(async () => {
@@ -95,6 +98,9 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
         setProblem(navigator.onLine ? "error" : "offline");
         return false;
       }
+      // Otra pestaña tomó el relevo mientras se esperaba: la respuesta ya no es
+      // cosa nuestra. La otra reenvía el cambio y el servidor no lo duplica.
+      if (!mine.current) return false;
       if (result.result === "wrong_user" || result.result === "error") {
         setProblem(result.result);
         return false;
@@ -150,6 +156,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     // Al abrir: recuperar lo pendiente de este dispositivo y enviarlo.
     const start = window.setTimeout(() => {
       const saved = read();
+      setStorageOk(canStore());
       setDamaged(damagedQueue(userId, sessionId) !== null);
       setQueue(saved);
       setWorkout((w) => applyQueue(w, saved));
@@ -213,6 +220,12 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     takeOver,
     /** Hubo cambios guardados que no se pueden leer. */
     damaged,
+    /** Lo mismo, mirándolo ahora. */
+    checkDamaged: () => {
+      const found = damagedQueue(userId, sessionId) !== null;
+      setDamaged(found);
+      return found;
+    },
     discardDamaged: () => {
       discardDamaged(userId, sessionId);
       setDamaged(false);

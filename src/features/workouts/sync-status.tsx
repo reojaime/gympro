@@ -84,8 +84,10 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
       )}
       {state === "wrong_user" && (
         <p className="text-sm text-muted">
-          Estos cambios son de otra cuenta y no se envían. Se quedan aquí hasta que vuelvas a
-          entrar con ella.
+          Estos cambios son de otra cuenta y no se envían.{" "}
+          {storageOk
+            ? "Se quedan aquí hasta que vuelvas a entrar con ella."
+            : "Solo están en esta pestaña: entra con ella desde otra sin cerrar esta."}
         </p>
       )}
       {!storageOk && (

@@ -109,6 +109,13 @@ export function Logger({
   /** Envía todo y comprueba que de verdad no queda nada. */
   const everythingSaved = async () => (await store.flush()) && store.pending() === 0;
 
+  /** Con datos ilegibles en el dispositivo no se cierra sin que la persona lo confirme. */
+  const damagedAccepted = () =>
+    !store.checkDamaged() ||
+    window.confirm(
+      "Hay cambios guardados en este dispositivo que no se pueden leer y NO se han enviado. Revisa que estén todas tus series.\n\n¿Ya lo has revisado y quieres terminar sin esos cambios?",
+    );
+
   const changeStatus = async (status: Status) => {
     const closes = status === "completed" || status === "cancelled";
     let left = false;
@@ -120,6 +127,10 @@ export function Logger({
         setError(
           "Aún hay cambios sin guardar. Recupera la conexión o resuelve los avisos de arriba antes de finalizar.",
         );
+        return;
+      }
+      if (status === "completed" && !damagedAccepted()) {
+        setError("No se ha finalizado. Revisa el entrenamiento y vuelve a intentarlo.");
         return;
       }
       const result = await setWorkoutStatus(session.id, status);
@@ -150,12 +161,13 @@ export function Logger({
     setBusy(true);
     setError("");
     lockEditing(true);
-    if (await everythingSaved()) {
+    if (!(await everythingSaved())) {
+      setError("Aún hay cambios sin guardar. Revisa los avisos de arriba.");
+    } else if (damagedAccepted()) {
       router.push(`/entrenar/${session.id}`);
       router.refresh();
       return;
     }
-    setError("Aún hay cambios sin guardar. Revisa los avisos de arriba.");
     lockEditing(false);
     setBusy(false);
   };

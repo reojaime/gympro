@@ -7,6 +7,7 @@ import { conflictValues } from "@/features/workouts/conflicts";
 import {
   acknowledge,
   applyQueue,
+  canStore,
   damagedQueue,
   damagedSessions,
   discardDamaged,
@@ -522,6 +523,34 @@ describe("cola de cambios pendientes", () => {
     // En cuanto puede guardar, deja de depender de la memoria.
     expect(saveQueue("noa", "s1", [change("a")], storage)).toBe(true);
     expect(onlyInMemory("noa")).toBe(0);
+  });
+
+  it("una cola dañada se sigue señalando aunque no se pueda apartar", () => {
+    const { data, storage } = fakeStorage();
+    data.set("gympro:pendiente:lola:s1", "{roto");
+    const full = {
+      ...storage,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    } as Storage;
+    expect(loadQueue("lola", "s1", full)).toEqual([]);
+    expect(damagedQueue("lola", "s1", full)).toBe("{roto");
+    discardDamaged("lola", "s1", full);
+    expect(damagedQueue("lola", "s1", full)).toBeNull();
+  });
+
+  it("sabe si el navegador deja guardar", () => {
+    const { data, storage } = fakeStorage();
+    expect(canStore(storage)).toBe(true);
+    expect(data.size).toBe(0);
+    const blocked = {
+      ...storage,
+      setItem: () => {
+        throw new Error("SecurityError");
+      },
+    } as Storage;
+    expect(canStore(blocked)).toBe(false);
   });
 
   it("cada cuenta solo ve sus propios cambios pendientes", () => {
