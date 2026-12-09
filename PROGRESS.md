@@ -1,6 +1,6 @@
 # Estado de GYMPRO (actualizado 2026-12-09)
 - Fase 1: cerrada.
-- Fase 2: aprobación técnica condicionada (tercera revisión). `npm run verify:remote` superado (17/17). Probado en la app el acceso, cambio de contraseña y cierre. Pendiente: GitHub. Detalle en REVIEW.md.
+- Fase 2: completada y probada (`verify:remote` 17/17), respaldada en GitHub privado `reojaime/gympro`. Pendiente solo la aprobación del propietario. Detalle en REVIEW.md.
 - Fase 3 (interfaz, biblioteca de ejercicios, rutinas): no iniciada; esperar aprobación del propietario.
 - Fases 4–6: pendientes.
 
