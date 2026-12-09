@@ -1,117 +1,82 @@
 # Informe para revisión independiente
 
 ## Fase / tarea
-Fase 2: infraestructura base y autenticación (incluye el cierre del diseño de base de datos de la fase 1). Fecha: 2026-12-09.
+Fase 2 (infraestructura y autenticación): correcciones tras la segunda revisión. 2026-12-09. **Fase no cerrada:** ver «Pendiente».
 
-## Actualización: verificación contra Supabase real (2026-12-09)
-**Esta sección prevalece** sobre las filas «no aplicada» / «no probado» y los pasos pendientes de más abajo, escritos antes de conectar Supabase.
+## Rama y commit
+`fase-2`, código en `31c5d6e`; los commits posteriores son solo documentación. Sin repositorio remoto todavía.
 
-Proyecto de pruebas `gympro`, eu-central-1, plan gratuito, PostgreSQL 17. Creado y configurado con autorización del propietario.
+## Cambios de código en esta ronda
+
+| Punto pedido | Solución | Archivos |
+|---|---|---|
+| Errores de `signOut()` y fallos de conexión | Ruta `POST /auth/logout` con comprobación de origen. Borra las cookies `sb-*` aunque Supabase falle o lance excepción, y avisa si no pudo revocar en servidor. El proxy no intenta renovar la sesión en esa ruta | `src/app/auth/logout/route.ts`, `src/lib/same-origin.ts`, `src/proxy.ts` |
+| Caché de respuestas privadas | El proxy pone `Cache-Control: private, no-store` en todas sus respuestas, incluidas redirecciones | `src/proxy.ts` |
+| Consumo automático de enlaces | `/auth/confirm` por GET solo muestra un botón; el código se canjea por POST. `Referrer-Policy: no-referrer` | `src/app/auth/confirm/page.tsx`, `next.config.ts` |
+| Recuperación frente a cambio | `/nueva-contrasena` exige un token cuyo `amr` indique enlace de correo en los últimos 15 min y al terminar cierra todas las sesiones. `/cambiar-contrasena` exige la contraseña actual | `src/features/auth/{actions,session,recovery}.ts`, `src/app/(privado)/*` |
+| Concurrencia de `start_workout()` | Bloqueo `pg_advisory_xact_lock` por usuario antes de comprobar si la sesión existe | `supabase/migrations/20261209200000_start_workout_lock.sql` |
+| Duplicados | Lo anterior, más las restricciones únicas ya existentes y botones deshabilitados durante el envío | — |
+
+## Migraciones
+- Aplicada en remoto (comprobado con el historial): solo `20261209191330_initial_schema`.
+- Esquema remoto comparado con el archivo local mediante `supabase/schema-fingerprint.sql`: idénticos en columnas (108), restricciones (91), índices (36), políticas (11), permisos (33), funciones (4), triggers (10) y RLS (10).
+- Desajuste resuelto renombrando el archivo local. No se modificó el historial remoto.
+- `20261209200000_start_workout_lock.sql`: **no aplicada**, pendiente de autorización. Tras aplicarla, renombrar el archivo a la versión que asigne Supabase.
+
+## Pruebas locales (sobre `31c5d6e`)
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | Correcto |
+| `npm run typecheck` | Correcto |
+| `npm test` | 105/105 (incluye ambas migraciones en PGlite) |
+| `npm run build` | Correcto |
+| `npm audit` | 0 vulnerabilidades |
+
+Con el servidor local: cierre de sesión desde otro origen → 403; desde la app → 303 a `/login` y cookie borrada; `GET /auth/confirm` con token falso → 200 con botón, sin canjearlo.
+
+PGlite usa una sola conexión: **la concurrencia no se prueba en local**.
+
+## Pruebas contra Supabase real
 
 | Comprobación | Resultado |
 |---|---|
-| Migración `initial_schema` aplicada | Correcta |
-| Analizador de seguridad de Supabase | Sin avisos |
-| RLS en las 10 tablas; `anon` sin permisos de tabla | Confirmado por consulta SQL |
-| API REST sin sesión (`routines`, `profiles`, `exercises`) | 401 |
-| Registro público | Desactivado; `/auth/v1/settings` devuelve `disable_signup: true`. No se intentó un alta real |
-| Proveedores activos | Solo correo; accesos anónimos desactivados |
-| Redirect URL `http://localhost:3000/auth/confirm` | Configurada |
-| Alta de la primera cuenta desde el panel | 1 usuario confirmado y perfil creado por el trigger |
-| Inicio de sesión desde la app local | Correcto (lo hizo el propietario) |
-| Sesión tras recargar `/inicio` | Se mantiene |
-| Cierre de sesión | Redirige a `/login`; `auth.sessions` queda en 0 |
-| `/inicio` tras cerrar sesión | Redirige a `/login` |
+| Contraseña mínima | Restaurada a 12 (verificada al recargar el panel) |
+| Alta pública (`/auth/v1/otp` con `create_user`) | Rechazada: 422 `signup_disabled`. Ningún usuario creado |
+| Cuentas existentes | 2 |
+| Analizador de seguridad, RLS, 401 sin sesión | Correctos (antes de esta ronda) |
+| Inicio, persistencia y cierre de sesión | Correctos (antes de esta ronda, con el cierre anterior) |
 
-Sigue **sin probar**: segunda cuenta y aislamiento A/B a través de la API real, contraseña incorrecta, recuperación y entrega de correo, cambio de contraseña, renovación de sesión tras caducar.
+## Pendiente (no ejecutado)
 
-**Riesgo nuevo:** a petición del propietario, la longitud mínima de contraseña en Supabase es **6** solo durante las pruebas (la app exige 12 al cambiarla) y la cuenta de pruebas usa una contraseña débil. Antes de publicar: volver a 12 y cambiar las contraseñas.
-
-La versión de la migración registrada en Supabase no coincide con la del nombre del archivo local; ajustar antes de usar `supabase db push`.
-
-## Rama y hash de commit
-Rama `fase-2`. Código revisado: `46609c7`. Este informe se añade en un commit posterior que solo contiene documentación. Base: `main` (`cbcac76`, documentación inicial). No hay repositorio remoto.
-
-## Alcance realizado y criterios de aceptación
-
-| Criterio | Estado | Evidencia |
-|---|---|---|
-| Repositorio Git y proyecto Next.js local | Hecho | `npm run build` correcto |
-| Migración versionada | Hecho, **no aplicada en Supabase** | Se ejecuta en PGlite |
-| RLS y aislamiento A / B / anónimo | Probado en PGlite | `supabase/tests/database.test.ts` |
-| Claves compuestas, borrado de cuenta sin huérfanos, historial intacto | Probado en PGlite | ídem |
-| Login, recuperación, cambio de contraseña, cierre de sesión | Código escrito, **no probado contra Auth real** | — |
-| Rutas privadas sin sesión | Probado (unitario y servidor local) | `tests/auth.test.ts` |
-| Registro público cerrado en el proveedor | **Pendiente** (configuración manual) | README, pasos 3 y 6 |
-| Vercel preparado | **No realizado** | Sin cambios remotos |
-
-No se ha implementado nada de fases 3–6 en la interfaz.
-
-## Archivos creados/modificados
-- Base de datos: `supabase/migrations/20261209000001_initial_schema.sql`, `supabase/tests/supabase-stub.sql`, `supabase/tests/database.test.ts`.
-- Autenticación: `src/proxy.ts`, `src/lib/{env,routes}.ts`, `src/lib/supabase/{cookies,server}.ts`, `src/features/auth/*`, `src/app/auth/confirm/route.ts`.
-- Interfaz: `src/app/{layout,page}.tsx`, `src/app/globals.css`, `src/app/login`, `src/app/recuperar`, `src/app/(privado)/*`, `src/components/form.tsx`.
-- Pruebas: `tests/auth.test.ts`.
-- Configuración: `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `vitest.config.ts`, `postcss.config.mjs`, `.env.example`, `.gitignore`, `.gitattributes`.
-- Documentación: `README.md`, `PROGRESS.md`, `REVIEW.md`.
-
-## Decisiones y desviaciones del diseño
-- **Versiones:** Next 16.5.1, React 19.3.1, Supabase JS 2.120.0, `@supabase/ssr` 0.12.7, Zod 4.6.7, Tailwind 4.3.5, Vitest 5.1.2. TypeScript **6.0.3** y ESLint **9.39.5** en lugar de las últimas (7 y 10) por incompatibilidad con `eslint-config-next` y sus plugins. npm avisa de que ESLint 9 ya no tiene soporte.
-- **No instalados todavía:** shadcn/ui, Recharts, Lucide (no hacen falta en esta fase).
-- **Pruebas con PGlite en vez de pgTAP/Supabase CLI:** el equipo no tiene Docker. `supabase-stub.sql` imita roles, `auth.users`, `auth.uid()` y los permisos por defecto.
-- **Peso:** siempre en kg; `load_type` = `external` / `bodyweight` (lastre) / `assisted` (ayuda).
-- **Borrados:** claves compuestas `(id, user_id)`; `NO ACTION` para ejercicios en uso (permite la cascada al borrar la cuenta); borrar una rutina pone `routine_id` a null en el historial.
-- **Sesiones:** índice único para una sesión abierta; `start_workout()` (`SECURITY INVOKER`) crea la copia histórica de forma atómica e idempotente; columna `version` para control de conflictos.
-- Único `SECURITY DEFINER`: `private.handle_new_user()`, con `search_path` vacío.
-- **Auth:** solo en servidor, cookies `httpOnly`, `SameSite=Lax`, `Secure` en producción. La app no usa clave `service_role` y rechaza una clave secreta en la variable pública. Contraseña mínima 12. Cerrar sesión afecta a este dispositivo; cambiar la contraseña cierra los demás.
-- Next.js generaba `AGENTS.md` con instrucciones para asistentes de IA; se ha desactivado (`agentRules` y `experimental.agentUpgrade` en `next.config.ts`).
-
-## Comandos ejecutados y resultados reales
-Entorno: Windows 11, Node 24.15.0, npm 11.12.1, Git 2.56.1. Sin Docker.
-
-| Comando | Resultado sobre `46609c7` |
+| Qué | Motivo |
 |---|---|
-| `npm install` (al inicio) | Correcto; aviso de ESLint 9 obsoleto |
-| `npm audit` (sobre `abebd13`, mismas dependencias) | 0 vulnerabilidades |
-| `npm run lint` | Correcto |
-| `npm run typecheck` | Correcto |
-| `npm test` | 2 archivos, **95/95 pruebas correctas** |
-| `npm run build` | Correcto; `/inicio`, `/actualizar-contrasena`, `/login`, `/auth/confirm` dinámicas |
+| Aplicar la migración de concurrencia | Requiere autorización |
+| `npm run verify:remote`: alta con contraseña, credenciales incorrectas, renovación de sesión por API, aislamiento A/B en ambos sentidos, 6 inicios simultáneos | Requiere que el propietario escriba las contraseñas. El script solo se ha comprobado sintácticamente |
+| Sustituir la contraseña débil de pruebas | La cambia el propietario en `/cambiar-contrasena` |
+| Inicio, cambio de contraseña y cierre de sesión en la app con el código nuevo | Requiere contraseña |
+| Recuperación por correo de extremo a extremo (incluido el valor real de `amr`) | Requiere abrir el correo |
+| Renovación de sesión en la app tras caducar el token (1 h) | No ejecutada |
+| Subida a GitHub | Requiere repositorio privado y autorización |
 
-Comprobación manual con `npm run dev` **sin Supabase configurado**:
-- `/`, `/inicio`, `/actualizar-contrasena` → 307 a `/login`.
-- `/login` y `/recuperar` → 200; pantalla de login revisada en tamaño móvil; sin errores de consola.
-- `/auth/confirm` con token falso y `next=https://example.com` → 307 a `/login?error=enlace` (sin redirección externa). Al no haber Supabase, esto no prueba la verificación del token.
-- Cabeceras `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y CSP presentes; sin `X-Powered-By`.
+## Correo de recuperación
+El servicio incluido en Supabase **solo envía a miembros de la organización** y con un límite bajo por hora (documentación oficial, «Send emails with custom SMTP»). La cuenta del propietario puede recibirlo; una segunda cuenta ajena a la organización, no. Alternativas sin coste:
+1. SMTP de una cuenta Gmail con contraseña de aplicación (recomendada para dos usuarios).
+2. Añadir a la segunda persona como miembro de la organización (le da acceso al panel).
+3. Sin correo: el propietario restablece la cuenta desde el panel.
 
-Error encontrado y corregido durante el trabajo: las páginas privadas se prerrenderizaban como estáticas al compilar sin variables de entorno; se forzó renderizado dinámico en `src/app/(privado)/layout.tsx`.
+## Aplazado, con motivo y plazo
 
-## Pruebas que no se ejecutaron y motivo
-No hay proyecto Supabase conectado (requiere autorización y pasos del propietario):
-- Aplicación de la migración en Supabase real.
-- Login correcto e incorrecto, cierre de sesión, renovación de sesión, recuperación y entrega de correo.
-- Rechazo real del registro público.
-- Pruebas A/B/anónimo a través de la API de Supabase.
-- Que una cuenta no vea contenido cacheado de otra tras cambiar de sesión.
+| Asunto | Por qué puede esperar | Cuándo |
+|---|---|---|
+| Plantilla de correo con `token_hash` | Con la plantilla por defecto, un escáner aún puede gastar el enlace en el servidor de Supabase. Afecta a la disponibilidad (hay que pedir otro), no da acceso. La app ya admite `token_hash` | Al configurar SMTP |
+| Opción «Require current password when updating» de Supabase | La app ya exige la contraseña actual; la opción cubriría llamadas directas a la API con un token robado (las cookies son `httpOnly`). Hay que comprobar que no bloquee la recuperación | Tras probar la recuperación; antes de publicar |
+| Límite de intentos propio | Registro cerrado, dos usuarios y límites de Supabase | Fase 6 |
+| CSP completa | Sin contenido de terceros ni HTML de usuario | Fase 6 |
 
-Además: sin pruebas automáticas de las acciones de servidor ni pruebas de navegador de extremo a extremo; sin pruebas en dispositivos reales.
+## Archivos para revisar
+- `revision-fase-2.diff`: todos los cambios desde `main`, sin `package-lock.json`.
+- `package-lock.json`: en la raíz del proyecto, adjuntar aparte.
 
-## Riesgos y errores pendientes
-1. PGlite no es Supabase: puede haber diferencias de versión de PostgreSQL, permisos por defecto o propietario de `auth.users` (el trigger de perfil debe comprobarse en real).
-2. El correo integrado de Supabase tiene límites estrictos y puede no entregar a direcciones ajenas al equipo; quizá haga falta SMTP propio. Sin verificar.
-3. El enlace de recuperación con flujo PKCE solo funciona en el navegador que lo pidió. El soporte de `token_hash` requiere cambiar la plantilla de correo.
-4. `/auth/confirm` consume el token con un GET: un escáner de correo podría gastarlo antes que el usuario. Con `token_hash`, alguien podría además enviar un enlace que inicie sesión en su propia cuenta.
-5. Los límites de intentos de Supabase se aplican a la IP del servidor, no a la de cada usuario; no hay límite propio en la app.
-6. La CSP es parcial (no restringe scripts). Revisar en fase 6.
-7. `proxy.ts` valida el token con `getClaims()`; una sesión revocada se detecta en las páginas (`getUser()`) y, en la API de datos, el token sigue valiendo hasta caducar.
-8. Cambiar la contraseña no pide la contraseña actual. Valorar activar en Supabase la opción de cambio seguro.
-9. La base de datos no impide que un usuario edite sus propias copias históricas (es intencionado: se pueden corregir series).
-
-## Configuración manual o acciones externas necesarias
-Seguir README.md, «Conectar con Supabase»: crear proyecto en Frankfurt, ejecutar la migración, cerrar el registro, configurar URLs, crear dos usuarios, crear `.env.local` y completar la lista de comprobación. Activar 2FA en las cuentas de Supabase, GitHub y Vercel.
-
-## Siguiente tarea propuesta
-Verificar la fase 2 contra un proyecto Supabase de pruebas y corregir lo que aparezca. Después, con autorización: repositorio privado en GitHub y proyecto en Vercel (sin publicar). **No iniciar la fase 3 sin aprobación del propietario.**
-
-## Cómo compartir el código con el revisor
-El archivo `revision-fase-2.diff` (no versionado) contiene todos los cambios salvo `package-lock.json`. Adjuntarlo junto a este informe.
+## Siguiente tarea
+Completar los pendientes. **No iniciar la Fase 3 sin aprobación del propietario.**
