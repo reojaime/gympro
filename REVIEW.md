@@ -80,7 +80,8 @@ Los registros de prueba se eliminaron: en la cuenta A queda solo la rutina perso
 
 ## Tareas manuales
 - Probar un entrenamiento en tu ordenador y dar el visto bueno.
-- Autorizar la subida a GitHub (fases 3 y 4).
+
+Las ramas `fase-3` y `fase-4` se subieron al repositorio privado con autorización (2026-12-09).
 
 ## Aplazado
 Antes de publicar: importar rutinas, envío de correo y recuperación, «Require current password when updating», 2FA. Fase 5: gráficos de evolución. Fase 6: CSP completa, límites de acceso, revisión de dependencias.
