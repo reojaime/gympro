@@ -1,7 +1,7 @@
 # Estado de GYMPRO (actualizado 2026-12-09)
 - Fase 1: cerrada.
 - Fase 2: aprobada por el propietario el 2026-12-09.
-- Fase 3 (rama `fase-3`): programada y con pruebas locales superadas (127/127, build). **Pendiente:** aplicar en Supabase `20261209210000_exercise_library` y `20261209210001_routine_functions` (con autorización), probar las pantallas con sesión real, informe y subida a GitHub.
+- Fase 3 (rama `fase-3`): programada y con pruebas locales superadas (127/127, build). Migraciones `20261209200740_exercise_library` y `20261209200753_routine_functions` aplicadas en Supabase. **Pendiente:** probar las pantallas con sesión real, informe y subida a GitHub.
 - Fases 4–6: pendientes.
 
 ## Supabase
