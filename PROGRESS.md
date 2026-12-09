@@ -1,15 +1,15 @@
-# Estado de GYMPRO (actualizado 2026-12-09)
+# Estado de GYMPRO (actualizado 2026-12-10)
 - Fase 1: cerrada.
 - Fase 2: aprobada por el propietario el 2026-12-09.
 - Fase 3 (rama `fase-3`): correcciones de la revisión hechas (134/134, build, audit 0, 11/11 en Supabase real; detalle en REVIEW.md). Aislamiento comprobado también en pantalla con la segunda cuenta. **Aprobada** el 2026-12-09. Respaldada en GitHub.
-- Fase 4 (rama `fase-4`): registro de entrenamientos terminado y probado (175/175, build, audit 0, migración aplicada; detalle en REVIEW.md). Respaldada en GitHub (2026-12-09). Después, cinco correcciones de interfaz (`de96403`, 179/179), subidas a GitHub. **Pendiente:** aprobación del propietario.
+- Fase 4 (rama `fase-4`): registro de entrenamientos terminado y probado (175/175, build, audit 0, migración aplicada; detalle en REVIEW.md). Respaldada en GitHub (2026-12-09). Después, cinco correcciones de interfaz (`de96403`, 179/179), subidas a GitHub. Revisión independiente: aprobación funcional con correcciones de fiabilidad, hechas el 2026-12-10 (214/214, build, audit 0; detalle en REVIEW.md). **Pendiente:** aplicar la migración `workout_reliability`, ejecutar `npm run verify:concurrency`, subir a GitHub y aprobación del propietario.
 - Fases 5–6: pendientes.
 - Preferencia permanente: **sin métricas de volumen** (kg × repeticiones) en ninguna fase.
-- Importar rutinas (JSON y CSV): requisito registrado el 2026-12-09, **sin programar**. Hacer antes de la publicación definitiva, como extensión de rutinas. Hecho: requisito, formato y prompt (`docs/importar-rutinas.md`). Pendiente: lectura y validación, alias de ejercicios (migración nueva), resolución manual, vista previa, guardado transaccional y pruebas.
+- Importar rutinas de Gemini u otra IA (JSON y CSV): requisito registrado el 2026-12-09, **sin programar**. **Obligatorio** antes de la publicación definitiva, como extensión de rutinas. Hecho: requisito, formato y prompt (`docs/importar-rutinas.md`). Pendiente: lectura y validación, alias de ejercicios (migración nueva), resolución manual, vista previa, guardado transaccional y pruebas.
 
 ## Supabase
 Proyecto de pruebas `gympro` (ref `pdxrlickzbayqmjyxjia`, eu-central-1, gratuito). Registro cerrado, contraseña mínima 12, 2 cuentas.
-Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`, `20261209200740_exercise_library`, `20261209200753_routine_functions`, `20261209203424_routine_reliability`, `20261209222403_workout_logging`. No añadir a la segunda persona como miembro de la organización.
+Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`, `20261209200740_exercise_library`, `20261209200753_routine_functions`, `20261209203424_routine_reliability`, `20261209222403_workout_logging`. Sin aplicar: `workout_reliability`. No añadir a la segunda persona como miembro de la organización.
 
 ## Antes de publicar
 - Envío de correo propio; poner `EMAIL_RECOVERY_ENABLED = true` y probar la recuperación (comprobar que el token trae `amr` = `recovery`).
@@ -17,7 +17,11 @@ Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`,
 - 2FA en Supabase, GitHub y Vercel.
 
 ## Fase 6
-CSP completa, límites de acceso adicionales, revisión de dependencias.
+- Abrir y recargar sin Internet; recuperar el entrenamiento offline mediante la PWA.
+- Sonido, vibración y notificaciones con la pantalla apagada (hoy no garantizados).
+- Pruebas en dispositivos físicos Android e iOS.
+- Copias de seguridad y restauración probada.
+- CSP completa, límites de acceso adicionales, revisión de dependencias.
 
 ## Decisiones de diseño
 - Pesos en kg; `load_type` distingue carga externa, lastre y asistido.
@@ -28,3 +32,4 @@ CSP completa, límites de acceso adicionales, revisión de dependencias.
 - Altas de rutinas, días y ejercicios con funciones SQL transaccionales e identificador del cliente (sin duplicados al reintentar).
 - Perfil: nombre y modo claro/oscuro. La unidad lb no se ofrece todavía.
 - Entrenamientos: cola local por usuario y sesión; cada cambio lleva versión e identificador de operación (`apply_workout_change`). Récords calculados al consultar (`exercise_history`).
+- Un entrenamiento se edita en una sola pestaña (Web Locks). Una serie hecha exige peso salvo con peso corporal (trigger en la base de datos).

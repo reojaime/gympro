@@ -19,6 +19,7 @@ Registro de entrenamientos (PWA en construcción). Estado: **Fase 4** — acceso
 | `npm run check` | Los cuatro anteriores seguidos |
 | `npm run verify:routines` | Prueba rutinas y ejercicios en Supabase real; no toca tus datos |
 | `npm run verify:remote` | Prueba el aislamiento entre dos cuentas en Supabase real (pide sus contraseñas) |
+| `npm run verify:concurrency` | Peticiones simultáneas en Supabase real sobre un entrenamiento de prueba que borra al terminar (pide tu contraseña) |
 
 ## Conectar con Supabase (una sola vez)
 

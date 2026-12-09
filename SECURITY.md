@@ -4,6 +4,15 @@
 - Solo los cambios de entrenamiento **aún sin confirmar** (pesos, repeticiones, notas) se guardan en `localStorage`, con clave por usuario y sesión. Se borran al confirmarlos el servidor. No se guardan credenciales ni tokens.
 - No se borran al cerrar sesión (para no perder datos); se avisa antes. Quien use el mismo navegador podría leerlos con herramientas de desarrollo: no usar dispositivos compartidos con desconocidos.
 - Antes de enviar, el servidor comprueba que la sesión es del dueño de la cola; RLS lo impide además en la base de datos.
+- Si una cola no se puede leer, se copia aparte (`gympro:danada:`, misma separación por usuario) y se queda hasta que la persona la descarta.
+- Si el navegador no deja guardar, la cola vive solo en memoria y se avisa.
+- Solo una pestaña edita cada entrenamiento. Es una protección contra pérdida de datos, no un control de acceso.
+- Las reglas de datos no dependen de la interfaz: el peso obligatorio se comprueba con un trigger y los conflictos en `apply_workout_change` (migración `workout_reliability`).
+
+## Pendiente
+- Antes de publicar: correo propio y recuperación de contraseña, «Require current password when updating», 2FA.
+- Fase 6: CSP completa, límites de acceso, revisión de dependencias, copias de seguridad y restauración probada, pruebas en dispositivos físicos.
+- La protección contra contraseñas filtradas de Supabase solo está en el plan de pago.
 
 ## Criterios
 - RLS en cada tabla privada expuesta; revocar grants innecesarios de PUBLIC/anon/authenticated y otorgar mínimo requerido. Políticas USING y WITH CHECK por propietario. Biblioteca global lectura autenticada. Comprobar privilegios de funciones, vistas y esquemas privados; evitar bypass por SECURITY DEFINER, fijar search_path y limitar EXECUTE cuando sea imprescindible. No confiar en claims/metadata editables para roles.

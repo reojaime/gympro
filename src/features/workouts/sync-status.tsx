@@ -1,8 +1,11 @@
 "use client";
 
 import { Check, CloudOff, CloudUpload, LoaderCircle, TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import { loadWorkout } from "./actions";
+import { conflictValues } from "./conflicts";
 import type { Change } from "./queue";
-import { describeSet } from "./records";
+import type { Workout } from "./types";
 import type { WorkoutStore } from "./use-workout";
 
 const REASONS: Record<string, string> = {
@@ -11,28 +14,9 @@ const REASONS: Record<string, string> = {
   session_closed: "El entrenamiento ya se finalizó en otro dispositivo.",
   session_cancelled: "El entrenamiento se canceló en otro dispositivo.",
   session_missing: "El entrenamiento ya no existe.",
+  weight_required: "No se puede dar por hecha una serie sin su peso.",
 };
-
-function describe(change: Change, store: WorkoutStore) {
-  const nameOf = (rowId?: string) =>
-    store.workout.exercises.find((e) => e.id === rowId)?.name ?? "un ejercicio";
-  if (change.set) {
-    const exercise = store.workout.exercises.find((e) => e.id === change.set!.exerciseRowId);
-    const values =
-      change.set.reps === null
-        ? "sin repeticiones"
-        : describeSet(
-            { weight: change.set.weight, reps: change.set.reps },
-            exercise?.loadType ?? "external",
-          );
-    return `Tu serie de ${nameOf(change.set.exerciseRowId)}: ${values}`;
-  }
-  if (change.kind === "set_delete") return "Borraste una serie";
-  if (change.kind === "exercise_delete") return `Quitaste ${nameOf(change.id)}`;
-  if (change.exercise) return `Tus cambios en ${change.exercise.name}`;
-  if (change.kind === "notes") return `Tus notas: «${String(change.data.notes).slice(0, 80)}»`;
-  return "El orden de los ejercicios";
-}
+const CANNOT_KEEP = ["session_cancelled", "session_missing", "weight_required"];
 
 /** Estado real del guardado y, si hace falta, la decisión ante un conflicto. */
 export function SyncStatus({ store }: { store: WorkoutStore }) {
@@ -92,7 +76,7 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
         )}
       </div>
 
-      {state === "offline" && pending > 0 && (
+      {state === "offline" && pending > 0 && storageOk && (
         <p className="text-sm text-muted">
           Sigue entrenando: queda guardado en este dispositivo y se enviará al volver la conexión.
           No cierres sesión ni borres los datos del navegador.
@@ -106,35 +90,88 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
       )}
       {!storageOk && (
         <p role="alert" className="text-sm text-danger">
-          Este navegador no deja guardar una copia local. No cierres la pestaña hasta ver
-          «Guardado».
+          Este navegador no deja guardar una copia en el dispositivo. Lo pendiente solo está en
+          esta pestaña: no la cierres ni la recargues hasta ver «Guardado».
         </p>
       )}
-
-      {conflicts.map((change) => (
-        <div key={change.op} role="alert" className="card flex flex-col gap-2 border-danger p-3">
-          <p className="font-semibold">{describe(change, store)}</p>
-          <p className="text-sm text-muted">{REASONS[change.conflict!] ?? REASONS.changed}</p>
-          <div className="flex flex-wrap gap-2">
-            {change.conflict !== "session_cancelled" && change.conflict !== "session_missing" && (
-              <button type="button" onClick={() => store.keepMine(change)} className="btn btn-primary">
-                Guardar lo mío
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                if (window.confirm("¿Descartar tu cambio? No se puede deshacer.")) {
-                  void store.discard(change);
-                }
-              }}
-              className="btn"
-            >
-              Descartar lo mío
-            </button>
-          </div>
+      {store.damaged && (
+        <div role="alert" className="flex flex-col items-start gap-1 text-sm text-danger">
+          <p>
+            Había cambios guardados en este dispositivo que no se pueden leer y no se han enviado.
+            Comprueba que el entrenamiento esté completo.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm("¿Borrar los datos ilegibles? No se puede deshacer.")) {
+                store.discardDamaged();
+              }
+            }}
+            className="underline"
+          >
+            Ya lo he comprobado, borrarlos
+          </button>
         </div>
-      ))}
+      )}
+
+      {conflicts.length > 0 && <Conflicts store={store} conflicts={conflicts} />}
     </div>
   );
+}
+
+function Conflicts({ store, conflicts }: { store: WorkoutStore; conflicts: Change[] }) {
+  const sessionId = store.workout.session.id;
+  const [saved, setSaved] = useState<Workout | null>(null);
+  const key = conflicts.map((c) => c.op).join();
+
+  // Lo que hay ahora en el servidor, para poder comparar antes de decidir.
+  useEffect(() => {
+    let current = true;
+    loadWorkout(sessionId).then(
+      (fresh) => current && setSaved(fresh),
+      () => {}, // Sin conexión o ya no existe: se enseña solo lo propio.
+    );
+    return () => {
+      current = false;
+    };
+  }, [sessionId, key]);
+
+  return conflicts.map((change) => {
+    const values = conflictValues(change, store.workout, saved);
+    const reason = change.conflict!;
+    return (
+      <div key={change.op} role="alert" className="card flex flex-col gap-2 border-danger p-3">
+        <p className="font-semibold">{values.title}</p>
+        <p className="text-sm text-muted">{REASONS[reason] ?? REASONS.changed}</p>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm break-words">
+          <dt className="text-muted">Lo tuyo</dt>
+          <dd>{values.mine}</dd>
+          {values.saved !== null && (
+            <>
+              <dt className="text-muted">Guardado</dt>
+              <dd>{values.saved}</dd>
+            </>
+          )}
+        </dl>
+        <div className="flex flex-wrap gap-2">
+          {!CANNOT_KEEP.includes(reason) && (
+            <button type="button" onClick={() => store.keepMine(change)} className="btn btn-primary">
+              Guardar lo mío
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm("¿Descartar tu cambio? No se puede deshacer.")) {
+                void store.discard(change);
+              }
+            }}
+            className="btn"
+          >
+            Descartar lo mío
+          </button>
+        </div>
+      </div>
+    );
+  });
 }

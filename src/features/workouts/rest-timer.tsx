@@ -74,11 +74,15 @@ export function RestTimer({
   return (
     <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 px-3 pb-2 md:bottom-0 md:left-24 md:pb-4 lg:left-60">
       <div
-        className={`mx-auto flex max-w-md items-center gap-2 rounded-2xl border p-2 shadow-lg ${
+        className={`mx-auto flex max-w-md items-center gap-1 rounded-2xl border p-2 shadow-lg min-[360px]:gap-2 ${
           over ? "border-accent bg-accent text-accent-text" : "border-accent bg-raised"
         }`}
       >
-        {over ? <BellRing aria-hidden /> : <Timer aria-hidden className="text-accent" />}
+        {over ? (
+          <BellRing aria-hidden />
+        ) : (
+          <Timer aria-hidden className="hidden text-accent min-[360px]:block" />
+        )}
         <p className="min-w-0 flex-1" aria-live={over ? "assertive" : "off"}>
           <span className="block text-xs font-semibold">{over ? "¡A por la siguiente!" : "Descanso"}</span>
           <span role="timer" className="block text-2xl leading-tight font-black tabular-nums">
@@ -87,15 +91,15 @@ export function RestTimer({
         </p>
         {!over && (
           <>
-            <button type="button" onClick={() => onAdjust(-15)} className="btn px-3">
+            <button type="button" onClick={() => onAdjust(-15)} className="btn px-2 min-[360px]:px-3">
               −15
             </button>
-            <button type="button" onClick={() => onAdjust(15)} className="btn px-3">
+            <button type="button" onClick={() => onAdjust(15)} className="btn px-2 min-[360px]:px-3">
               +15
             </button>
           </>
         )}
-        <button type="button" onClick={onClose} className="btn px-3">
+        <button type="button" onClick={onClose} className="btn px-2 min-[360px]:px-3">
           {over ? <X aria-label="Cerrar aviso" /> : "Saltar"}
         </button>
       </div>

@@ -3,24 +3,32 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { conflictValues } from "@/features/workouts/conflicts";
 import {
   acknowledge,
   applyQueue,
+  damagedQueue,
+  damagedSessions,
+  discardDamaged,
   enqueue,
   loadQueue,
+  onlyInMemory,
   pendingSessions,
   saveQueue,
   type Change,
 } from "@/features/workouts/queue";
 import {
   achievedRecords,
+  afterEdit,
   beats,
   compareSets,
+  describeSet,
   elapsedSeconds,
   headlineRecords,
   parseNumber,
   previousSet,
   recordSets,
+  shortSet,
   targetsChanged,
   totals,
   typedNumber,
@@ -104,6 +112,62 @@ describe("opciones de un ejercicio sin guardar", () => {
   // Subir o bajar el ejercicio, o que el servidor lo confirme, no es editarlo.
   it("no cuenta la posición ni la versión", () => {
     expect(targetsChanged({ ...exercise, position: 3, version: 7 }, exercise)).toBe(false);
+  });
+});
+
+describe("editar una serie ya hecha", () => {
+  const made = set("1", 60, 10, { restEndsAt: "2026-01-01T10:02:00Z" });
+  const unmarked = { completed: false, completedAt: null, restEndsAt: null };
+
+  it("borrar el peso la desmarca, con carga externa y con ayuda", () => {
+    for (const loadType of ["external", "assisted"] as const) {
+      expect(afterEdit({ ...made, weight: null }, loadType)).toMatchObject(unmarked);
+    }
+  });
+
+  it("borrar las repeticiones la desmarca siempre", () => {
+    for (const loadType of ["external", "assisted", "bodyweight"] as const) {
+      expect(afterEdit({ ...made, reps: null }, loadType)).toMatchObject(unmarked);
+      expect(afterEdit({ ...made, reps: 0 }, loadType)).toMatchObject(unmarked);
+    }
+  });
+
+  it("con peso corporal puede no haber lastre", () => {
+    expect(afterEdit({ ...made, weight: null }, "bodyweight").completed).toBe(true);
+  });
+
+  it("cambiar un valor por otro válido la deja hecha, también con 0 kg", () => {
+    expect(afterEdit({ ...made, weight: 0 }, "external").completed).toBe(true);
+    expect(afterEdit({ ...made, weight: 62.5, reps: 8 }, "external")).toMatchObject({
+      completed: true,
+      completedAt: made.completedAt,
+    });
+  });
+});
+
+describe("peso desconocido", () => {
+  const unknown = set("1", null, 12);
+  const bests = [{ weight: 20, reps: 8 }];
+
+  it("no cuenta como 0 kg de ayuda ni como récord", () => {
+    expect(recordSets([unknown], bests, "assisted").size).toBe(0);
+    expect(recordSets([unknown], bests, "external").size).toBe(0);
+    expect(achievedRecords([unknown], bests, "assisted")).toEqual([]);
+  });
+
+  it("con peso corporal sí es «sin lastre»", () => {
+    expect(recordSets([unknown], [{ weight: 0, reps: 8 }], "bodyweight").get("1")).toBe("reps");
+  });
+
+  it("no se escribe como 0 kg ni se compara como tal", () => {
+    expect(describeSet({ weight: null, reps: 8 }, "assisted")).toBe("— kg de ayuda × 8");
+    expect(shortSet({ weight: null, reps: 8, rir: null, rpe: null, warmup: false }, "external")).toBe(
+      "—×8",
+    );
+    expect(compareSets({ weight: 20, reps: 10 }, { weight: null, reps: 8 }, "assisted")).toEqual({
+      trend: "up",
+      text: "+2 rep",
+    });
   });
 });
 
@@ -234,6 +298,79 @@ describe("resumen y duración", () => {
   });
 });
 
+describe("aviso de conflicto: lo de este dispositivo y lo guardado", () => {
+  const session = {
+    id: "s",
+    name: "x",
+    status: "active" as const,
+    startedAt: "2026-01-01T10:00:00Z",
+    endedAt: null,
+    pausedAt: null,
+    pausedSeconds: 0,
+    notes: "",
+  };
+  const curl: ExerciseRow = { ...exercise, id: "e2", name: "Curl", position: 1 };
+  const local: Workout = { session, exercises: [exercise, curl], sets: [set("1", 60, 10)] };
+  const saved: Workout = {
+    session: { ...session, notes: "Del otro" },
+    exercises: [{ ...exercise, restSeconds: 120 }, curl],
+    sets: [set("1", 45, 8, { rir: 2 })],
+  };
+  const base = { id: "1", op: "a", base: 1, prior: [], data: {} };
+
+  it("una serie", () => {
+    expect(conflictValues({ ...base, kind: "set", set: set("1", 60, 10) }, local, saved)).toEqual({
+      title: "Una serie de Press",
+      mine: "60 kg × 10 · hecha",
+      saved: "45 kg × 8 · RIR 2 · hecha",
+    });
+  });
+
+  it("una serie borrada en cualquiera de los dos lados", () => {
+    expect(conflictValues({ ...base, kind: "set_delete" }, local, saved)).toMatchObject({
+      mine: "Borrada",
+      saved: "45 kg × 8 · RIR 2 · hecha",
+    });
+    const gone = conflictValues({ ...base, kind: "set", set: set("1", 60, 10) }, local, {
+      ...saved,
+      sets: [],
+    });
+    expect(gone.saved).toBe("Ya no existe");
+  });
+
+  it("quitar un ejercicio enseña las series que se perderían", () => {
+    expect(
+      conflictValues({ ...base, kind: "exercise_delete", id: "e1" }, local, saved),
+    ).toEqual({ title: "Press", mine: "Quitarlo", saved: "45 kg × 8 · RIR 2 · hecha" });
+  });
+
+  it("opciones de un ejercicio: solo lo que difiere", () => {
+    const mine = { ...exercise, restSeconds: 60 };
+    expect(
+      conflictValues({ ...base, kind: "exercise", id: "e1", exercise: mine }, local, saved),
+    ).toEqual({ title: "Opciones de Press", mine: "Descanso: 60", saved: "Descanso: 120" });
+  });
+
+  it("notas y orden", () => {
+    expect(
+      conflictValues({ ...base, kind: "notes", id: "s", data: { notes: "Mías" } }, local, saved),
+    ).toEqual({ title: "Notas", mine: "Mías", saved: "Del otro" });
+    expect(
+      conflictValues(
+        { ...base, kind: "order", id: "s", data: { ids: ["e2", "e1"] } },
+        local,
+        saved,
+      ),
+    ).toEqual({ title: "Orden de los ejercicios", mine: "Curl, Press", saved: "Press, Curl" });
+  });
+
+  it("sin conexión enseña lo propio y no se inventa lo guardado", () => {
+    expect(
+      conflictValues({ ...base, kind: "set", set: set("1", 60, 10) }, local, null),
+    ).toMatchObject({ mine: "60 kg × 10 · hecha", saved: null });
+  });
+});
+
 describe("cola de cambios pendientes", () => {
   const change = (op: string, extra: Partial<Change> = {}): Change => ({
     kind: "set",
@@ -276,6 +413,35 @@ describe("cola de cambios pendientes", () => {
     expect(queue.map((c) => c.kind)).toEqual(["exercise_delete"]);
   });
 
+  it("al quitar un ejercicio recuerda los envíos de sus series que no tuvieron respuesta", () => {
+    const queue = enqueue([change("a", { sent: true, prior: ["z"] })], {
+      kind: "exercise_delete",
+      id: "e1",
+      op: "b",
+      base: 1,
+      prior: [],
+      data: { known_versions: { "1": 1 }, known_ops: [] },
+    });
+    expect(queue[0].data).toEqual({ known_versions: { "1": 1 }, known_ops: ["z", "a"] });
+  });
+
+  it("al juntar dos movimientos conserva el orden del que se partió", () => {
+    const move = (op: string, ids: string[], previous: string[], sent = false): Change => ({
+      kind: "order",
+      id: "s",
+      op,
+      base: 0,
+      prior: [],
+      sent,
+      data: { ids, previous },
+    });
+    const first = move("a", ["2", "1"], ["1", "2"], true);
+    const queue = enqueue([first], move("b", ["1", "2"], ["2", "1"]));
+    expect(queue[0]).toMatchObject({ prior: ["a"], data: { ids: ["1", "2"], previous: ["1", "2"] } });
+    // Confirmado el primero, el segundo parte de él.
+    expect(acknowledge(queue, first)[0].data.previous).toEqual(["2", "1"]);
+  });
+
   it("reconstruye la pantalla con lo que aún no se ha enviado", () => {
     const workout: Workout = {
       session: {
@@ -300,7 +466,7 @@ describe("cola de cambios pendientes", () => {
     expect(result.session.notes).toBe("Bien");
   });
 
-  it("cada cuenta solo ve sus propios cambios pendientes", () => {
+  function fakeStorage() {
     const data = new Map<string, string>();
     const storage = {
       get length() {
@@ -311,6 +477,55 @@ describe("cola de cambios pendientes", () => {
       setItem: (key: string, value: string) => void data.set(key, value),
       removeItem: (key: string) => void data.delete(key),
     } as Storage;
+    return { data, storage };
+  }
+
+  it("lo pendiente sigue ahí al volver a abrir la aplicación", () => {
+    const { storage } = fakeStorage();
+    saveQueue("rosa", "s1", [change("a", { sent: true })], storage);
+    expect(loadQueue("rosa", "s1", storage)).toEqual([change("a", { sent: true })]);
+  });
+
+  it("una cola dañada no se tira: se aparta y se puede avisar", () => {
+    const { data, storage } = fakeStorage();
+    data.set("gympro:pendiente:eva:s1", "{roto");
+    expect(loadQueue("eva", "s1", storage)).toEqual([]);
+    expect(damagedQueue("eva", "s1", storage)).toBe("{roto");
+    expect(damagedSessions("eva", storage)).toEqual(["s1"]);
+    // Seguir entrenando no la pisa.
+    saveQueue("eva", "s1", [change("a")], storage);
+    expect(damagedQueue("eva", "s1", storage)).toBe("{roto");
+    discardDamaged("eva", "s1", storage);
+    expect(damagedQueue("eva", "s1", storage)).toBeNull();
+  });
+
+  it("si solo una entrada es ilegible, las demás se envían", () => {
+    const { data, storage } = fakeStorage();
+    data.set("gympro:pendiente:ines:s1", JSON.stringify([change("a"), { basura: true }]));
+    expect(loadQueue("ines", "s1", storage)).toEqual([change("a")]);
+    expect(damagedQueue("ines", "s1", storage)).toContain("basura");
+  });
+
+  it("si el navegador no deja guardar, la cola sigue en memoria y se sabe", () => {
+    const { storage } = fakeStorage();
+    const full = {
+      ...storage,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    } as Storage;
+    expect(saveQueue("noa", "s1", [change("a")], full)).toBe(false);
+    expect(loadQueue("noa", "s1", full)).toHaveLength(1);
+    expect(pendingSessions("noa", full)).toEqual([{ sessionId: "s1", changes: 1 }]);
+    expect(onlyInMemory("noa")).toBe(1);
+    expect(onlyInMemory("otra")).toBe(0);
+    // En cuanto puede guardar, deja de depender de la memoria.
+    expect(saveQueue("noa", "s1", [change("a")], storage)).toBe(true);
+    expect(onlyInMemory("noa")).toBe(0);
+  });
+
+  it("cada cuenta solo ve sus propios cambios pendientes", () => {
+    const { data, storage } = fakeStorage();
 
     saveQueue("ana", "s1", [change("a")], storage);
     expect(loadQueue("ana", "s1", storage)).toHaveLength(1);

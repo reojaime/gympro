@@ -32,6 +32,7 @@ export function Logger({
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<"completed" | "cancelled" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
   const { session, sets } = store.workout;
   const exercises = [...store.workout.exercises].sort((a, b) => a.position - b.position);
@@ -99,11 +100,23 @@ export function Logger({
     store.reorderExercises(ids);
   };
 
+  /** Bloquea o libera la edición mientras se cierra el entrenamiento. */
+  const lockEditing = (value: boolean) => {
+    store.lock(value);
+    setClosing(value);
+  };
+
+  /** Envía todo y comprueba que de verdad no queda nada. */
+  const everythingSaved = async () => (await store.flush()) && store.pending() === 0;
+
   const changeStatus = async (status: Status) => {
+    const closes = status === "completed" || status === "cancelled";
+    let left = false;
     setBusy(true);
     setError("");
+    if (closes) lockEditing(true);
     try {
-      if (status === "completed" && !(await store.flush())) {
+      if (status === "completed" && !(await everythingSaved())) {
         setError(
           "Aún hay cambios sin guardar. Recupera la conexión o resuelve los avisos de arriba antes de finalizar.",
         );
@@ -115,7 +128,8 @@ export function Logger({
         return;
       }
       if (status === "cancelled") store.clearPending();
-      if (status === "completed" || status === "cancelled") {
+      if (closes) {
+        left = true;
         router.replace(`/entrenar/${session.id}?fin=1`);
         router.refresh();
       } else {
@@ -124,21 +138,44 @@ export function Logger({
     } catch {
       setError("Sin conexión: no se ha podido confirmar. El entrenamiento sigue como estaba.");
     } finally {
-      setBusy(false);
+      // Si se ha cerrado, la pantalla sigue bloqueada hasta que carga el resumen.
+      if (!left) {
+        lockEditing(false);
+        setBusy(false);
+      }
     }
   };
 
   const finishCorrection = async () => {
     setBusy(true);
     setError("");
-    if (await store.flush()) {
+    lockEditing(true);
+    if (await everythingSaved()) {
       router.push(`/entrenar/${session.id}`);
       router.refresh();
-    } else {
-      setError("Aún hay cambios sin guardar. Revisa los avisos de arriba.");
+      return;
     }
+    setError("Aún hay cambios sin guardar. Revisa los avisos de arriba.");
+    lockEditing(false);
     setBusy(false);
   };
+
+  if (store.tab === "other") {
+    return (
+      <div className="card mx-auto flex w-full max-w-md flex-col gap-3 p-6 text-center">
+        <h1 className="text-xl font-black">Abierto en otra pestaña</h1>
+        <p className="text-muted">
+          Para que no se pierdan cambios, este entrenamiento solo se puede editar en una pestaña a
+          la vez.
+        </p>
+        <button type="button" onClick={store.takeOver} className="btn btn-primary">
+          Usar en esta pestaña
+        </button>
+      </div>
+    );
+  }
+
+  const blocked = closing || store.tab === "waiting";
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 pb-20">
@@ -167,64 +204,69 @@ export function Logger({
         )}
       </header>
 
-      <div className="sticky top-0 z-[5] -mx-4 border-b border-line bg-bg px-4 py-1 md:-mx-1 md:px-1">
+      <div
+        inert={blocked}
+        className="sticky top-0 z-[5] -mx-4 border-b border-line bg-bg px-4 py-1 md:-mx-1 md:px-1"
+      >
         <SyncStatus store={store} />
       </div>
 
-      {paused && (
-        <div className="card flex flex-col gap-2 border-accent p-4 text-center">
-          <p className="font-semibold">Entrenamiento en pausa. El tiempo no cuenta.</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void changeStatus("active")}
-            className="btn btn-primary"
-          >
-            <Play aria-hidden size={18} />
-            Reanudar
+      <div inert={blocked} className={`flex flex-col gap-3 ${closing ? "opacity-60" : ""}`}>
+        {paused && (
+          <div className="card flex flex-col gap-2 border-accent p-4 text-center">
+            <p className="font-semibold">Entrenamiento en pausa. El tiempo no cuenta.</p>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void changeStatus("active")}
+              className="btn btn-primary"
+            >
+              <Play aria-hidden size={18} />
+              Reanudar
+            </button>
+          </div>
+        )}
+
+        {exercises.length === 0 && (
+          <p className="card p-6 text-center text-muted">Añade el primer ejercicio para empezar.</p>
+        )}
+
+        {exercises.map((exercise, index) => (
+          <ExerciseCard
+            key={exercise.id}
+            exercise={exercise}
+            sets={sets.filter((s) => s.exerciseRowId === exercise.id)}
+            exerciseSets={setsOfExercise(exercises, sets, exercise.exerciseId)}
+            history={historyOf(past, exercise)}
+            store={store}
+            historyMode={historyMode}
+            position={index}
+            total={exercises.length}
+            onMove={(step) => move(index, step)}
+          />
+        ))}
+
+        {adding ? (
+          <Picker library={library} onPick={(e) => void addExercise(e)} onClose={() => setAdding(false)} />
+        ) : (
+          <button type="button" onClick={() => setAdding(true)} className="btn">
+            <Plus aria-hidden size={20} />
+            Añadir ejercicio
           </button>
-        </div>
-      )}
+        )}
 
-      {exercises.length === 0 && (
-        <p className="card p-6 text-center text-muted">Añade el primer ejercicio para empezar.</p>
-      )}
-
-      {exercises.map((exercise, index) => (
-        <ExerciseCard
-          key={exercise.id}
-          exercise={exercise}
-          sets={sets.filter((s) => s.exerciseRowId === exercise.id)}
-          exerciseSets={setsOfExercise(exercises, sets, exercise.exerciseId)}
-          history={historyOf(past, exercise)}
-          store={store}
-          historyMode={historyMode}
-          position={index}
-          total={exercises.length}
-          onMove={(step) => move(index, step)}
-        />
-      ))}
-
-      {adding ? (
-        <Picker library={library} onPick={(e) => void addExercise(e)} onClose={() => setAdding(false)} />
-      ) : (
-        <button type="button" onClick={() => setAdding(true)} className="btn">
-          <Plus aria-hidden size={20} />
-          Añadir ejercicio
-        </button>
-      )}
-
-      <label className="flex flex-col gap-1 font-semibold">
-        Notas y sensaciones
-        <textarea
-          value={session.notes}
-          maxLength={2000}
-          rows={3}
-          placeholder="¿Cómo ha ido?"
-          onChange={(e) => store.saveNotes(e.target.value)}
-          className="input font-normal"
-        />
-      </label>
+        <label className="flex flex-col gap-1 font-semibold">
+          Notas y sensaciones
+          <textarea
+            value={session.notes}
+            maxLength={2000}
+            rows={3}
+            placeholder="¿Cómo ha ido?"
+            onChange={(e) => store.saveNotes(e.target.value)}
+            className="input font-normal"
+          />
+        </label>
+      </div>
 
       {error && (
         <p role="alert" className="card border-danger p-3 text-sm text-danger">
@@ -258,6 +300,13 @@ export function Logger({
               <p className="text-sm text-muted">
                 No contará en el historial ni en los récords.
               </p>
+              {store.queue.length > 0 && (
+                <p className="text-sm text-danger">
+                  {store.queue.length === 1
+                    ? "Hay 1 cambio sin enviar: se descartará y no se podrá recuperar."
+                    : `Hay ${store.queue.length} cambios sin enviar: se descartarán y no se podrán recuperar.`}
+                </p>
+              )}
             </>
           )}
           <button
@@ -284,18 +333,20 @@ export function Logger({
       )}
 
       {!historyMode && !paused && resting?.restEndsAt && (
-        <RestTimer
-          endsAt={resting.restEndsAt}
-          onAdjust={(seconds) =>
-            store.saveSet({
-              ...resting,
-              restEndsAt: new Date(
-                Math.max(Date.now(), Date.parse(resting.restEndsAt!) + seconds * 1000),
-              ).toISOString(),
-            })
-          }
-          onClose={() => store.saveSet({ ...resting, restEndsAt: null })}
-        />
+        <div inert={blocked}>
+          <RestTimer
+            endsAt={resting.restEndsAt}
+            onAdjust={(seconds) =>
+              store.saveSet({
+                ...resting,
+                restEndsAt: new Date(
+                  Math.max(Date.now(), Date.parse(resting.restEndsAt!) + seconds * 1000),
+                ).toISOString(),
+              })
+            }
+            onClose={() => store.saveSet({ ...resting, restEndsAt: null })}
+          />
+        </div>
       )}
     </div>
   );

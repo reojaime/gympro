@@ -26,7 +26,21 @@ Requisitos del propietario del 2026-12-09. Completan los puntos del MVP.
 - Al terminar: resumen con duración, ejercicios, series, repeticiones, récords y notas, solo tras confirmar el guardado; avisar de series sin completar o cambios pendientes.
 - Fuera de la fase 4: gráficos avanzados (fase 5), importación de rutinas, funciones comerciales.
 
-## Importar rutinas (antes de la publicación definitiva)
+### Fiabilidad (revisión del 2026-12-10)
+- Una serie hecha necesita repeticiones y peso; con peso corporal el lastre es opcional. Se valida también en la base de datos. Un peso desconocido nunca cuenta como 0 kg.
+- Mientras se finaliza o cancela no se puede editar. Cancelar avisa de los cambios sin enviar que se descartarán.
+- Un entrenamiento se edita en una sola pestaña a la vez.
+- Los datos locales ilegibles no se descartan en silencio.
+- Ante un conflicto se muestran, cuando se puede, el valor local y el guardado. La primera sesión de un ejercicio fija la marca sin celebrar récord.
+
+## Aplazado a la fase 6
+- Abrir y recargar la aplicación sin Internet, y recuperar el entrenamiento offline mediante la PWA.
+- Sonido, vibración y notificaciones con la pantalla apagada: limitados por el navegador.
+- Pruebas en dispositivos físicos Android e iOS.
+- Copias de seguridad y restauración.
+- Seguridad pendiente de fases anteriores (ver SECURITY.md).
+
+## Importar rutinas (obligatorio antes de la publicación definitiva)
 Requisito añadido por el propietario el 2026-12-09. Extensión de la gestión de rutinas; no forma parte de las correcciones de la fase 3. Formato y prompt: [docs/importar-rutinas.md](docs/importar-rutinas.md).
 - Objetivo: crear una rutina con una IA externa (Gemini, ChatGPT, Claude) e importarla sin escribir cada ejercicio. La importación básica no usa APIs de IA ni servicios de pago.
 - Entradas: JSON con esquema documentado y versionado, y CSV. Texto libre queda para más adelante.

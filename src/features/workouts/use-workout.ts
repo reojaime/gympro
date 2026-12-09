@@ -5,12 +5,15 @@ import { loadWorkout, saveChange, type SaveResult } from "./actions";
 import {
   acknowledge,
   applyQueue,
+  damagedQueue,
+  discardDamaged,
   enqueue,
   keyOf,
   loadQueue,
   saveQueue,
   type Change,
 } from "./queue";
+import { useTabLock } from "./tab-lock";
 import type { ExerciseRow, SetRow, Workout } from "./types";
 
 export type SaveState = "saved" | "saving" | "pending" | "offline" | "error" | "wrong_user";
@@ -58,23 +61,20 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
   const [problem, setProblem] = useState<"offline" | "error" | "wrong_user" | null>(null);
   const [sending, setSending] = useState(false);
   const [storageOk, setStorageOk] = useState(true);
-  const memory = useRef<Change[]>([]);
-  const stored = useRef(true);
+  const [damaged, setDamaged] = useState(false);
   const running = useRef<Promise<boolean> | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const confirmed = useRef(0);
+  const locked = useRef(false);
+  const { state: tab, mine, take: takeOver } = useTabLock(`gympro:entreno:${sessionId}`);
+  const owner = tab === "mine";
 
-  const read = useCallback(
-    () => (stored.current ? loadQueue(userId, sessionId) : memory.current),
-    [userId, sessionId],
-  );
+  const read = useCallback(() => loadQueue(userId, sessionId), [userId, sessionId]);
 
   const update = useCallback(
     (change: (queue: Change[]) => Change[]) => {
       const next = change(read());
-      memory.current = next;
-      stored.current = saveQueue(userId, sessionId, next);
-      setStorageOk(stored.current);
+      setStorageOk(saveQueue(userId, sessionId, next));
       setQueue(next);
     },
     [read, userId, sessionId],
@@ -82,6 +82,8 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
 
   const send = useCallback(async () => {
     for (;;) {
+      // Si otra pestaña ha tomado el relevo, es ella la que envía.
+      if (!mine.current) return false;
       const change = read().find((c) => !c.conflict);
       if (!change) return read().length === 0;
       update((q) => q.map((c) => (c.op === change.op ? { ...c, sent: true } : c)));
@@ -108,7 +110,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
         if (version) setWorkout((w) => withVersion(w, change, version));
       }
     }
-  }, [read, update, userId, sessionId]);
+  }, [read, update, userId, sessionId, mine]);
 
   /** Envía lo pendiente. Devuelve true solo si no queda nada sin guardar. */
   const flush = useCallback((): Promise<boolean> => {
@@ -140,6 +142,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
   }, [read, sessionId]);
 
   useEffect(() => {
+    if (!owner) return;
     const sync = async () => {
       await flush();
       await refresh();
@@ -147,6 +150,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     // Al abrir: recuperar lo pendiente de este dispositivo y enviarlo.
     const start = window.setTimeout(() => {
       const saved = read();
+      setDamaged(damagedQueue(userId, sessionId) !== null);
       setQueue(saved);
       setWorkout((w) => applyQueue(w, saved));
       void sync();
@@ -172,10 +176,20 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       window.removeEventListener("offline", offline);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [flush, read, refresh]);
+  }, [owner, flush, read, refresh, userId, sessionId]);
+
+  // Sin copia local, salir de la página perdería los cambios: que el navegador pregunte.
+  const unsafe = !storageOk && queue.length > 0;
+  useEffect(() => {
+    if (!unsafe) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsafe]);
 
   const push = useCallback(
     (change: Omit<Change, "op" | "prior" | "history">) => {
+      if (locked.current || !mine.current) return;
       const full: Change = {
         ...change,
         op: crypto.randomUUID(),
@@ -187,16 +201,31 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => void flush(), 600);
     },
-    [update, flush, historyMode],
+    [update, flush, historyMode, mine],
   );
 
   return {
     workout,
     queue,
     storageOk,
+    /** "other": se está editando en otra pestaña. */
+    tab,
+    takeOver,
+    /** Hubo cambios guardados que no se pueden leer. */
+    damaged,
+    discardDamaged: () => {
+      discardDamaged(userId, sessionId);
+      setDamaged(false);
+    },
     state: (problem ?? (sending ? "saving" : queue.length ? "pending" : "saved")) as SaveState,
     flush,
     refresh,
+    /** Cambios que el servidor aún no ha confirmado. */
+    pending: () => read().length,
+    /** Mientras se finaliza o cancela no entra ningún cambio nuevo. */
+    lock: (value: boolean) => {
+      locked.current = value;
+    },
     saveSet: (set: SetRow) =>
       push({ kind: "set", id: set.id, base: set.version, data: setData(set), set }),
     removeSet: (set: SetRow) =>
@@ -215,11 +244,25 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
         id: exercise.id,
         base: exercise.version,
         data: {
-          known_sets: workout.sets.filter((s) => s.exerciseRowId === exercise.id).map((s) => s.id),
+          // Lo que este dispositivo ha visto: si el servidor tiene otra cosa, avisa.
+          known_versions: Object.fromEntries(
+            workout.sets
+              .filter((s) => s.exerciseRowId === exercise.id)
+              .map((s) => [s.id, s.version]),
+          ),
+          known_ops: [],
         },
       }),
     reorderExercises: (ids: string[]) =>
-      push({ kind: "order", id: sessionId, base: 0, data: { ids } }),
+      push({
+        kind: "order",
+        id: sessionId,
+        base: 0,
+        data: {
+          ids,
+          previous: [...workout.exercises].sort((a, b) => a.position - b.position).map((e) => e.id),
+        },
+      }),
     saveNotes: (notes: string) =>
       push({
         kind: "notes",

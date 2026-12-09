@@ -4,6 +4,8 @@ import { ArrowDown, ArrowUp, Check, History as HistoryIcon, Settings2, Trash2, T
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { NumberInput } from "./number-input";
 import {
+  afterEdit,
+  canBeDone,
   compareSets,
   describeSet,
   formatNumber,
@@ -85,7 +87,7 @@ export function ExerciseCard({
       store.saveSet({ ...set, completed: false, completedAt: null, restEndsAt: null });
       return;
     }
-    if (!set.reps || (loadType !== "bodyweight" && set.weight === null)) {
+    if (!canBeDone(set, loadType)) {
       setHint(
         loadType === "bodyweight"
           ? "Escribe las repeticiones antes de marcar la serie."
@@ -122,10 +124,14 @@ export function ExerciseCard({
     });
   };
 
-  /** Cambiar valores; sin repeticiones una serie no puede seguir marcada como hecha. */
+  /** Cambiar valores; sin repeticiones o sin peso la serie deja de estar hecha. */
   const edit = (set: SetRow, values: Partial<SetRow>) => {
-    const next = { ...set, ...values };
-    if (!next.reps) Object.assign(next, { completed: false, completedAt: null, restEndsAt: null });
+    const next = afterEdit({ ...set, ...values }, loadType);
+    setHint(
+      set.completed && !next.completed
+        ? `Falta ${next.reps ? "el peso" : "las repeticiones"}: la serie ya no cuenta como hecha.`
+        : "",
+    );
     store.saveSet(next);
   };
 

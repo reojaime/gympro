@@ -22,7 +22,9 @@ export type Change = {
   conflict?: string;
 };
 
-export const keyOf = (change: Pick<Change, "kind" | "id">) =>
+const STARTS_FROM: Change["kind"][] = ["notes", "order"];
+
+export const keyOf =(change: Pick<Change, "kind" | "id">) =>
   change.kind.startsWith("set")
     ? `set:${change.id}`
     : change.kind.startsWith("exercise")
@@ -40,15 +42,23 @@ export function enqueue(queue: Change[], change: Change): Change[] {
         prior: old.sent ? [...old.prior, old.op] : old.prior,
         force: old.force || change.force,
         conflict: old.conflict,
-        data:
-          change.kind === "notes" ? { ...change.data, previous: old.data.previous } : change.data,
+        // Notas y orden se comparan con lo que había antes del PRIMER cambio.
+        data: STARTS_FROM.includes(change.kind)
+          ? { ...change.data, previous: old.data.previous }
+          : change.data,
       }
     : change;
   if (change.kind === "exercise_delete") {
-    const rest = queue.filter(
-      (c) => keyOf(c) !== key && !(c.kind === "set" && c.set?.exerciseRowId === change.id),
-    );
-    return [...rest, next];
+    const ofExercise = (c: Change) => c.kind === "set" && c.set?.exerciseRowId === change.id;
+    // Si alguno de esos envíos llegó al servidor, el cambio es nuestro: no es un conflicto.
+    const sent = queue
+      .filter(ofExercise)
+      .flatMap((c) => (c.sent ? [...c.prior, c.op] : c.prior));
+    const known = (next.data.known_ops as string[] | undefined) ?? [];
+    return [
+      ...queue.filter((c) => keyOf(c) !== key && !ofExercise(c)),
+      { ...next, data: { ...next.data, known_ops: [...known, ...sent] } },
+    ];
   }
   // Borrar y reordenar van al final: tienen que enviarse después de las altas pendientes.
   if (change.kind === "set_delete" || change.kind === "order") {
@@ -63,13 +73,14 @@ export function acknowledge(queue: Change[], sent: Change, version?: number): Ch
   return queue.flatMap((change) => {
     if (keyOf(change) !== key) return [change];
     if (change.op === sent.op) return [];
+    const confirmed =
+      sent.kind === "notes" ? sent.data.notes : sent.kind === "order" ? sent.data.ids : undefined;
     return [
       {
         ...change,
         base: version ?? change.base,
         prior: [],
-        data:
-          sent.kind === "notes" ? { ...change.data, previous: sent.data.notes } : change.data,
+        data: confirmed === undefined ? change.data : { ...change.data, previous: confirmed },
       },
     ];
   });
@@ -108,43 +119,123 @@ export function reorder(exercises: ExerciseRow[], ids: string[]) {
 
 // ---------------------------------------------------------------- Almacenamiento
 
-const PREFIX = "gympro:pendiente:";
-const storageKey = (userId: string, sessionId: string) => `${PREFIX}${userId}:${sessionId}`;
+// `localStorage` se nombra siempre dentro de un try: con el almacenamiento
+// bloqueado, solo mencionarlo ya lanza un error.
 
-export function loadQueue(userId: string, sessionId: string, storage: Storage = localStorage) {
+const PREFIX = "gympro:pendiente:";
+/** Lo que no se pudo leer se aparta aquí; no se borra sin que la persona lo diga. */
+const DAMAGED = "gympro:danada:";
+const storageKey = (userId: string, sessionId: string) => `${PREFIX}${userId}:${sessionId}`;
+const damagedKey = (userId: string, sessionId: string) => `${DAMAGED}${userId}:${sessionId}`;
+
+/** Colas que el navegador no dejó guardar: viven mientras la página siga abierta. */
+const inMemory = new Map<string, Change[]>();
+
+function isChange(item: unknown): item is Change {
+  const change = item as Partial<Change> | null;
+  return (
+    typeof change?.kind === "string" &&
+    typeof change.id === "string" &&
+    typeof change.op === "string" &&
+    Array.isArray(change.prior) &&
+    typeof change.data === "object"
+  );
+}
+
+export function loadQueue(userId: string, sessionId: string, storage?: Storage): Change[] {
+  const key = storageKey(userId, sessionId);
+  const kept = inMemory.get(key);
+  if (kept) return kept;
+
+  let raw: string | null;
   try {
-    const saved = JSON.parse(storage.getItem(storageKey(userId, sessionId)) ?? "[]");
-    return Array.isArray(saved) ? (saved as Change[]) : [];
+    raw = (storage ?? localStorage).getItem(key);
+  } catch {
+    return [];
+  }
+  if (raw === null) return [];
+
+  let saved: unknown;
+  try {
+    saved = JSON.parse(raw);
+  } catch {
+    saved = null;
+  }
+  const good = Array.isArray(saved) ? saved.filter(isChange) : [];
+  if (!Array.isArray(saved) || good.length < saved.length) {
+    try {
+      const box = storage ?? localStorage;
+      box.setItem(damagedKey(userId, sessionId), raw);
+      saveQueue(userId, sessionId, good, box);
+    } catch {
+      // No se ha podido apartar: el original se queda donde está.
+    }
+  }
+  return good;
+}
+
+/** Devuelve false si el navegador no deja guardar (modo privado, sin espacio). */
+export function saveQueue(userId: string, sessionId: string, queue: Change[], storage?: Storage) {
+  const key = storageKey(userId, sessionId);
+  try {
+    const box = storage ?? localStorage;
+    if (queue.length) box.setItem(key, JSON.stringify(queue));
+    else box.removeItem(key);
+    inMemory.delete(key);
+    return true;
+  } catch {
+    inMemory.set(key, queue);
+    return false;
+  }
+}
+
+/** Sesiones de este usuario que tienen una clave con ese prefijo. */
+function sessionsWith(prefix: string, userId: string, keys: Iterable<string>) {
+  const own = `${prefix}${userId}:`;
+  return [...keys].filter((key) => key.startsWith(own)).map((key) => key.slice(own.length));
+}
+
+function storedKeys(storage?: Storage) {
+  try {
+    const box = storage ?? localStorage;
+    return Array.from({ length: box.length }, (_, i) => box.key(i) ?? "");
   } catch {
     return [];
   }
 }
 
-/** Devuelve false si el navegador no deja guardar (modo privado, sin espacio). */
-export function saveQueue(
-  userId: string,
-  sessionId: string,
-  queue: Change[],
-  storage: Storage = localStorage,
-) {
+/** Entrenamientos de ESTE usuario con cambios sin enviar. */
+export function pendingSessions(userId: string, storage?: Storage) {
+  const keys = new Set([...storedKeys(storage), ...inMemory.keys()]);
+  return sessionsWith(PREFIX, userId, keys)
+    .map((sessionId) => ({ sessionId, changes: loadQueue(userId, sessionId, storage).length }))
+    .filter((item) => item.changes > 0);
+}
+
+/** Cambios de este usuario que se perderían al recargar o salir de la página. */
+export function onlyInMemory(userId: string) {
+  return sessionsWith(PREFIX, userId, inMemory.keys()).reduce(
+    (sum, sessionId) => sum + inMemory.get(storageKey(userId, sessionId))!.length,
+    0,
+  );
+}
+
+export function damagedQueue(userId: string, sessionId: string, storage?: Storage) {
   try {
-    if (queue.length) storage.setItem(storageKey(userId, sessionId), JSON.stringify(queue));
-    else storage.removeItem(storageKey(userId, sessionId));
-    return true;
+    return (storage ?? localStorage).getItem(damagedKey(userId, sessionId));
   } catch {
-    return false;
+    return null;
   }
 }
 
-/** Entrenamientos de ESTE usuario con cambios sin enviar. */
-export function pendingSessions(userId: string, storage: Storage = localStorage) {
-  const found: { sessionId: string; changes: number }[] = [];
-  for (let i = 0; i < storage.length; i++) {
-    const key = storage.key(i);
-    if (!key?.startsWith(`${PREFIX}${userId}:`)) continue;
-    const sessionId = key.slice(PREFIX.length + userId.length + 1);
-    const changes = loadQueue(userId, sessionId, storage).length;
-    if (changes) found.push({ sessionId, changes });
+export function damagedSessions(userId: string, storage?: Storage) {
+  return sessionsWith(DAMAGED, userId, storedKeys(storage));
+}
+
+export function discardDamaged(userId: string, sessionId: string, storage?: Storage) {
+  try {
+    (storage ?? localStorage).removeItem(damagedKey(userId, sessionId));
+  } catch {
+    // Sin acceso al almacenamiento no hay nada que borrar.
   }
-  return found;
 }

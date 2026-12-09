@@ -81,7 +81,12 @@ export async function saveChange(
     p_session_id: sessionId,
     p_change: parsed.data,
   });
-  return error ? { result: "error" } : (data as SaveResult);
+  if (!error) return data as SaveResult;
+  // La base de datos rechaza la serie: reintentar no sirve, la persona tiene que corregirla.
+  if (error.message.includes("weight_required")) {
+    return { result: "conflict", reason: "weight_required" };
+  }
+  return { result: "error" };
 }
 
 export async function loadWorkout(sessionId: string) {

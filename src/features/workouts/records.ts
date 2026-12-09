@@ -65,17 +65,33 @@ export function targetsChanged(draft: ExerciseRow, saved: ExerciseRow) {
   return EDITABLE.some((key) => draft[key] !== saved[key]);
 }
 
+/** Una serie hecha necesita repeticiones y, salvo con peso corporal, su peso. */
+export function canBeDone(set: Pick<SetRow, "weight" | "reps">, loadType: LoadType) {
+  return !!set.reps && (loadType === "bodyweight" || set.weight !== null);
+}
+
+/** Tras editar: si le falta algo obligatorio, la serie deja de estar hecha. */
+export function afterEdit(set: SetRow, loadType: LoadType): SetRow {
+  if (!set.completed || canBeDone(set, loadType)) return set;
+  return { ...set, completed: false, completedAt: null, restEndsAt: null };
+}
+
+/** Fuera del peso corporal, un peso vacío es un dato que falta, no 0 kg. */
+const unknownWeight = (weight: number | null, loadType: LoadType) =>
+  weight === null && loadType !== "bodyweight";
+
 export function describeSet(set: { weight: number | null; reps: number }, loadType: LoadType) {
   const weight = set.weight ?? 0;
   if (loadType === "bodyweight") {
     return weight > 0 ? `+${formatNumber(weight)} kg × ${set.reps}` : `${set.reps} reps`;
   }
-  const load = `${formatNumber(weight)} kg${loadType === "assisted" ? " de ayuda" : ""}`;
-  return `${load} × ${set.reps}`;
+  const shown = set.weight === null ? "—" : formatNumber(set.weight);
+  return `${shown} kg${loadType === "assisted" ? " de ayuda" : ""} × ${set.reps}`;
 }
 
 /** Texto corto para la columna «Anterior». */
 export function shortSet(set: PastSet, loadType: LoadType) {
+  if (unknownWeight(set.weight, loadType)) return `—×${set.reps}`;
   const weight = set.weight ?? 0;
   if (loadType === "bodyweight" && weight === 0) return `${set.reps} reps`;
   const sign = loadType === "bodyweight" ? "+" : loadType === "assisted" ? "−" : "";
@@ -124,6 +140,7 @@ export function recordSets(sets: SetRow[], bests: Mark[], loadType: LoadType) {
   const marks = new Map(bests.map((best) => [best.weight, best.reps]));
   const ordered = sets
     .filter(counts)
+    .filter((set) => !unknownWeight(set.weight, loadType))
     .sort((a, b) => (a.completedAt ?? "").localeCompare(b.completedAt ?? ""));
   for (const set of ordered) {
     const weight = set.weight ?? 0;
@@ -173,7 +190,12 @@ export function compareSets(
   previous: { weight: number | null; reps: number },
   loadType: LoadType,
 ): { trend: Trend; text: string } {
-  const weight = Math.round(((set.weight ?? 0) - (previous.weight ?? 0)) * 1000) / 1000;
+  // Si falta alguno de los dos pesos, solo se comparan las repeticiones.
+  const missing =
+    unknownWeight(set.weight, loadType) || unknownWeight(previous.weight, loadType);
+  const weight = missing
+    ? 0
+    : Math.round(((set.weight ?? 0) - (previous.weight ?? 0)) * 1000) / 1000;
   const reps = set.reps - previous.reps;
   const signed = (n: number) => `${n > 0 ? "+" : "−"}${formatNumber(Math.abs(n))}`;
   const parts = [];

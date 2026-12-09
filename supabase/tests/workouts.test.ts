@@ -283,9 +283,8 @@ describe("guardado sin sobrescribir", () => {
   });
 
   it("no marca como completada una serie sin repeticiones", async () => {
-    await expect(
-      save({ force: true, data: { is_completed: true, completed_at: new Date().toISOString() } }, 1),
-    ).rejects.toThrow(/check constraint/);
+    const noReps = { weight_kg: 1, is_completed: true, completed_at: new Date().toISOString() };
+    await expect(save({ force: true, data: noReps }, 1)).rejects.toThrow(/check constraint/);
   });
 
   it("no borra un ejercicio con series hechas que el dispositivo no conoce", async () => {
@@ -312,7 +311,7 @@ describe("guardado sin sobrescribir", () => {
     await apply(session, {
       kind: "order",
       id: session,
-      data: { ids: [item, set.session_exercise_id] },
+      data: { ids: [item, set.session_exercise_id], previous: [set.session_exercise_id, item] },
     });
     expect(await versions()).toEqual([...before].reverse());
   });
@@ -332,6 +331,169 @@ describe("guardado sin sobrescribir", () => {
       reason: "session_closed",
     });
     expect((await save({ base: current.version, history: true }, 72.5)).result).toBe("ok");
+  });
+});
+
+describe("peso obligatorio en series hechas", () => {
+  let bodyweight: string;
+
+  beforeAll(async () => {
+    await db.query("delete from workout_sessions");
+    [{ id: bodyweight }] = await rows<{ id: string }>(
+      "select id from exercises where load_type = 'bodyweight' limit 1",
+    );
+  });
+
+  it("con carga externa o ayuda no se puede dar por hecha sin peso, ni borrarlo después", async () => {
+    for (const exercise of [press, assisted]) {
+      const { session, item, ids } = await workout(exercise, [done(40, 8)], "open");
+      await expect(
+        apply(session, {
+          kind: "set",
+          id: randomUUID(),
+          data: { session_exercise_id: item, ...done(null, 8) },
+        }),
+      ).rejects.toThrow(/weight_required/);
+      await expect(
+        apply(session, { kind: "set", id: ids[0], force: true, data: done(null, 8) }),
+      ).rejects.toThrow(/weight_required/);
+      // Tampoco escribiendo en la tabla sin pasar por la función.
+      await expect(
+        as(B, () => db.query("update workout_sets set weight_kg = null where id = $1", [ids[0]])),
+      ).rejects.toThrow(/weight_required/);
+      // Sin marcar como hecha sí puede quedar vacía.
+      expect(
+        (await apply(session, { kind: "set", id: ids[0], force: true, data: { reps: 8 } })).result,
+      ).toBe("ok");
+      await status(session, "cancelled");
+    }
+  });
+
+  it("con peso corporal vale sin lastre", async () => {
+    await workout(bodyweight, [done(null, 12)]);
+    expect((await history(bodyweight)).bests).toEqual([[0, 12]]);
+  });
+
+  it("un peso desconocido ya guardado no cuenta como récord de 0 kg", async () => {
+    const { session, ids } = await workout(assisted, [done(25, 6)], "open");
+    // Un dato así solo puede ser anterior a esta regla.
+    await db.exec("alter table workout_sets disable trigger require_weight");
+    await db.query("update workout_sets set weight_kg = null where id = $1", [ids[0]]);
+    await db.exec("alter table workout_sets enable trigger require_weight");
+    await status(session, "completed");
+    expect((await history(assisted)).bests).toEqual([]);
+  });
+});
+
+describe("borrar un ejercicio que otro dispositivo ha cambiado", () => {
+  /** Un ejercicio con una serie hecha y otra a medias, tal como los ve un dispositivo. */
+  async function seen() {
+    await db.query("delete from workout_sessions");
+    const { session, item, ids } = await workout(
+      press,
+      [done(40, 8), { weight_kg: 40, reps: null }],
+      "open",
+    );
+    const versions = Object.fromEntries((await setsOf(session)).map((s) => [s.id, s.version]));
+    const [row] = await rows<{ version: number }>(
+      "select version from session_exercises where id = $1",
+      [item],
+    );
+    const remove = (data: Record<string, unknown> = {}, force = false) =>
+      apply(session, {
+        kind: "exercise_delete",
+        id: item,
+        base: row.version,
+        force,
+        data: { known_versions: versions, known_ops: [], ...data },
+      });
+    return { session, item, ids, versions, remove };
+  }
+  const conflict = { result: "conflict", reason: "changed" };
+
+  it("lo borra si no ha cambiado nada", async () => {
+    const { remove } = await seen();
+    expect((await remove()).result).toBe("ok");
+  });
+
+  it("avisa si se corrigió una serie ya hecha", async () => {
+    const { session, ids, versions, remove } = await seen();
+    await apply(session, { kind: "set", id: ids[0], base: versions[ids[0]], data: done(45, 8) });
+    expect(await remove()).toEqual(conflict);
+    expect(await setsOf(session)).toHaveLength(2);
+    expect((await remove({}, true)).result).toBe("ok");
+  });
+
+  it("avisa si se escribió en una serie sin terminar", async () => {
+    const { session, ids, versions, remove } = await seen();
+    await apply(session, {
+      kind: "set",
+      id: ids[1],
+      base: versions[ids[1]],
+      data: { weight_kg: 42.5, reps: 6 },
+    });
+    expect(await remove()).toEqual(conflict);
+  });
+
+  it("no avisa por un cambio propio cuya respuesta se perdió", async () => {
+    const { session, ids, versions, remove } = await seen();
+    const lost = randomUUID();
+    await apply(session, {
+      kind: "set",
+      id: ids[0],
+      op: lost,
+      base: versions[ids[0]],
+      data: done(45, 8),
+    });
+    expect((await remove({ known_ops: [lost] })).result).toBe("ok");
+  });
+});
+
+describe("orden de los ejercicios entre dos dispositivos", () => {
+  const session = randomUUID();
+  const [a, b, c] = [randomUUID(), randomUUID(), randomUUID()];
+  const order = async () =>
+    (
+      await rows<{ id: string }>(
+        "select id from session_exercises where session_id = $1 order by position",
+        [session],
+      )
+    ).map((row) => row.id);
+  const move = (ids: string[], previous: string[], extra: Partial<Change> = {}) =>
+    apply(session, { kind: "order", id: session, data: { ids, previous }, ...extra });
+  const conflict = { result: "conflict", reason: "changed" };
+  const first = randomUUID();
+
+  beforeAll(async () => {
+    await db.query("delete from workout_sessions");
+    await start(session, null);
+    for (const id of [a, b, c]) {
+      await apply(session, { kind: "exercise", id, data: { exercise_id: press } });
+    }
+  });
+
+  it("no pisa el orden que puso el otro dispositivo", async () => {
+    expect((await move([b, a, c], [a, b, c], { op: first })).result).toBe("ok");
+    expect(await move([c, b, a], [a, b, c])).toEqual(conflict);
+    expect(await order()).toEqual([b, a, c]);
+  });
+
+  it("repetir la petición no cambia nada", async () => {
+    expect((await move([b, a, c], [a, b, c], { op: first })).result).toBe("ok");
+    expect(await order()).toEqual([b, a, c]);
+  });
+
+  it("si la persona elige su orden, se aplica, y el reintento antiguo ya no lo deshace", async () => {
+    expect((await move([c, b, a], [a, b, c], { force: true })).result).toBe("ok");
+    expect(await move([b, a, c], [a, b, c], { op: first })).toEqual(conflict);
+    expect(await order()).toEqual([c, b, a]);
+  });
+
+  it("si se perdió la respuesta, el siguiente movimiento propio sí se aplica", async () => {
+    const lost = randomUUID();
+    await move([a, c, b], [c, b, a], { op: lost });
+    expect((await move([a, b, c], [c, b, a], { prior: [lost] })).result).toBe("ok");
+    expect(await order()).toEqual([a, b, c]);
   });
 });
 
@@ -398,6 +560,24 @@ describe("memoria por ejercicio", () => {
     expect((await history(press)).bests.at(-1)).toEqual([80, 8]);
     await apply(first.session, { kind: "set_delete", id: target.id, force: true, history: true });
     expect((await history(press)).bests.at(-1)).toEqual([75, 6]);
+  });
+
+  it("se recalcula al borrar un entrenamiento entero", async () => {
+    const heavy = await workout(press, [done(200, 1)]);
+    expect((await history(press)).bests.at(-1)).toEqual([200, 1]);
+    await as(B, () => db.query("delete from workout_sessions where id = $1", [heavy.session]));
+    expect((await history(press)).bests.at(-1)).toEqual([75, 6]);
+  });
+
+  it("con peso corporal separa las marcas sin lastre y con lastre, sin calentamientos", async () => {
+    const [{ id }] = await rows<{ id: string }>(
+      "select id from exercises where load_type = 'bodyweight' limit 1",
+    );
+    await workout(id, [done(null, 12), done(0, 15), done(10, 6), done(20, 9, { is_warmup: true })]);
+    expect((await history(id)).bests).toEqual([
+      [0, 15],
+      [10, 6],
+    ]);
   });
 
   it("A no ve el historial de B", async () => {

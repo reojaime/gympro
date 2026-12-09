@@ -4,7 +4,7 @@ import { CloudUpload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { pendingSessions, saveQueue } from "./queue";
+import { damagedSessions, onlyInMemory, pendingSessions, saveQueue } from "./queue";
 import { SyncStatus } from "./sync-status";
 import type { Workout } from "./types";
 import { useWorkout } from "./use-workout";
@@ -23,7 +23,7 @@ export function PendingChanges({ userId, workout }: { userId: string; workout: W
     }
   }, [store.queue.length, router]);
 
-  return store.queue.length ? (
+  return store.queue.length || store.damaged ? (
     <div className="card p-3">
       <SyncStatus store={store} />
     </div>
@@ -33,12 +33,27 @@ export function PendingChanges({ userId, workout }: { userId: string; workout: W
 /** Entrenamientos de esta cuenta con cambios sin enviar en este dispositivo. */
 export function PendingList({ userId }: { userId: string }) {
   const [pending, setPending] = useState<ReturnType<typeof pendingSessions>>([]);
+  const [damaged, setDamaged] = useState<string[]>([]);
   useEffect(() => {
-    const timer = window.setTimeout(() => setPending(pendingSessions(userId)), 0);
+    const timer = window.setTimeout(() => {
+      setPending(pendingSessions(userId));
+      setDamaged(damagedSessions(userId));
+    }, 0);
     return () => window.clearTimeout(timer);
   }, [userId]);
 
-  return pending.map(({ sessionId, changes }) => (
+  const unreadable = damaged.map((sessionId) => (
+    <Link
+      key={`danada-${sessionId}`}
+      href={`/entrenar/${sessionId}`}
+      className="card flex min-h-12 items-center gap-3 border-danger p-4 font-semibold"
+    >
+      <CloudUpload aria-hidden className="shrink-0 text-danger" />
+      Hay cambios en este dispositivo que no se pueden leer. Toca para revisarlo.
+    </Link>
+  ));
+
+  const waiting = pending.map(({ sessionId, changes }) => (
     <div key={sessionId} className="card flex flex-col gap-2 border-danger p-4">
       <Link href={`/entrenar/${sessionId}`} className="flex min-h-10 items-center gap-3">
         <CloudUpload aria-hidden className="shrink-0 text-danger" />
@@ -61,9 +76,11 @@ export function PendingList({ userId }: { userId: string }) {
       </button>
     </div>
   ));
+
+  return [...unreadable, ...waiting];
 }
 
-/** Cerrar sesión avisando: lo pendiente no se borra, se queda para esta cuenta. */
+/** Cerrar sesión avisando de lo pendiente y de qué le pasará. */
 export function LogoutForm({ userId }: { userId: string }) {
   return (
     <form
@@ -72,14 +89,12 @@ export function LogoutForm({ userId }: { userId: string }) {
       className="flex flex-col"
       onSubmit={(event) => {
         const changes = pendingSessions(userId).reduce((sum, item) => sum + item.changes, 0);
-        if (
-          changes &&
-          !window.confirm(
-            `Tienes ${changes} cambios de entrenamiento sin enviar. No se borran: se quedan en este dispositivo y se enviarán cuando vuelvas a entrar con esta cuenta. ¿Cerrar sesión?`,
-          )
-        ) {
-          event.preventDefault();
-        }
+        const lost = onlyInMemory(userId);
+        const count = (n: number) => `${n} ${n === 1 ? "cambio" : "cambios"} de entrenamiento`;
+        const message = lost
+          ? `Este navegador no ha podido guardar ${count(lost)}. Si cierras sesión se perderá lo que no esté enviado. ¿Cerrar sesión?`
+          : `Hay ${count(changes)} sin enviar. No se borra nada: se queda en este dispositivo y se enviará cuando vuelvas a entrar con esta cuenta. ¿Cerrar sesión?`;
+        if (changes && !window.confirm(message)) event.preventDefault();
       }}
     >
       <button type="submit" className="btn">

@@ -1,102 +1,83 @@
-# Informe de la Fase 4 (registro de entrenamientos en directo)
+# Cierre de la Fase 4: correcciones de fiabilidad
 
-2026-12-09 · rama `fase-4` (base `fase-3`) · código en `6c40ca8` · **pendiente de aprobación del propietario**.
+2026-12-10 · rama `fase-4` · sobre `d292461` · diff: `revision-fase-4-correcciones.diff` · **pendiente de aprobación del propietario**.
 
-## Objetivo
-Registrar entrenamientos desde el móvil sin perder datos, recordando por ejercicio lo hecho la última vez y los récords. Sin métricas de volumen.
+El informe original de la fase 4 está en el historial de Git (`git show d292461:REVIEW.md`).
 
-## Implementado
-- **Entrenar** (nuevo en la navegación): elegir rutina y día viendo sus ejercicios, o entrenamiento libre; no se puede empezar un día vacío ni abrir dos sesiones. Aviso en las demás pantallas cuando hay un entrenamiento abierto. Pausar, reanudar, finalizar y cancelar. Historial de los últimos 20.
-- **Series:** peso y repeticiones (coma o punto), calentamiento, RIR/RPE, añadir, borrar y completar. Nada se marca solo. Añadir, quitar y ordenar ejercicios, cambiar objetivos, descansos y notas, sin modificar la rutina.
-- **Memoria por ejercicio:** fecha de la última vez, columna «Anterior» (se copia con un toque), comparación, récord, máximo de repeticiones por peso e historial con notas sin salir de la pantalla. Aviso de récord, provisional hasta finalizar.
-- **Descanso:** automático, con hora de fin absoluta; ±15 s, saltar, aviso visual, sonido y vibración si el navegador lo permite.
-- **Guardado:** cada cambio se guarda primero en el dispositivo (separado por usuario) y se envía solo; estados guardando, guardado, pendiente, sin conexión y error. Reintentos sin duplicar. Si otro dispositivo cambió el dato, se pregunta cuál conservar. Aviso al cerrar sesión con cambios pendientes.
-- **Resumen:** duración, ejercicios, series, repeticiones, récords y notas. Permite corregir (los récords se recalculan) o eliminar.
+## Estado
+- Código y pruebas: hechos.
+- Migración `20261209235900_workout_reliability`: **sin aplicar** en Supabase (requiere autorización).
+- Peticiones simultáneas contra Supabase: script preparado, **sin ejecutar** (necesita la migración y la contraseña del propietario).
+- Estas correcciones **no se han subido** a GitHub. Las fases 3 y 4 anteriores sí estaban respaldadas.
 
-## Base de datos
-Migración nueva `20261209222403_workout_logging`, aplicada con autorización. No borra datos.
-- Columnas `is_warmup` y `client_op`.
-- Funciones `set_workout_status`, `apply_workout_change`, `exercise_history`; `start_workout` actualizada.
-- Triggers: una sesión terminada o cancelada no cambia de estado; reordenar ejercicios no cambia su versión.
-- Todas `SECURITY INVOKER`, `search_path` vacío, sin acceso anónimo. RLS y claves compuestas sin cambios.
+## Cambios por punto de la revisión
+1. **Finalizar:** al finalizar, cancelar o terminar de corregir se bloquea la edición y la cola rechaza cambios nuevos. Solo se da por finalizado si no queda nada pendiente; si falla, vuelven los controles con los datos. Cancelar avisa de cuántos cambios sin enviar se descartarán.
+2. **Series:** borrar el peso (carga externa o asistida) o las repeticiones desmarca la serie y lo explica. La base de datos lo rechaza además con un trigger. Peso corporal sin lastre sigue valiendo. Un peso desconocido ya no cuenta como 0 kg en récords, comparaciones ni textos.
+3. **Pestañas y guardado:** un entrenamiento se edita en una sola pestaña (Web Locks); la otra puede tomar el relevo. Una cola dañada se aparta y se avisa, no se borra. Sin `localStorage`, la cola queda en memoria, el mensaje lo dice y el navegador pregunta antes de salir.
+4. **Conflictos:** quitar un ejercicio avisa si otro dispositivo cambió o añadió series. Reordenar ya no pisa el orden del otro, ni al reintentar. El aviso muestra «Lo tuyo» y «Guardado».
+5. **Récords:** el comportamiento ya era correcto salvo el peso ausente (corregido). Pruebas nuevas: borrar un entrenamiento entero y peso corporal con y sin lastre.
+6. **Visual:** el temporizador no tapa los últimos botones a 320 ni a 390 px. A 320 px el botón «−15» pisaba la cuenta atrás: corregido.
+7. **Aplazado:** documentado abajo y en REQUIREMENTS.md.
 
-## Archivos
-`src/features/workouts/` · `src/app/(privado)/entrenar/` · `src/components/{active-workout,app-nav}.tsx` · `layout`, `inicio` y `perfil` · `tests/workouts.test.ts` · `supabase/tests/workouts.test.ts`. Sin dependencias nuevas: `package.json` y `package-lock.json` no cambian.
+## Migración nueva
+No borra datos ni modifica migraciones anteriores.
+- Función `private.require_weight` y trigger `require_weight` en `workout_sets`.
+- Columna `workout_sessions.order_op`.
+- `apply_workout_change` y `exercise_history` redefinidas (`SECURITY INVOKER`, `search_path` vacío, mismos permisos).
 
-## Decisiones
-- Cola en `localStorage`, sin service worker ni arquitectura offline completa.
-- Récords calculados al consultar, no almacenados: editar o borrar los actualiza sin pasos extra.
-- Carga externa: manda el peso. Asistido: gana la **menor** ayuda. Peso corporal sin lastre: mandan las repeticiones.
-- La primera vez que se hace un ejercicio no cuenta como récord.
+**Hay que aplicarla para usar este código:** sin ella, quitar un ejercicio con series hechas se mostraría siempre como conflicto, y las reglas de peso y orden no se aplicarían en la base de datos.
 
 ## Resultados reales
-- `npm run lint`, `npm run typecheck`, `npm run build`: correctos.
-- `npm test`: **175/175**.
+- `npm run check` (lint, tipos, pruebas, build): correcto, **214/214** pruebas.
 - `npm audit`: 0 vulnerabilidades.
-- Supabase real: `schema-fingerprint.sql` da el mismo resultado que en local (8/8 categorías); analizador de seguridad con un solo aviso (contraseñas filtradas, solo en plan de pago).
+- Sin dependencias nuevas.
 
-## Pruebas
-«App» = a mano en el navegador integrado contra Supabase real. «BD local» = PGlite. «Remoto SQL» = consultas en Supabase actuando como cada usuario, con RLS.
+## Probado en la app (navegador integrado, Supabase real, datos de prueba ya eliminados)
+| Caso | Resultado |
+|---|---|
+| Borrar el peso de una serie hecha | Se desmarca y queda guardado |
+| Finalizar con el servidor lento (simulado) | Edición bloqueada; finaliza una vez |
+| Finalizar sin conexión (simulada) | No finaliza; vuelven los controles; no se pierde nada |
+| Cancelar con cambios pendientes | Avisa de que se descartarán |
+| Respuesta perdida (simulada) | Reintenta solo, sin duplicar ni conflicto |
+| Recargar con un cambio sin enviar | Se recupera y se envía |
+| Navegador que no deja guardar (simulado) | Mensaje correcto; se envía al volver |
+| Cola dañada | Aviso; los datos se conservan hasta que se descartan |
+| Dos pestañas | Segunda bloqueada; relevo manual y automático al cerrar |
+| Conflicto en una serie (otro dispositivo simulado con SQL) | Muestra las dos versiones; descartar recupera la guardada |
+| Cerrar sesión con cambios pendientes | Avisa y permite no salir |
+| Temporizador y campos a 320 y 390 px | Sin solapes ni desplazamiento horizontal |
 
-| Caso | Dónde | Resultado |
-|---|---|---|
-| Iniciar y finalizar; día vacío bloqueado | App, BD local | Correcto |
-| Pausa y reanudación (el tiempo se detiene) | App, BD local | Correcto |
-| Cancelación | App, BD local | Correcto |
-| Registrar y modificar series; decimales con coma y punto | App, pruebas | Correcto |
-| Temporizador tras recargar, ±15 s y fin del descanso | App | Correcto |
-| Recuperar la sesión tras recargar o salir de la pantalla | App | Correcto |
-| Pérdida de conexión y envío posterior | App (red simulada) | Correcto |
-| Peticiones repetidas sin duplicar | BD local | Correcto |
-| Conflicto entre dispositivos | App (segundo dispositivo simulado con SQL), BD local | Correcto |
-| Otra cuenta no ve ni modifica entrenamientos | BD local, remoto SQL | Correcto |
-| Comparación y copia de la sesión anterior | App | Correcto |
-| Récords; calentamientos, incompletas y canceladas excluidos | App, remoto SQL, pruebas | Correcto |
-| Carga externa, asistida y peso corporal | Pruebas (en la app, externa y asistida) | Correcto |
-| Récord recalculado al corregir (80 kg) y al borrar (75 kg) | App, remoto SQL | Correcto |
-| Historial tras eliminar la rutina y desde otro entrenamiento | App | Correcto |
-| Historial tras editar o archivar la rutina | BD local | Correcto |
-| Pendientes separados por cuenta | Pruebas de la cola | Correcto |
-| Sin métricas de volumen | Prueba sobre el código y revisión visual | Correcto |
-| 320, 390, 768 y 1440 px sin desplazamiento horizontal | App | Correcto |
+La rutina personal no se ha tocado.
 
-Corregido durante las pruebas: a 320 px el título se partía a mitad de palabra y «+ Calentamiento» saltaba de línea.
-
-Los registros de prueba se eliminaron: en la cuenta A queda solo la rutina personal, sin modificar, y ningún entrenamiento.
+## Probado solo con pruebas automáticas (base de datos local PGlite)
+Rechazo de series sin peso en la base de datos, conflictos al quitar un ejercicio y al reordenar (con reintentos), récords asistidos y de peso corporal, recálculo al corregir y borrar. Cambio de cuenta con pendientes: prueba de la acción de servidor y de la cola.
 
 ## No probado
-- Un móvil físico: tacto, teclado numérico, sonido y vibración.
-- Cortar la red de verdad (se simuló en el navegador) o cerrar la aplicación estando sin conexión.
-- Cambiar de cuenta en pantalla con cambios pendientes, y el aviso al cerrar sesión.
-- Dos peticiones realmente simultáneas (la protección es un bloqueo de fila; las pruebas son secuenciales).
-- Dos pestañas a la vez en el mismo dispositivo.
+- Peticiones realmente simultáneas (pendiente: `npm run verify:concurrency`).
+- Los conflictos de quitar ejercicio y reordenar en la app contra Supabase (necesitan la migración).
+- Cambiar de cuenta en pantalla con cambios pendientes.
+- Móvil físico, corte real de red, sonido y vibración.
 
-## Limitaciones y riesgos
-- Sin conexión se puede seguir con la pantalla abierta, pero **no abrirla ni recargarla**. Los cambios pendientes no se pierden.
-- Pausar, finalizar y cancelar requieren conexión.
-- Sin avisos de descanso con la app en segundo plano o la pantalla apagada. El navegador puede bloquear la vibración si no se ha tocado la página.
-- Los cambios pendientes quedan en el navegador tras cerrar sesión (a propósito, para no perderlos).
-- El historial de cada ejercicio muestra las últimas 10 sesiones; los récords usan todas.
+## Limitaciones
+- Un navegador sin Web Locks no protege frente a dos pestañas.
+- Sin `localStorage`, cerrar o recargar la pestaña pierde lo no enviado (se avisa).
+- A 320 px un peso de seis cifras (999,999) no se ve entero; los habituales (122,75) sí.
 
 ## Tareas manuales
-- Probar un entrenamiento en tu ordenador y dar el visto bueno.
+1. Autorizar la migración.
+2. Tras aplicarla, ejecutar `npm run verify:concurrency -- tu-correo` y escribir la contraseña.
+3. Autorizar la subida a GitHub.
 
-Las ramas `fase-3` y `fase-4` se subieron al repositorio privado con autorización (2026-12-09).
+## Aplazado a la fase 6
+- Abrir y recargar la aplicación sin Internet.
+- Recuperar el entrenamiento sin conexión mediante la PWA (no hay service worker).
+- Sonido, vibración y notificaciones con la pantalla apagada o la app en segundo plano: hoy no están garantizados.
+- Pruebas en dispositivos físicos Android e iOS.
+- Copias de seguridad y restauración probada.
+- Seguridad pendiente de fases anteriores: CSP completa, límites de acceso y revisión de dependencias. Antes de publicar: correo propio y recuperación de contraseña, «Require current password when updating» y 2FA.
 
-## Aplazado
-Antes de publicar: importar rutinas, envío de correo y recuperación, «Require current password when updating», 2FA. Fase 5: gráficos de evolución. Fase 6: CSP completa, límites de acceso, revisión de dependencias.
-
-## Correcciones posteriores a este informe (`de96403`)
-Tras revisar las pantallas con las pautas «Web Interface Guidelines» de Vercel:
-1. Un número fuera de rango guardaba un trozo (al escribir 11 en RPE quedaba 1). Ahora se conserva el valor anterior y se explica el motivo.
-2. «Descartar lo mío» y «Quitar de la rutina» piden confirmación.
-3. Cerrar las opciones de un ejercicio con cambios sin guardar pregunta antes.
-4. Dos toques seguidos ya no amplían la página (`touch-action: manipulation`).
-5. La barra del navegador sigue el tema claro u oscuro.
-
-Resultados: `npm run check` correcto, **179/179** pruebas. En la app, con un entrenamiento de prueba ya eliminado: puntos 1 y 3 correctos; 2 correcto (conflicto simulado con SQL; en «Quitar de la rutina» solo se comprobó que pide el segundo toque). El punto 4 se comprobó en los estilos y el 5 en el HTML servido; ninguno en un móvil físico.
-
-Quedan sin hacer los detalles menores de esa revisión: indicador «Guardando…» en algunos botones, textos pulsables pequeños, nombres muy largos, «reducir movimiento» y aviso del fin del descanso a lectores de pantalla.
+**Obligatorio antes de publicar:** importar rutinas creadas con Gemini u otra IA, en JSON y CSV.
 
 ## Siguiente
 Fase 5, solo tras la aprobación.
