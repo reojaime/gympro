@@ -2,14 +2,14 @@
 - Fase 1: cerrada.
 - Fase 2: aprobada por el propietario el 2026-12-09.
 - Fase 3 (rama `fase-3`): correcciones de la revisión hechas (134/134, build, audit 0, 11/11 en Supabase real; detalle en REVIEW.md). Aislamiento comprobado también en pantalla con la segunda cuenta. **Aprobada** el 2026-12-09. Pendiente de respaldar en GitHub.
-- Fase 4 (rama `fase-4`): programada y con pruebas locales. **Pendiente:** aplicar la migración `workout_logging` en Supabase (requiere permiso), pruebas en la app, capturas e informe.
+- Fase 4 (rama `fase-4`): registro de entrenamientos terminado y probado (175/175, build, audit 0, migración aplicada; detalle en REVIEW.md). Sin subir a GitHub. **Pendiente:** aprobación del propietario.
 - Fases 5–6: pendientes.
 - Preferencia permanente: **sin métricas de volumen** (kg × repeticiones) en ninguna fase.
 - Importar rutinas (JSON y CSV): requisito registrado el 2026-12-09, **sin programar**. Hacer antes de la publicación definitiva, como extensión de rutinas. Hecho: requisito, formato y prompt (`docs/importar-rutinas.md`). Pendiente: lectura y validación, alias de ejercicios (migración nueva), resolución manual, vista previa, guardado transaccional y pruebas.
 
 ## Supabase
 Proyecto de pruebas `gympro` (ref `pdxrlickzbayqmjyxjia`, eu-central-1, gratuito). Registro cerrado, contraseña mínima 12, 2 cuentas.
-Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`, `20261209200740_exercise_library`, `20261209200753_routine_functions`, `20261209203424_routine_reliability`. No añadir a la segunda persona como miembro de la organización.
+Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`, `20261209200740_exercise_library`, `20261209200753_routine_functions`, `20261209203424_routine_reliability`, `20261209222403_workout_logging`. No añadir a la segunda persona como miembro de la organización.
 
 ## Antes de publicar
 - Envío de correo propio; poner `EMAIL_RECOVERY_ENABLED = true` y probar la recuperación (comprobar que el token trae `amr` = `recovery`).
@@ -27,3 +27,4 @@ CSP completa, límites de acceso adicionales, revisión de dependencias.
 - Biblioteca de 89 ejercicios cargada por migración. Reordenar y duplicar rutinas mediante funciones SQL atómicas.
 - Altas de rutinas, días y ejercicios con funciones SQL transaccionales e identificador del cliente (sin duplicados al reintentar).
 - Perfil: nombre y modo claro/oscuro. La unidad lb no se ofrece todavía.
+- Entrenamientos: cola local por usuario y sesión; cada cambio lleva versión e identificador de operación (`apply_workout_change`). Récords calculados al consultar (`exercise_history`).

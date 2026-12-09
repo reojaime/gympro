@@ -1,4 +1,11 @@
 # Seguridad — criterios de revisión
+
+## Datos guardados en el dispositivo (fase 4)
+- Solo los cambios de entrenamiento **aún sin confirmar** (pesos, repeticiones, notas) se guardan en `localStorage`, con clave por usuario y sesión. Se borran al confirmarlos el servidor. No se guardan credenciales ni tokens.
+- No se borran al cerrar sesión (para no perder datos); se avisa antes. Quien use el mismo navegador podría leerlos con herramientas de desarrollo: no usar dispositivos compartidos con desconocidos.
+- Antes de enviar, el servidor comprueba que la sesión es del dueño de la cola; RLS lo impide además en la base de datos.
+
+## Criterios
 - RLS en cada tabla privada expuesta; revocar grants innecesarios de PUBLIC/anon/authenticated y otorgar mínimo requerido. Políticas USING y WITH CHECK por propietario. Biblioteca global lectura autenticada. Comprobar privilegios de funciones, vistas y esquemas privados; evitar bypass por SECURITY DEFINER, fijar search_path y limitar EXECUTE cuando sea imprescindible. No confiar en claims/metadata editables para roles.
 - Autorización en servidor y BD; proxy/middleware no sustituye controles por recurso. Usar cliente con sesión del usuario para CRUD; service_role/secret solo servidor y funciones administrativas mínimas. Evitar caché pública de información privada; sesión segura, HTTPS, validación cliente/servidor y restricciones BD; controles XSS/CSRF según arquitectura, redirecciones seguras, límites de auth y dependencias revisadas.
 - Alta controlada de dos cuentas; impedir alta pública directa en Supabase Auth. Verificar recuperación, entrega de correo y límites del proveedor. No habilitar OAuth sin verificar que no permita altas no autorizadas.
