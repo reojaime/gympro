@@ -8,6 +8,10 @@
   - Pendiente (requiere autorización): repositorio privado en GitHub y preparación del proyecto en Vercel.
 - Fases 3–6: no iniciadas. No empezar sin aprobación.
 
+## Antes de publicar (obligatorio)
+- Supabase tiene la contraseña mínima en **6 caracteres** (pedido por el propietario solo para pruebas, 2026-12-09). Volver a **12** y cambiar las contraseñas de prueba antes de publicar o cargar datos reales.
+- Registro público: cerrado (verificado 2026-12-09). Redirect URL `http://localhost:3000/auth/confirm` configurada.
+
 ## Decisiones de diseño
 - Pesos siempre en kg; `load_type` distingue carga externa, peso corporal (lastre) y asistido (ayuda).
 - Relaciones privadas con claves compuestas `(id, user_id)`.
