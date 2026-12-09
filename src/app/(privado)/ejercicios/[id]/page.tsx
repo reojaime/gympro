@@ -13,8 +13,9 @@ export default async function EditExercisePage({ params }: { params: Promise<{ i
   return (
     <>
       <PageHeader title="Editar ejercicio" back={{ href: "/ejercicios", label: "Ejercicios" }} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <ExerciseForm id={id} mode="edit" initial={exercise} />
-      <form action={setExerciseArchived} className="flex flex-col gap-2">
+      <form action={setExerciseArchived} className="card flex flex-col gap-2 p-4">
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="archived" value={String(!exercise.is_archived)} />
         <ActionButton>{exercise.is_archived ? "Recuperar ejercicio" : "Archivar ejercicio"}</ActionButton>
@@ -22,6 +23,7 @@ export default async function EditExercisePage({ params }: { params: Promise<{ i
           Archivar lo quita de la lista, pero se mantiene en tus rutinas e historial.
         </p>
       </form>
+      </div>
     </>
   );
 }

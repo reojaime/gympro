@@ -5,6 +5,7 @@
   --color-surface: #1a1d20;
   --color-raised: #24282c;
   --color-line: #2e3337;
+  --color-field-line: #6c757a; /* borde de campos: contraste 3:1 */
   --color-text: #f2f4f3;
   --color-muted: #9aa3a0;
   --color-accent: #b6f23a;
@@ -22,6 +23,7 @@ html[data-theme="light"] {
   --color-surface: #ffffff;
   --color-raised: #eaeee8;
   --color-line: #d5dbd3;
+  --color-field-line: #78827a;
   --color-text: #141816;
   --color-muted: #566059;
   --color-accent: #3f6d0a;
@@ -52,6 +54,9 @@ body {
   border: 1px solid var(--color-line);
   padding-inline: 1rem;
   font-weight: 600;
+  &:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
   &:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
@@ -71,7 +76,7 @@ body {
   min-height: 3rem;
   width: 100%;
   border-radius: 0.75rem;
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-field-line);
   background: var(--color-surface);
   padding: 0.5rem 0.75rem;
   font-size: 1rem;

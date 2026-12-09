@@ -520,6 +520,97 @@ describe("funciones de rutinas", () => {
   });
 });
 
+describe("altas fiables de rutinas", () => {
+  const routine = "bbbbbbbb-0000-4000-8000-000000000101";
+  const day = "bbbbbbbb-0000-4000-8000-000000000102";
+  const item = "bbbbbbbb-0000-4000-8000-000000000103";
+  const create = () => db.query("select create_routine($1, 'Nueva')", [routine]);
+  const addDay = (routineId: string, dayId: string) =>
+    db.query("select add_routine_day($1, $2)", [routineId, dayId]);
+  const addItem = (itemId: string, dayId: string, exercise = GLOBAL_EXERCISE, custom = false) =>
+    db.query("select add_routine_exercise($1, $2, $3, $4)", [itemId, dayId, exercise, custom]);
+  const days = () =>
+    rows("select name, position from routine_days where routine_id = $1 order by position", [routine]);
+
+  it("crea la rutina con su primer día una sola vez", async () => {
+    await asUser(B, async () => {
+      await create();
+      await create();
+    });
+    expect(await days()).toEqual([{ name: "Día 1", position: 0 }]);
+  });
+
+  it("no deja una rutina a medias si el nombre no es válido", async () => {
+    const id = "bbbbbbbb-0000-4000-8000-000000000199";
+    await asUser(B, async () => {
+      await expect(db.query("select create_routine($1, '   ')", [id])).rejects.toThrow(
+        /check constraint/,
+      );
+    });
+    expect(await count("select 1 from routines where id = $1", [id])).toBe(0);
+  });
+
+  it("repetir añadir día o ejercicio no duplica", async () => {
+    await asUser(B, async () => {
+      await addDay(routine, day);
+      await addDay(routine, day);
+      await addItem(item, day);
+      await addItem(item, day);
+    });
+    expect(await days()).toEqual([
+      { name: "Día 1", position: 0 },
+      { name: "Día 2", position: 1 },
+    ]);
+    expect(await count("select 1 from routine_exercises where routine_day_id = $1", [day])).toBe(1);
+  });
+
+  it("un identificador ya usado para otra cosa es un error, no un éxito", async () => {
+    await asUser(B, async () => {
+      await expect(addDay(b.routine, day)).rejects.toThrow(/duplicate key/);
+      await expect(addItem(item, day, b.custom, true)).rejects.toThrow(/duplicate key/);
+    });
+  });
+
+  it("no permite usar rutinas, días ni ejercicios ajenos", async () => {
+    await asUser(A, async () => {
+      await expect(addDay(routine, "aaaaaaaa-0000-4000-8000-000000000104")).rejects.toThrow(
+        /routine_not_found/,
+      );
+      await expect(addItem("aaaaaaaa-0000-4000-8000-000000000105", day)).rejects.toThrow(
+        /day_not_found/,
+      );
+    });
+    await asUser(B, async () => {
+      await expect(
+        addItem("bbbbbbbb-0000-4000-8000-000000000106", day, a.custom, true),
+      ).rejects.toThrow(/foreign key/);
+    });
+  });
+
+  it("sin sesión no se pueden ejecutar", async () => {
+    await asAnon(async () => {
+      await expect(create()).rejects.toThrow(/permission denied/);
+      await expect(addDay(routine, day)).rejects.toThrow(/permission denied/);
+      await expect(addItem(item, day)).rejects.toThrow(/permission denied/);
+    });
+  });
+
+  it("un ejercicio archivado sigue en la rutina", async () => {
+    await asUser(B, async () => {
+      await db.query("update custom_exercises set is_archived = true where id = $1", [b.custom]);
+    });
+    await asUser(B, async () => {
+      expect(
+        await count(
+          `select 1 from routine_exercises e join custom_exercises c on c.id = e.custom_exercise_id
+           where e.routine_day_id = $1 and c.is_archived`,
+          [b.day],
+        ),
+      ).toBe(1);
+    });
+  });
+});
+
 // Debe ser la última: borra la cuenta A.
 describe("borrado de cuenta", () => {
   it("elimina todos los datos de A sin dejar huérfanos y no toca los de B", async () => {

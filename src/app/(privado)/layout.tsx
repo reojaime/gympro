@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import { BottomNav } from "@/components/bottom-nav";
+import { Suspense, type ReactNode } from "react";
+import { AppNav } from "@/components/app-nav";
+import { ConflictNotice } from "@/components/notice";
 
 // El contenido privado se genera en cada petición: nunca se prerrenderiza ni se
 // cachea. Cada página sigue llamando a requireUser().
@@ -8,10 +9,24 @@ export const dynamic = "force-dynamic";
 export default function PrivateLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-6 pb-28">
-        {children}
-      </main>
-      <BottomNav />
+      <a
+        href="#contenido"
+        className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20"
+      >
+        Saltar al contenido
+      </a>
+      <AppNav />
+      <div className="md:pl-24 lg:pl-60">
+        <main
+          id="contenido"
+          className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-6 pb-28 md:px-8 md:pb-10 lg:pt-8"
+        >
+          <Suspense>
+            <ConflictNotice />
+          </Suspense>
+          {children}
+        </main>
+      </div>
     </>
   );
 }

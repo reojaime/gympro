@@ -7,10 +7,7 @@ export function Field({
   return (
     <label className="flex flex-col gap-2 text-sm font-medium">
       {label}
-      <input
-        {...props}
-        className="h-12 rounded-lg border border-line bg-surface px-3 text-base text-text outline-none focus:border-accent focus:ring-2 focus:ring-accent/40"
-      />
+      <input {...props} className="input" />
     </label>
   );
 }
@@ -20,7 +17,7 @@ export function SubmitButton({ pending, children }: { pending: boolean; children
     <button
       type="submit"
       disabled={pending}
-      className="h-12 rounded-lg bg-accent font-semibold text-accent-text transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+      className="btn btn-primary"
     >
       {pending ? "Un momento…" : children}
     </button>

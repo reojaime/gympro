@@ -17,6 +17,7 @@ Registro de entrenamientos (PWA en construcción). Estado: **Fase 2** — base d
 | `npm run typecheck` | Revisión de tipos |
 | `npm run build` | Compila la versión de producción |
 | `npm run check` | Los cuatro anteriores seguidos |
+| `npm run verify:routines` | Prueba rutinas y ejercicios en Supabase real; no toca tus datos |
 | `npm run verify:remote` | Prueba el aislamiento entre dos cuentas en Supabase real (pide sus contraseñas) |
 
 ## Conectar con Supabase (una sola vez)

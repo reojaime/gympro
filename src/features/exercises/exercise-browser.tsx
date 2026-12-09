@@ -17,7 +17,8 @@ export function ExerciseBrowser({
   pick,
 }: {
   exercises: Exercise[];
-  pick?: { routineId: string; dayId: string };
+  /** itemIds: identificador por ejercicio, para que un reintento no lo duplique. */
+  pick?: { routineId: string; dayId: string; itemIds: Record<string, string> };
 }) {
   const [query, setQuery] = useState("");
   const [muscle, setMuscle] = useState("");
@@ -27,15 +28,16 @@ export function ExerciseBrowser({
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2 lg:flex-row">
       <input
         type="search"
         aria-label="Buscar ejercicio"
         placeholder="Buscar ejercicio"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="input"
+        className="input lg:flex-1"
       />
-      <div className="flex gap-2">
+      <div className="flex gap-2 lg:w-[26rem]">
         <select
           aria-label="Filtrar por músculo"
           value={muscle}
@@ -72,6 +74,7 @@ export function ExerciseBrowser({
           <Star aria-hidden size={20} fill={favorites ? "currentColor" : "none"} />
         </button>
       </div>
+      </div>
 
       <p aria-live="polite" className="text-sm text-muted">
         {results.length} {results.length === 1 ? "ejercicio" : "ejercicios"}
@@ -80,9 +83,9 @@ export function ExerciseBrowser({
       {results.length === 0 ? (
         <EmptyState title="Sin resultados">Prueba con otra búsqueda o quita filtros.</EmptyState>
       ) : (
-        <ul className="card divide-y divide-line">
+        <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
           {results.map((exercise) => (
-            <li key={exercise.id} className="flex items-center gap-1 py-2 pr-2 pl-4">
+            <li key={exercise.id} className="card flex items-center gap-1 py-2 pr-2 pl-4">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{exercise.name}</p>
                 <p className="text-sm text-muted">
@@ -114,6 +117,7 @@ export function ExerciseBrowser({
                 <form action={addExercise}>
                   <input type="hidden" name="routine_id" value={pick.routineId} />
                   <input type="hidden" name="day_id" value={pick.dayId} />
+                  <input type="hidden" name="item_id" value={pick.itemIds[exercise.id]} />
                   <input type="hidden" name="exercise_id" value={exercise.id} />
                   <input type="hidden" name="custom" value={String(exercise.custom)} />
                   <ActionButton aria-label={`Añadir ${exercise.name}`} className="btn btn-primary px-3">

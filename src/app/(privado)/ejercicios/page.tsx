@@ -9,11 +9,13 @@ export default async function ExercisesPage() {
 
   return (
     <>
-      <PageHeader title="Ejercicios" />
-      <Link href="/ejercicios/nuevo" className="btn btn-primary">
-        <Plus aria-hidden size={20} />
-        Crear ejercicio
-      </Link>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <PageHeader title="Ejercicios" />
+        <Link href="/ejercicios/nuevo" className="btn btn-primary">
+          <Plus aria-hidden size={20} />
+          Crear ejercicio
+        </Link>
+      </div>
       <ExerciseBrowser exercises={exercises} />
       {archived.length > 0 && (
         <details className="card p-4">

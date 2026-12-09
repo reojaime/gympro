@@ -68,6 +68,9 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
         {routine.is_archived ? "Archivada" : routine.notes || undefined}
       </PageHeader>
 
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="flex min-w-0 flex-col gap-4">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
       {days.map((day, dayIndex) => (
         <section key={day.id} aria-label={day.name} className="card overflow-hidden">
           <div className="flex items-center gap-2 border-b border-line bg-raised py-1 pr-1 pl-4">
@@ -95,7 +98,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
                   </Link>
                   <MoveButtons
                     action={moveExercise}
-                    fields={{ day_id: day.id, id: item.id }}
+                    fields={{ routine_id: id, day_id: day.id, id: item.id }}
                     label={exerciseName(item)}
                     first={index === 0}
                     last={index === day.routine_exercises.length - 1}
@@ -113,6 +116,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
             <details>
               <summary className="cursor-pointer py-2 text-sm text-muted">Opciones del día</summary>
               <form action={renameDay} className="mt-2 flex gap-2">
+                <input type="hidden" name="routine_id" value={id} />
                 <input type="hidden" name="id" value={day.id} />
                 <input
                   name="name"
@@ -128,6 +132,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
               <details className="mt-3">
                 <summary className="cursor-pointer py-2 text-sm text-danger">Eliminar día</summary>
                 <form action={deleteDay} className="mt-2 flex flex-col">
+                  <input type="hidden" name="routine_id" value={id} />
                   <input type="hidden" name="id" value={day.id} />
                   <ActionButton className="btn text-danger">
                     Sí, eliminar «{day.name}» y sus ejercicios
@@ -138,6 +143,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
           </div>
         </section>
       ))}
+      </div>
 
       <form action={addDay} className="flex flex-col">
         <input type="hidden" name="routine_id" value={id} />
@@ -147,11 +153,18 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
           Añadir día
         </ActionButton>
       </form>
+      </div>
 
       <details className="card p-4">
         <summary className="cursor-pointer font-semibold">Opciones de la rutina</summary>
         <div className="mt-4 flex flex-col gap-4">
-          <RoutineForm key={routine.id} id={id} name={routine.name} notes={routine.notes} />
+          <RoutineForm
+            key={routine.id}
+            id={id}
+            name={routine.name}
+            notes={routine.notes}
+            updatedAt={routine.updated_at}
+          />
           <form action={duplicateRoutine} className="flex flex-col">
             <input type="hidden" name="id" value={id} />
             <input type="hidden" name="new_id" value={randomUUID()} />
@@ -174,6 +187,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
           </details>
         </div>
       </details>
+      </div>
     </>
   );
 }

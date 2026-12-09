@@ -10,7 +10,9 @@ export default async function NewExercisePage() {
       <PageHeader title="Nuevo ejercicio" back={{ href: "/ejercicios", label: "Ejercicios" }}>
         Solo lo verás tú.
       </PageHeader>
-      <ExerciseForm id={randomUUID()} mode="new" />
+      <div className="w-full max-w-2xl">
+        <ExerciseForm id={randomUUID()} mode="new" />
+      </div>
     </>
   );
 }

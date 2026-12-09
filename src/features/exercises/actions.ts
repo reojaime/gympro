@@ -24,7 +24,7 @@ export async function toggleFavorite(formData: FormData) {
     // 23505: ya estaba marcado (doble toque).
     if (error && error.code !== "23505") throw new Error(error.message);
   }
-  revalidatePath("/ejercicios");
+  revalidatePath("/", "layout");
 }
 
 export async function saveExercise(
@@ -66,12 +66,13 @@ export async function saveExercise(
 export async function setExerciseArchived(formData: FormData) {
   const exerciseId = id.parse(formData.get("id"));
   const { supabase } = await userDb();
-  must(
+  const changed = must(
     await supabase
       .from("custom_exercises")
       .update({ is_archived: formData.get("archived") === "true" })
-      .eq("id", exerciseId),
-  );
+      .eq("id", exerciseId)
+      .select("id"),
+  )!;
   revalidatePath("/", "layout");
-  redirect("/ejercicios");
+  redirect(changed.length ? "/ejercicios" : "/ejercicios?aviso=cambiado");
 }

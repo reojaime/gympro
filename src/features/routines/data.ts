@@ -13,6 +13,7 @@ export type RoutineExercise = {
   target_rpe: number | null;
   rest_seconds: number;
   notes: string;
+  updated_at: string;
   exercises: { name: string } | null;
   custom_exercises: { name: string } | null;
 };
@@ -29,6 +30,7 @@ export type Routine = {
   name: string;
   notes: string;
   is_archived: boolean;
+  updated_at: string;
   routine_days: RoutineDay[];
 };
 
@@ -60,10 +62,10 @@ export async function getRoutine(id: string): Promise<Routine> {
     await supabase
       .from("routines")
       .select(
-        `id, name, notes, is_archived,
+        `id, name, notes, is_archived, updated_at,
          routine_days(id, name, position,
            routine_exercises(id, position, target_sets, target_reps_min, target_reps_max,
-             target_weight_kg, target_rir, target_rpe, rest_seconds, notes,
+             target_weight_kg, target_rir, target_rpe, rest_seconds, notes, updated_at,
              exercises(name), custom_exercises(name)))`,
       )
       .eq("id", id)

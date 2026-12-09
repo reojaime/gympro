@@ -36,12 +36,15 @@ export default async function RoutinesPage() {
   return (
     <>
       <PageHeader title="Rutinas" />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="flex min-w-0 flex-col gap-5">
       {active.length === 0 ? (
+
         <EmptyState title="Todavía no tienes rutinas">
-          Crea la primera abajo y añade los ejercicios de cada día.
+          Crea la primera con el formulario «Nueva rutina» y añade los ejercicios de cada día.
         </EmptyState>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {active.map((routine) => (
             <li key={routine.id}>
               <RoutineLink routine={routine} />
@@ -49,13 +52,12 @@ export default async function RoutinesPage() {
           ))}
         </ul>
       )}
-      <NewRoutineForm key={newId} id={newId} />
       {archived.length > 0 && (
         <details>
           <summary className="cursor-pointer py-2 font-semibold text-muted">
             Archivadas ({archived.length})
           </summary>
-          <ul className="mt-2 flex flex-col gap-3">
+          <ul className="mt-2 grid gap-3 sm:grid-cols-2">
             {archived.map((routine) => (
               <li key={routine.id}>
                 <RoutineLink routine={routine} />
@@ -64,6 +66,9 @@ export default async function RoutinesPage() {
           </ul>
         </details>
       )}
+      </div>
+      <NewRoutineForm key={newId} id={newId} />
+      </div>
     </>
   );
 }

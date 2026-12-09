@@ -26,12 +26,23 @@ export function NewRoutineForm({ id }: { id: string }) {
   );
 }
 
-export function RoutineForm({ id, name, notes }: { id: string; name: string; notes: string }) {
+export function RoutineForm({
+  id,
+  name,
+  notes,
+  updatedAt,
+}: {
+  id: string;
+  name: string;
+  notes: string;
+  updatedAt: string;
+}) {
   const [state, action, pending] = useActionState(updateRoutine, {});
   const [values, setValues] = useState({ name, notes });
   return (
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="updated_at" value={updatedAt} />
       <Field
         label="Nombre"
         name="name"
@@ -85,8 +96,9 @@ export function TargetForm({ routineId, item }: { routineId: string; item: Routi
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="routine_id" value={routineId} />
       <input type="hidden" name="id" value={item.id} />
+      <input type="hidden" name="updated_at" value={item.updated_at} />
       {field("target_sets", "Series")}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {field("target_reps_min", "Repeticiones mín.")}
         {field("target_reps_max", "Repeticiones máx.")}
         {field("target_weight_kg", "Peso (kg, opcional)", true)}
