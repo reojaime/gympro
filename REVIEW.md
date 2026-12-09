@@ -1,6 +1,6 @@
 # Revisión de la Fase 2
 
-2026-12-09 · rama `fase-2` · código en `0e5b6b8` · **fase no cerrada** (ver «Falta para cerrar»).
+2026-12-09 · rama `fase-2` · código de la app en `0e5b6b8` · **fase no cerrada** (ver «Falta para cerrar»).
 
 ## Requisitos completados
 - Next.js, Git, rutas privadas, inicio y cierre de sesión, cambio de contraseña con la actual.
@@ -18,15 +18,16 @@ Historial de Git sin claves ni contraseñas; solo `.env.example` versionado.
 
 ## Pruebas reales ejecutadas (Supabase)
 - Migraciones aplicadas: `20261209191330_initial_schema` y `20261209194421_start_workout_lock` (autorizada por el propietario). Función remota idéntica a la local; `anon` no puede ejecutarla. Cuentas: 2, sin datos.
+- `npm run verify:remote` (ejecutado por el propietario, 17/17 OK): alta pública y contraseña incorrecta rechazadas; ambas cuentas inician y renuevan sesión; 6 `start_workout` simultáneos por cuenta sin errores ni duplicados; A↔B no pueden leer, modificar, borrar ni crear datos ajenos; anónimo sin acceso; datos temporales eliminados (0 filas).
+- La contraseña de la segunda cuenta se restableció con el procedimiento administrativo (SQL) y funcionó.
 - Alta pública sin contraseña: rechazada (422 `signup_disabled`).
 - Analizador de seguridad sin avisos; 401 sin sesión.
 - Inicio, persistencia y cierre de sesión (con el código anterior de cierre).
 
 ## Falta para cerrar
-1. Sustituir contraseñas débiles (propietario).
-2. `npm run verify:remote`: **no ejecutado todavía**. Cubre alta con contraseña, credenciales incorrectas, renovación, aislamiento A/B, anónimo y concurrencia.
-3. Inicio, cambio de contraseña y cierre de sesión en la app con el código actual.
-4. Subida a GitHub privado (requiere autorización).
+1. Confirmar que la cuenta del propietario ya no usa la contraseña débil.
+2. Inicio, cambio de contraseña y cierre de sesión en la app con el código actual.
+3. Subida a GitHub privado (requiere autorización).
 
 ## Aplazado hasta antes de publicar
 - Envío de correo propio, reactivar y probar la recuperación.
