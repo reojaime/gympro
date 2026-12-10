@@ -15,11 +15,38 @@
 - En CSV se neutraliza el texto que una hoja de cálculo interpretaría como fórmula.
 - La aplicación no envía datos a ningún servicio de IA: la persona descarga el archivo y decide qué hacer con él.
 
+## Revisión de cierre (2026-12-10)
+Comprobado en el Supabase real, solo leyendo:
+- Registro público cerrado; el único acceso es por correo y contraseña.
+- Sin iniciar sesión, las tablas responden `401`.
+- Ninguna tabla sin RLS; no hay vistas ni almacenes de archivos.
+- Las 14 funciones publicadas se ejecutan con los permisos de quien llama (`security invoker`) y un anónimo no puede ejecutarlas.
+- Security Advisor: un único aviso, la protección contra contraseñas filtradas, que es del plan de pago.
+
+### Claves
+- **Publishable** (`sb_publishable_…`): pública por diseño; solo permite lo que dejan las reglas a quien inicia sesión. Es la única que usa la aplicación.
+- **Secret** (`sb_secret_…`): acceso total. Solo se pega en la terminal al hacer una copia; no se guarda.
+
+### Política de contenido (CSP), comprobada en la web publicada
+| Directiva | Efecto |
+|---|---|
+| `script-src 'self' 'nonce-…' 'strict-dynamic'` | Solo corre el código marcado en cada visita; sin `unsafe-inline` ni `unsafe-eval` |
+| `connect-src 'self'` | El navegador solo envía datos a la propia aplicación |
+| `default-src 'self'`, `img-src 'self' data: blob:`, `worker-src 'self'` | No se carga nada de otros sitios |
+| `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` | Sin complementos, sin formularios hacia fuera, sin incrustar la app |
+| `style-src 'self' 'unsafe-inline'` | **Punto más débil:** admite estilos en línea (los usan los gráficos). No permite ejecutar código |
+
+También: HSTS, `nosniff`, `X-Frame-Options: DENY` y `Cache-Control: private, no-store`.
+
+### Sesiones y contraseñas
+- Cambiar la contraseña pide la actual y cierra las demás sesiones. La reposición por el administrador está en el [README](README.md#recuperar-una-contraseña-administrador).
+- Al revocar una sesión, un acceso ya emitido puede seguir valiendo contra la base de datos hasta que caduca (por defecto, una hora).
+
 ## Pendiente
-- Antes de publicar: correo propio y recuperación de contraseña, «Require current password when updating», 2FA.
-- Fase 6: CSP completa, límites de acceso, revisión de dependencias, copias de seguridad y restauración probada, pruebas en dispositivos físicos.
-- La protección contra contraseñas filtradas de Supabase solo está en el plan de pago.
-- Fase 6: la auditoría siguiente.
+- Verificación en dos pasos en GitHub, Supabase y Vercel (la activa el propietario).
+- Comprobar el ajuste «Require current password» de Supabase (activado, sin probar).
+- Desactivar en Vercel el uso de datos para entrenar IA ([costes](docs/costes-y-parada.md)).
+- Que las vistas previas de Vercel no usen la base de datos real ([publicar](docs/publicar.md)).
 
 ## Auditoría antes de publicar (fase 6; terminada, informe en REVIEW.md)
 Pedida por el propietario el 2026-12-10; detalle en REQUIREMENTS.md. Nada de pago ni remoto sin su autorización, y no se publica hasta revisar juntos los resultados.

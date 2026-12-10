@@ -24,6 +24,7 @@ No hay publicidad, analítica ni servicios de terceros dentro de la aplicación.
 ## Exportar y borrar
 - **Exportar:** el historial de entrenamientos, en CSV o JSON. **No incluye** rutinas, ejercicios propios, favoritos ni perfil.
 - **Borrar:** *Perfil → Eliminar cuenta* borra la cuenta y todos sus datos en Supabase, sin tocar la otra. Probado allí con cuentas temporales; con una real no, porque no se puede deshacer.
+- El plan gratuito de Vercel permite usar lo que subes para entrenar IA salvo que se desactive ([detalle](costes-y-parada.md#condiciones-del-plan-gratuito-de-vercel)).
 - Las copias antiguas conservan lo borrado hasta 12 meses (cuando se borra la última copia que lo contiene, siguiendo la norma de [copias](copias-de-seguridad.md)). Si restauras una, vuelve a borrar lo que se hubiera eliminado a propósito.
 
 ## Proveedores y sus responsabilidades
