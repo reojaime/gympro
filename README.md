@@ -1,6 +1,6 @@
 # GYMPRO
 
-Registro de entrenamientos (PWA en construcción). Estado: **Fase 5** — acceso, inicio, biblioteca de ejercicios, rutinas, perfil, registro de entrenamientos en directo, historial, calendario, evolución y récords por ejercicio y exportación de tus datos en CSV o JSON, adaptado a móvil, tableta y PC. La importación de rutinas está definida en [docs/importar-rutinas.md](docs/importar-rutinas.md), sin programar.
+Registro de entrenamientos (PWA en construcción). Estado: **Fase 5 aprobada** — acceso, inicio, biblioteca de ejercicios, rutinas, perfil, registro de entrenamientos en directo, historial, calendario, evolución y récords por ejercicio y exportación de tus datos en CSV o JSON, adaptado a móvil, tableta y PC. La importación de rutinas está definida en [docs/importar-rutinas.md](docs/importar-rutinas.md), sin programar.
 
 ## Requisitos
 - Node.js 22.12 o superior (probado con 24.15) y Git.
