@@ -1,6 +1,6 @@
 # Plan de la fase 6: dejar GYMPRO lista para publicar
 
-2026-12-10 · **Etapas 6.1 a 6.6 hechas** ([resultados](../REVIEW.md)); el resto, sin empezar. Requisitos en [REQUIREMENTS.md](../REQUIREMENTS.md).
+2026-12-10 · **Etapas 6.1 a 6.7 hechas** ([resultados](../REVIEW.md)); el resto, sin empezar. Requisitos en [REQUIREMENTS.md](../REQUIREMENTS.md).
 
 Se hace por etapas pequeñas; al final de cada una te enseño el resultado y espero tu visto bueno. Sin gastos, cambios en tus servicios ni publicación sin tu autorización. Sin funciones comerciales.
 
@@ -13,7 +13,7 @@ Se hace por etapas pequeñas; al final de cada una te enseño el resultado y esp
 | **6.5 Sin Internet** | Abrir y recargar la aplicación sin conexión y recuperar el entrenamiento. Comprobar qué avisos funcionan con la pantalla apagada y documentar sus límites. | No. | Nada. |
 | **6.6 Accesibilidad** | Lighthouse y axe, teclado, foco, contraste, tamaño de botones, lector de pantalla y gráficos. Corregir sin rediseñar, incluido el detalle de presentación de los récords señalado en la revisión. Obligaciones en España y la UE. | No. | Nada. |
 | **6.7 Privacidad** | Borradores de política de privacidad y condiciones, retención de datos, región, proveedores y obligaciones si se abre al público o se cobra. | No. | Leerlos. Antes de comercializar, que los revise un profesional. |
-| **6.8 Prueba en el móvil** | Despliegue de prueba en Vercel, alertas de consumo y pruebas en Android e iPhone: crear rutina en el PC, entrenar en el móvil, cortar la conexión y recuperar. | **Sí: primer despliegue.** No empieza sin tu autorización expresa. | Probar en tu móvil y el de tu pareja. |
+| **6.8 Prueba en el móvil** | Despliegue de prueba en Vercel (región de Fráncfort), alertas de consumo y pruebas en Android e iPhone: crear rutina en el PC, entrenar en el móvil, cortar la conexión y recuperar. | **Sí: primer despliegue.** No empieza sin tu autorización expresa. | Probar en tu móvil y el de tu pareja. |
 | **6.9 Informe final** | Tabla de riesgos (gravedad, probabilidad, medida, coste y estado), separando problemas reales, mejoras preventivas y requisitos para comercializar. | No. | Revisarlo juntos y decidir si se publica. |
 
 ## Fuera de esta fase

@@ -1,4 +1,4 @@
-# Fase 6: auditoría (6.1), copias (6.2), protecciones (6.3), cuentas (6.4), sin Internet (6.5) y accesibilidad (6.6)
+# Fase 6: auditoría (6.1), copias (6.2), protecciones (6.3), cuentas (6.4), sin Internet (6.5), accesibilidad (6.6) y privacidad (6.7)
 
 2026-12-10 · rama `fase-6` (parte de `fase-5`) · sin subir a GitHub · único cambio remoto: la migración `delete_account` en Supabase, con autorización (6.4); nada en Vercel · pendiente de revisión y aprobación del propietario.
 
@@ -8,6 +8,25 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 - **No se ha encontrado ninguna forma de que una cuenta, o alguien sin cuenta, lea o cambie datos ajenos.**
 - Lo más urgente era que no había copias de seguridad: **ya hay una, y se ha comprobado que se restaura.**
 - Con los planes gratuitos actuales no puede llegar una factura inesperada; si se superan los límites, el servicio se pausa o se restringe.
+
+## Etapa 6.7: privacidad
+**Objetivo:** saber qué datos se guardan, dónde y cuánto tiempo, y dejar preparados los textos legales.
+
+**Cambios** (solo documentos; nada de código ni remoto):
+- [docs/privacidad.md](docs/privacidad.md): datos, retención, región, proveedores, borrador del registro de tratamiento y lo que haría falta si se abre el registro o se cobra.
+- [Borrador de política de privacidad](docs/borrador-politica-de-privacidad.md) y [de condiciones de uso](docs/borrador-condiciones-de-uso.md), sin publicar y con huecos por rellenar.
+- Las copias de seguridad se conservan 12 meses como máximo (propuesta).
+
+**Conclusiones:**
+- Hoy, uso privado: a mi entender no hay que publicar nada ni hacer trámites (RGPD, art. 2.2.c). No es asesoramiento legal.
+- Al publicar en Vercel hay que elegir Fráncfort: por defecto ejecuta en Washington.
+- Antes de abrir a terceros: aclarar si el contrato de protección de datos de Vercel cubre el plan gratuito (y el de Supabase), y resolver los datos de salud que puedan escribirse en las notas.
+- La aplicación solo exporta el historial; no rutinas, ejercicios propios, favoritos ni perfil.
+- Los cambios sin enviar siguen en el dispositivo aunque se cierre sesión o se elimine la cuenta.
+
+**Comprobado:** las leyes citadas, en el BOE; los datos de los proveedores, en sus páginas oficiales (2026-12-10). Búsqueda de secretos en el repositorio: solo las claves falsas de las pruebas.
+
+**No comprobado:** ningún profesional ha revisado los textos; no se leyó la lista de subcontratistas de Supabase ni la de Vercel.
 
 ## Etapa 6.6: accesibilidad
 **Objetivo:** que se pueda usar con teclado, lector de pantalla y poca vista, sin rediseñar. Detalle y obligaciones legales en [docs/accesibilidad.md](docs/accesibilidad.md).
@@ -154,8 +173,9 @@ Después: las 2 cuentas reales y las 10 tablas son idénticas a como estaban ant
 |---|---|---|---|---|---|---|
 | C1 | El plan gratuito de Vercel (Hobby) solo permite uso personal, no comercial. | Alta | Segura | Pasar a un plan de pago | De pago | No necesario ahora |
 | C2 | No se puede eliminar la cuenta desde la aplicación (también era parte de la primera versión prevista). | Alta | Segura | Programarlo | 0 € | Resuelto (6.4) |
-| C3 | Faltan política de privacidad y condiciones de uso. | Alta | Segura | Redactarlas y que las revise un profesional | Asesoría | Pendiente (6.7) |
+| C3 | Faltan política de privacidad y condiciones de uso publicadas. | Alta | Segura | Completar los borradores y que los revise un profesional | Asesoría | Borradores hechos (6.7) |
 | C4 | No hay límite de cuánto puede guardar cada usuario: una sola cuenta podría llenar la base de datos. Hoy solo hay dos cuentas y el registro está cerrado. | Media | Segura si se abre el registro | Cuotas por usuario | 0 € | No necesario ahora |
+| C5 | La exportación no incluye rutinas, ejercicios propios, favoritos ni perfil. | Media | Segura si se abre el registro | Exportación completa | 0 € | No necesario ahora |
 
 ## Qué se comprobó en la auditoría (6.1)
 | Área | Resultado en el proyecto real |
@@ -194,5 +214,5 @@ Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro interm
 [Límites de Supabase](https://supabase.com/docs/guides/platform/billing-faq) · [tamaño de la base de datos](https://supabase.com/docs/guides/platform/database-size) · [control de costes](https://supabase.com/docs/guides/platform/cost-control) · [copias de seguridad](https://supabase.com/docs/guides/platform/backups) · [límites de acceso](https://supabase.com/docs/guides/auth/rate-limits) · [pausa de proyectos](https://supabase.com/docs/guides/deployment/going-into-prod) · [plan Hobby](https://vercel.com/docs/plans/hobby) · [condiciones de Vercel](https://vercel.com/legal/terms) · [Spend Management](https://vercel.com/docs/spend-management) · [límite de peticiones](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) · [DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation)
 
 ## Siguiente
-- Etapa 6.7 (privacidad), cuando el propietario la autorice.
+- Etapa 6.8 (primer despliegue de prueba en Vercel, en la región de Fráncfort, y pruebas en móviles): solo con autorización expresa del propietario.
 - Pendiente del propietario: verificación en dos pasos en Supabase, GitHub y Vercel (M1).

@@ -19,7 +19,7 @@ La copia queda en `Documentos\GYMPRO-copias`, cifrada.
 
 ## Cada cuánto y cuántas guardar
 - Una vez por semana, y antes de borrar o reorganizar muchas cosas.
-- Conserva las 4 últimas y una de cada mes.
+- Conserva las 4 últimas y una de cada mes del último año. Borra las demás ([privacidad](privacidad.md)).
 - Ten una segunda copia fuera del PC (OneDrive, Google Drive o un USB). Va cifrada.
 
 ## Qué incluye
