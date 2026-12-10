@@ -53,8 +53,12 @@ Comprobada por él en sus paneles; desde el proyecto no se puede verificar.
 - Uso de datos para entrenar IA desactivado en Vercel.
 - Sin forma de pago en Vercel (Hobby), Supabase (Free) ni GitHub.
 
+### Probado a mano con una cuenta temporal (2026-12-10)
+- Cambiar la contraseña con «Require current password» activado: rechaza la actual si está mal y funciona si está bien. La aplicación comprueba además la contraseña actual por su cuenta.
+- Eliminar la cuenta: con la contraseña mal da error; con la buena se borran la cuenta, sus datos y lo guardado en el navegador.
+
 ## Pendiente
-- Probar el cambio de contraseña con «Require current password» activado, con una cuenta temporal ([guía](docs/tareas-manuales.md)). La aplicación comprueba además la contraseña actual por su cuenta.
+- Reconstruir desde una copia en un Supabase temporal y ver en pantalla el aviso de reintentos agotados ([guía, parte 3](docs/tareas-manuales.md)).
 
 ## Auditoría antes de publicar (fase 6; terminada, informe en REVIEW.md)
 Pedida por el propietario el 2026-12-10; detalle en REQUIREMENTS.md. Nada de pago ni remoto sin su autorización, y no se publica hasta revisar juntos los resultados.

@@ -80,7 +80,7 @@ No lo hagas sobre un proyecto que ya tenga GYMPRO.
 6. Repon los ajustes:
    - **Authentication → Sign In / Providers**: desactiva **Allow new users to sign up** y el acceso anónimo; en **Email**, longitud mínima **12**.
    - **Authentication → URL Configuration**: *Site URL* `https://gympro-livid.vercel.app` y *Redirect URL* `https://gympro-livid.vercel.app/auth/confirm`.
-7. Pon la dirección y la clave **publishable** nuevas en `.env.local` (PC) y en Vercel → **Settings → Environment Variables**; después, **Redeploy**.
+7. Pon la dirección y la clave **publishable** nuevas en `.env.local` (PC) y en Vercel → **Settings → Environment Variables** (si no deja editarlas, bórralas y créalas otra vez como *Config*, solo en *Production*); después, **Redeploy**.
 8. Entra con las dos cuentas y comprueba que está el historial.
 
 **Si también se pierde Vercel:** importa el repositorio de GitHub en un proyecto nuevo (plan Hobby), añade las tres variables de `.env.example` y crea en **Firewall** la regla de límite de intentos: método POST, ruta `/login`, 10 por minuto.

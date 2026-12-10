@@ -5,7 +5,7 @@ Hazlo en orden, de una cosa en una cosa. **No envíes contraseñas, códigos ni 
 | Parte | Qué | Cuándo | Tiempo |
 |---|---|---|---|
 | 1 | Asegurar tus cuentas y servicios | **Hecha** | — |
-| 2 | Pruebas con una cuenta temporal | Antes de publicar | 30 min |
+| 2 | Pruebas con una cuenta temporal | **Hecha** | — |
 | 3 | Pruebas en un Supabase temporal | Antes de publicar | 30 min |
 | 4 | Prueba sin Internet en los dos móviles | Después de publicar | 20 min |
 
@@ -15,48 +15,11 @@ Hazlo en orden, de una cosa en una cosa. **No envíes contraseñas, códigos ni 
 - [x] Vercel no puede usar tus datos para entrenar IA (*Improve models with my data* desactivado).
 - [x] Sin tarjeta ni forma de pago en Vercel (plan *Hobby*), Supabase (plan *Free*) y GitHub.
 
-## Parte 2. Pruebas con una cuenta temporal
-Todo esto se hace con una cuenta inventada. **Tus dos cuentas no se tocan.**
-
-Prepara:
-1. [ ] Supabase → proyecto `gympro` → **Authentication → Users → Add user → Create new user**. Correo `prueba@example.com`, una contraseña de 12 caracteres o más y marca **Auto Confirm User**.
-2. [ ] En el PC, abre la aplicación (`npm run dev` en la carpeta del proyecto).
-3. [ ] Abre una **ventana de incógnito** (`Ctrl` + `Shift` + `N`), entra en `localhost:3000` con la cuenta de prueba y no la cierres hasta terminar.
-
-### 2.1 Cambiar la contraseña
-Primero mira en Supabase → **Authentication → Sign In / Providers → Email** que **Require current password when updating** esté activado.
-
-| Haz esto | Tiene que pasar | OK |
-|---|---|---|
-| **Perfil → Cambiar contraseña** con la contraseña actual mal | «La contraseña actual no es correcta.» | [ ] |
-| Repite con la actual bien y una nueva | «Contraseña actualizada.» | [ ] |
-| Cierra sesión y entra con la nueva | Entra | [ ] |
-
-### 2.2 Importar desde archivo
-Los dos archivos están en `Documentos\APP\GYMPRO\docs\ejemplos`.
-
-| Haz esto | Tiene que pasar | OK |
-|---|---|---|
-| **Rutinas → Importar rutina desde IA → O elige un archivo JSON o CSV** → `rutina-ejemplo.json` | 2 días, 6 ejercicios, 5 reconocidos, 1 por confirmar | [ ] |
-| En «Press en landmine» pulsa **Crear ejercicio propio** y **Guardar rutina** | «Rutina guardada» | [ ] |
-| Repite con `rutina-ejemplo.csv`. Marca que quieres otra rutina con el mismo nombre | «Rutina guardada», sin pedirte otra vez crear el ejercicio | [ ] |
-
-### 2.3 Pesos anteriores
-| Haz esto | Tiene que pasar | OK |
-|---|---|---|
-| **Entrenar** → una rutina importada → Día 1. En press de banca apunta 40 kg × 8, marca la serie y **Finalizar entrenamiento** | Sale el resumen | [ ] |
-| Empieza el Día 1 de la **otra** rutina importada | En press de banca, columna «Anterior»: 40 × 8 | [ ] |
-
-### 2.4 Eliminar la cuenta (déjalo para el final)
-Con el entrenamiento del paso anterior todavía abierto y una serie apuntada:
-
-| Haz esto | Tiene que pasar | OK |
-|---|---|---|
-| **Perfil → Eliminar cuenta** con la contraseña **mal** | Da error y la cuenta sigue | [ ] |
-| Abre `localhost:3000/sin-conexion` | El entrenamiento sigue ahí | [ ] |
-| Repite con la contraseña bien | «Tu cuenta y tus datos se han eliminado.», sin avisos en rojo | [ ] |
-| Abre `localhost:3000/sin-conexion` | «No hay ningún entrenamiento abierto guardado en este dispositivo» | [ ] |
-| Mira en Supabase → **Authentication → Users** | Solo quedan vuestras dos cuentas | [ ] |
+## Parte 2. Pruebas con una cuenta temporal (hechas el 2026-12-10)
+- [x] Cambiar la contraseña.
+- [x] Importar una rutina desde un archivo JSON y desde un CSV.
+- [x] Ver los pesos anteriores al entrenar.
+- [x] Eliminar la cuenta y comprobar que el navegador queda limpio.
 
 ## Parte 3. Pruebas en un Supabase temporal
 Sirve para comprobar que, si pierdes el proyecto, se puede reconstruir. Es gratis: tienes sitio para un proyecto activo más. **En cada paso comprueba arriba que estás en `gympro-pruebas` y no en `gympro`.**

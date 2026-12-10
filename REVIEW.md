@@ -9,11 +9,28 @@
 | La eliminación de cuenta borraba datos antes de tiempo | `onSubmit={() => clearSnapshot()}` borraba la copia sin conexión aunque el intento fallara | Quitado. Solo se limpia en la pantalla de acceso, cuando el servidor ya ha eliminado la cuenta | Dos pruebas (contraseña mal y fallo del servidor) conservan entrenamiento y pendientes; fallaban antes |
 | Fallos de limpieza ocultos | Un solo `try/catch` vacío; un error cortaba el resto sin decir nada | Cada parte se intenta por separado y, si alguna falla, aparece un aviso en rojo | Cuatro pruebas en `tests/forget-account.test.ts`. El aviso no se ha visto en un navegador |
 | Configuración de producción | — | El propietario activó 2FA, desactivó el entrenamiento de IA y comprobó que no hay formas de pago. Las variables no se podían editar (Vercel no deja con las *Secret* que empiezan por `NEXT_PUBLIC_`), así que se desactivaron las vistas previas con **Only build production** | Capturas y confirmación del propietario. La cancelación de vistas previas se verá al subir la siguiente rama |
-| Pruebas manuales | — | [Guía, partes 2 a 4](docs/tareas-manuales.md), con cuenta temporal y un Supabase temporal | Pendientes del propietario |
+| Pruebas manuales | — | Con una cuenta temporal (apartado siguiente). Faltan el Supabase temporal y los móviles: [guía, partes 3 y 4](docs/tareas-manuales.md) | Superadas las de la cuenta temporal |
 
 **Decisión que conviene revisar:** «Bench Press», «press banca», «Romanian Deadlift» y «RDL» se siguen reconociendo solos como la versión con barra, aunque existe con mancuernas, porque el encargo original los puso como ejemplos que debían reconocerse. Si la IA indica otro material, se pregunta.
 
 Resultados de esta ronda: `npm run check` sin errores, 458 de 458 pruebas en 23 archivos, `npm audit` 0 vulnerabilidades, búsqueda de secretos sin novedades. Sin dependencias, servicios ni migraciones nuevas.
+
+## Pruebas del propietario con una cuenta temporal (2026-12-10)
+En el PC, contra el Supabase real, con una cuenta creada para esto y borrada al terminar.
+
+| Prueba | Resultado |
+|---|---|
+| Cambiar la contraseña escribiendo mal la actual | Rechazado con aviso |
+| Cambiarla bien, con «Require current password» activado, y volver a entrar | Funciona |
+| Importar `rutina-ejemplo.json` desde archivo | 2 días, 6 ejercicios, 5 reconocidos y 1 por confirmar; guardada tras crear el ejercicio propio |
+| Importar `rutina-ejemplo.csv` desde archivo | Guardada |
+| Entrenar y empezar después la otra rutina | «Anterior» muestra 40 × 8 |
+| Eliminar la cuenta con la contraseña mal | Da error |
+| Eliminar la cuenta con la contraseña bien | «Tu cuenta y tus datos se han eliminado»; en `/sin-conexion` no queda ningún entrenamiento |
+
+Comprobado después en la base de datos: la cuenta temporal ya no existe, quedan las dos reales y no hay rutinas ni entrenamientos de nadie más.
+
+**Sin confirmar a mano:** que tras el intento fallido el entrenamiento seguía en el dispositivo. Sí lo cubren las pruebas automáticas.
 
 ## Resumen
 - La importación de rutinas desde Gemini, ChatGPT o Claude está programada, activada en Supabase y probada por el propietario con una rutina real de Gemini. Aún no está publicada.
@@ -150,13 +167,10 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 ### 4. Pruebas pendientes
 | Prueba | Necesita |
 |---|---|
-| Eliminar una cuenta temporal y ver que se limpia el dispositivo | El propietario (guía 2.4) |
-| Importar JSON y CSV desde archivo; pesos anteriores al entrenar | El propietario (guía 2.2 y 2.3) |
 | Escenario sin conexión de 12 pasos, en los dos móviles | Publicar y el propietario (guía, parte 4) |
 | Aviso «He dejado de reintentarlo» en pantalla | El propietario (guía 3.3); probado solo en la lógica |
 | Reconstrucción en un Supabase real | El propietario (guía 3.1); hay sitio para un proyecto gratuito |
 | Lector de pantalla real, Lighthouse y navegador sin «Web Locks» | — |
-| Cambiar la contraseña con «Require current password» activado | El propietario (guía 2.1) |
 
 ### 5. Requisitos para una futura comercialización
 - Vercel de pago (el gratuito no permite uso comercial).
@@ -169,5 +183,5 @@ Paso a paso en [docs/tareas-manuales.md](docs/tareas-manuales.md).
 
 ## Pasos siguientes
 1. Última revisión independiente de estas correcciones.
-2. El propietario: partes 2 y 3 de la guía (la 1 ya está hecha).
+2. El propietario: parte 3 de la guía (la 1 y la 2 ya están hechas).
 3. Con autorización: publicar siguiendo [docs/publicar.md](docs/publicar.md).
