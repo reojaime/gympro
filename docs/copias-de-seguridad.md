@@ -59,5 +59,6 @@ Solo recupera lo que falta: no cambia nada de lo que sigue existiendo. También 
 Los pasos 1 y 2 necesitan ayuda técnica y todavía no hay un comando que los haga.
 
 ## Qué está probado y qué no
-- Probado: cifrado, apertura, restauración completa en una base de datos vacía y recuperación de datos borrados, siempre en bases de datos locales de prueba.
+- Probado en bases de datos de prueba: cifrado, apertura, restauración completa en una base de datos vacía y recuperación de datos borrados.
+- Probado con los datos reales (2026-12-10): la primera copia se restauró en una base de datos temporal y las 10 tablas coinciden con las de Supabase.
 - No probado: pegar la recuperación en el Supabase real (para no tocar tus datos) ni reconstruir un proyecto nuevo.

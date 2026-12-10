@@ -21,7 +21,7 @@
 - La protección contra contraseñas filtradas de Supabase solo está en el plan de pago.
 - Fase 6: la auditoría siguiente.
 
-## Auditoría antes de publicar (fase 6; etapa 6.1 hecha, resultados en REVIEW.md)
+## Auditoría antes de publicar (fase 6; etapas 6.1 y 6.2 hechas, resultados en REVIEW.md)
 Pedida por el propietario el 2026-12-10; detalle en REQUIREMENTS.md. Nada de pago ni remoto sin su autorización, y no se publica hasta revisar juntos los resultados.
 
 - [ ] **Costes y ataques:** plan, cuotas y costes extra reales de Vercel y Supabase; alertas; límites de gasto disponibles en cada plan y lo que no cubren.
@@ -30,7 +30,7 @@ Pedida por el propietario el 2026-12-10; detalle en REQUIREMENTS.md. Nada de pag
 - [x] **Secretos:** ninguna clave secreta en el frontend, GitHub (incluido su historial), registros o capturas.
 - [ ] **Consumo:** límite de frecuencia (sobre todo inicio de sesión y recuperación de contraseña), peticiones repetidas, tamaño de solicitudes y archivos, paginación, tiempo de ejecución, reintentos limitados, bucles, concurrencia e idempotencia. Solo mecanismos de Vercel y Supabase.
 - [ ] **Privacidad:** política de privacidad, condiciones de uso, exportación, eliminación de cuenta y datos, retención, región, responsabilidades de los proveedores y documentación de protección de datos; obligaciones nuevas con registro público o monetización.
-- [ ] **Copias de seguridad:** frecuencia, retención, dependencias del plan, borrado accidental, recuperación de cuentas y **una restauración probada**; alternativa económica si no basta.
+- [x] **Copias de seguridad:** frecuencia, retención, dependencias del plan, borrado accidental, recuperación de cuentas y **una restauración probada**; alternativa económica si no basta. Resuelto con una copia propia cifrada ([instrucciones](docs/copias-de-seguridad.md)). La clave secreta se pega en cada copia y no se guarda en ningún archivo.
 - [ ] **Informe:** riesgo, gravedad, probabilidad, medida, coste y estado, separando problemas reales, mejoras preventivas y requisitos de comercialización.
 
 ## Criterios

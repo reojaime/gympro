@@ -1,19 +1,43 @@
-# Fase 6.1: auditoría de seguridad y costes
+# Fase 6: auditoría (6.1) y copias de seguridad (6.2)
 
-2026-12-10 · rama `fase-6` (parte de `fase-5`) · **solo lectura: no se ha cambiado nada en Supabase, en Vercel ni en el código de la aplicación** · pendiente de revisión y aprobación del propietario.
+2026-12-10 · rama `fase-6` (parte de `fase-5`) · sin subir a GitHub · **no se ha cambiado nada en Supabase ni en Vercel** · pendiente de revisión y aprobación del propietario.
 
 El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW.md`.
 
 ## Resumen
 - **No se ha encontrado ninguna forma de que una cuenta, o alguien sin cuenta, lea o cambie datos ajenos.**
-- Lo más urgente: **no hay copias de seguridad.**
+- Lo más urgente era que no había copias de seguridad: **ya hay una, y se ha comprobado que se restaura.**
 - Con los planes gratuitos actuales no puede llegar una factura inesperada; si se superan los límites, el servicio se pausa o se restringe.
+
+## Etapa 6.2: copias de seguridad
+**Objetivo:** una copia sin coste, que no se dé por válida hasta restaurarla.
+
+**Cambios** (commit `b9bef64`):
+- `npm run copia` descarga todo, lo guarda cifrado en `Documentos\GYMPRO-copias` y lo restaura en una base de datos temporal para comprobarlo.
+- `npm run copia:restaurar` comprueba una copia guardada y, con `--sql`, prepara la recuperación de lo borrado.
+- Archivos: `scripts/copia.ts`, `scripts/copia-restaurar.ts`, `scripts/backup/`, `tests/backup.test.ts`, `docs/copias-de-seguridad.md`; `package.json` (dos comandos) y `tsconfig.json` (`allowImportingTsExtensions`).
+
+**Decisiones:**
+- Sin servicios ni dependencias nuevas. Cifrado AES-256-GCM con una contraseña del propietario.
+- Leer todos los datos exige la clave secreta de Supabase. El propietario la pega en cada copia; no se guarda y la aplicación sigue sin usar claves administrativas.
+- La recuperación solo añade lo que falta; no cambia ni borra lo que existe.
+
+**Resultados:**
+- `npm run typecheck`, `lint` y `build` sin errores; `npm test` 272/272 (9 nuevas).
+- Ensayo completo de los dos comandos contra un servidor falso en el PC.
+- Copia real hecha por el propietario: 2 cuentas y 110 filas. Restaurada en una base de datos temporal, **las huellas de las 10 tablas coinciden con las calculadas en Supabase.**
+
+**No probado:** ejecutar la recuperación sobre el Supabase real (para no tocar datos) ni reconstruir un proyecto desde cero.
+
+**Riesgos que quedan:** la copia es manual (lo hecho desde la última se perdería) y sin su contraseña no se puede abrir.
+
+**Tarea manual:** ejecutar `npm run copia` una vez por semana.
 
 ## Tabla de riesgos
 ### Problemas reales
 | # | Riesgo | Gravedad | Probabilidad | Medida correctora | Coste | Estado |
 |---|---|---|---|---|---|---|
-| P1 | Sin copias de seguridad: el plan gratuito de Supabase no ofrece copias descargables. Un borrado accidental no se puede deshacer. | Alta | Baja | Copia propia periódica y restauración probada | 0 € | Pendiente (6.2) |
+| P1 | Sin copias de seguridad: el plan gratuito de Supabase no ofrece copias descargables. Un borrado accidental no se puede deshacer. | Alta | Baja | Copia propia periódica y restauración probada | 0 € | **Resuelto (6.2)**; hay que repetirla cada semana |
 | P2 | Un guardado que falla se reintenta cada 5 s sin límite (`src/features/workouts/use-workout.ts:176`). Una pestaña olvidada haría unas 17.000 peticiones al día: en un mes, la mitad de las invocaciones incluidas en Vercel. | Media | Baja | Esperas cada vez más largas y un tope | 0 € | Pendiente (6.3) |
 | P3 | Quien olvide su contraseña no puede recuperarla solo (no hay envío de correo). | Media | Media | Correo propio y activar la recuperación | 0 € o un dominio | Pendiente (6.4) |
 
@@ -36,7 +60,7 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 | C3 | Faltan política de privacidad y condiciones de uso. | Alta | Segura | Redactarlas y que las revise un profesional | Asesoría | Pendiente (6.7) |
 | C4 | No hay límite de cuánto puede guardar cada usuario: una sola cuenta podría llenar la base de datos. Hoy solo hay dos cuentas y el registro está cerrado. | Media | Segura si se abre el registro | Cuotas por usuario | 0 € | No necesario ahora |
 
-## Qué se ha comprobado
+## Qué se comprobó en la auditoría (6.1)
 | Área | Resultado en el proyecto real |
 |---|---|
 | Tablas | 10 de 10 con RLS. Ningún permiso para anónimos. Cada política limita a las filas propias; la biblioteca común es de solo lectura. |
@@ -75,4 +99,4 @@ Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro interm
 [Límites de Supabase](https://supabase.com/docs/guides/platform/billing-faq) · [tamaño de la base de datos](https://supabase.com/docs/guides/platform/database-size) · [control de costes](https://supabase.com/docs/guides/platform/cost-control) · [copias de seguridad](https://supabase.com/docs/guides/platform/backups) · [límites de acceso](https://supabase.com/docs/guides/auth/rate-limits) · [pausa de proyectos](https://supabase.com/docs/guides/deployment/going-into-prod) · [plan Hobby](https://vercel.com/docs/plans/hobby) · [condiciones de Vercel](https://vercel.com/legal/terms) · [Spend Management](https://vercel.com/docs/spend-management) · [límite de peticiones](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) · [DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation)
 
 ## Siguiente
-Etapa 6.2: copia de seguridad y prueba de restauración. No se empieza sin autorización.
+Etapa 6.3: protecciones (limitar los reintentos, completar la CSP, límites de peticiones). No se empieza sin autorización.
