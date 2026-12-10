@@ -1,111 +1,142 @@
-# GYMPRO: informe final de la fase 6
+# GYMPRO: cierre de la fase 6 e importación de rutinas
 
-2026-12-10 · rama `fase-6` (parte de `fase-5`), sin merge con `main` · **pendiente de revisión y aprobación del propietario.**
+2026-12-10 · rama `fase-7` (parte de `fase-6`) · **pendiente de la última revisión independiente y de la aprobación del propietario.** No se ha subido, ni unido a `main`, ni publicado, ni se ha cambiado nada en Supabase o Vercel.
 
 ## Resumen
-- GYMPRO está publicada de prueba en https://gympro-livid.vercel.app, para dos personas y **sin ningún coste**.
-- No se ha encontrado ninguna forma de que una cuenta, o alguien sin cuenta, lea o cambie datos ajenos.
-- Hay copias de seguridad y se ha comprobado que se restauran.
-- **Recomendación:** sirve ya para el uso privado. Antes de darla por definitiva faltan dos cosas: activar la verificación en dos pasos y programar la importación de rutinas, que el propietario marcó como obligatoria.
+- La importación de rutinas desde Gemini, ChatGPT o Claude está programada y probada en local. **Para poder guardar falta aplicar una migración en Supabase**, que necesita autorización.
+- Corregido: reintentos sin fin ante errores permanentes, datos que quedaban en el dispositivo al eliminar la cuenta y la imposibilidad de reconstruir un proyecto perdido.
+- Coste actual de la infraestructura: **0 €** (Supabase Free, Vercel Hobby).
+- No está demostrado que sea imposible recibir cargos, perder datos o sufrir un ataque; abajo se detalla lo comprobado y lo que no.
 
 ## Objetivo
-Dejar GYMPRO lista para publicar: seguridad, costes, copias, cuentas, uso sin Internet, accesibilidad, privacidad y una prueba en móviles reales. Sin gastos, sin funciones comerciales y sin cambios remotos no autorizados.
+Corregir lo pendiente de seguridad y fiabilidad señalado en la revisión («fase 6 aprobada con correcciones»), programar la importación de rutinas y dejar GYMPRO lista para la publicación definitiva.
 
-## Qué se hizo
-| Etapa | Resultado | Commits |
-|---|---|---|
-| 6.1 Auditoría | RLS, permisos, secretos, dependencias, planes y costes. Cloudflare evaluado: no se recomienda. | `7f5eac4` |
-| 6.2 Copias | Copia cifrada propia (`npm run copia`); la primera copia real se restauró y las 10 tablas coincidieron. | `b9bef64`, `c2ad0a1` |
-| 6.3 Protecciones | Reintentos con espera creciente y política de contenido (CSP) completa. | `96020c5` |
-| 6.4 Cuentas | Eliminar la propia cuenta (migración `delete_account`, aplicada con autorización). Recuperación de contraseña manual, por decisión del propietario. | `960839b`, `c7a13fc`, `0edcce6`, `19cdbde` |
-| 6.5 Sin Internet | Aplicación instalable; el entrenamiento se puede seguir y recuperar sin conexión. | `e205dfb`, `4fb00f9` |
-| 6.6 Accesibilidad | Revisión con axe y teclado, problemas corregidos y obligaciones documentadas. | `3d28d6e` |
-| 6.7 Privacidad | Datos, retención, región y proveedores; borradores de política y condiciones sin publicar. | `d6d6e66` |
-| 6.8 Publicación de prueba | Vercel (plan Hobby, Fráncfort), límite de intentos de acceso y pruebas en dos móviles. | `779510a` a `bf94bb4` |
-| 6.9 Informe | Este documento. | |
-
-En total, 80 archivos cambiados respecto a `fase-5` y una migración nueva (`20261210124143_delete_account`). Detalle: [copias](docs/copias-de-seguridad.md), [sin conexión](docs/sin-conexion.md), [accesibilidad](docs/accesibilidad.md), [privacidad](docs/privacidad.md). El informe largo etapa por etapa está en `git show bf94bb4:REVIEW.md`.
-
-## Tabla de riesgos
-### Problemas reales
-| # | Riesgo | Gravedad | Probabilidad | Medida correctora | Coste adicional | Estado |
-|---|---|---|---|---|---|---|
-| P1 | No había copias de seguridad: un borrado accidental no se podía deshacer. | Alta | Baja | Copia propia cifrada y restauración probada | 0 € | **Resuelto.** Hay que repetirla cada semana |
-| P2 | Un guardado que fallaba se reintentaba cada 5 s sin límite. | Media | Baja | Esperas crecientes, hasta 5 minutos | 0 € | **Resuelto** |
-| P3 | Quien olvide su contraseña no puede recuperarla solo. | Media | Media | Envío de correo propio | 0 € o un dominio | Aceptado: la repone el administrador |
-| P4 | El aviso «Sin conexión» tarda en aparecer al quitar el wifi. No se pierde nada: primero se guarda en el móvil. | Baja | Media | Avisar si el envío no responde en unos segundos | 0 € | Sin hacer |
-
-### Mejoras preventivas
-| # | Riesgo | Gravedad | Probabilidad | Medida correctora | Coste adicional | Estado |
-|---|---|---|---|---|---|---|
-| M1 | Quien entre en la cuenta de Supabase, GitHub o Vercel lo controla todo. | Alta | Baja | Verificación en dos pasos en las tres | 0 € | **Pendiente: lo hace el propietario** |
-| M2 | Alguien insistiendo en el acceso podría bloquear a los usuarios un rato. | Media | Baja | Límite en Vercel: 10 envíos por minuto a `/login` | 0 € | **Resuelto y comprobado.** Solo cubre esa ruta |
-| M3 | La política de contenido no limitaba qué scripts se ejecutaban. | Media | Baja | CSP completa | 0 € | **Resuelto** |
-| M4 | Con una sesión robada se podría cambiar la contraseña. | Media | Baja | Exigir la contraseña actual en Supabase | 0 € | Activado por el propietario; sin probar |
-| M5 | La rama `fase-6` es la de producción: cualquier `push` publica. | Media | Baja | Tras aprobar, pasar a `main` y publicar desde ahí | 0 € | Pendiente de decisión |
-| M6 | Supabase puede pausar un proyecto gratuito tras 7 días con poca actividad. | Baja | Baja si se entrena cada semana | Reactivarlo desde el panel | 0 € | Se propone aceptarlo |
-| M7 | Sin comprobación de contraseñas filtradas (único aviso del Security Advisor). | Baja | Baja | Contraseñas largas y no repetidas | Activarla exige plan Pro (25 US$/mes) | Se propone aceptarlo |
-| M8 | Los cambios sin enviar siguen en el dispositivo aunque se cierre sesión o se elimine la cuenta. Es a propósito, para no perderlos. | Baja | Baja | Borrar los datos del navegador si el móvil cambia de manos | 0 € | Se propone aceptarlo |
-| M9 | `NEXT_PUBLIC_SITE_URL` en Vercel conserva el valor local. Solo lo usa la recuperación por correo, desactivada. | Baja | Muy baja | Poner la dirección publicada | 0 € | Pendiente |
-| M10 | 9 claves foráneas sin índice y 4 índices sin usar (avisos de rendimiento de la auditoría). | Baja | Muy baja con 2 usuarios | Revisar si crecen los datos | 0 € | Sin acción |
-
-### Requisitos para una futura comercialización
-| # | Riesgo o requisito | Gravedad si se vende | Probabilidad de que haga falta | Medida correctora | Coste adicional | Estado |
-|---|---|---|---|---|---|---|
-| C1 | El plan gratuito de Vercel no permite uso comercial. | Alta | Segura | Plan de pago | De pago | No necesario ahora |
-| C2 | No se podía eliminar la cuenta. | Alta | Segura | Programarlo | 0 € | **Resuelto** |
-| C3 | Faltan política de privacidad y condiciones publicadas. | Alta | Segura | Completar los borradores y que los revise un profesional | Asesoría | Borradores hechos |
-| C4 | Las notas pueden contener datos de salud. | Alta | Alta | Consentimiento explícito (RGPD, art. 9) | Asesoría | No necesario ahora |
-| C5 | No hay registro de usuarios ni recuperación por correo. | Alta | Segura | Programarlos, con un servicio de correo | 0 € o un dominio | No necesario ahora |
-| C6 | La exportación solo incluye el historial. | Media | Segura | Añadir rutinas, ejercicios propios, favoritos y perfil | 0 € | No necesario ahora |
-| C7 | No hay límite de cuánto guarda cada usuario. | Media | Segura | Cuotas por usuario | 0 € | No necesario ahora |
-| C8 | Obligaciones de accesibilidad (Ley 11/2023). | Media | Baja siendo microempresa | Ver [accesibilidad](docs/accesibilidad.md) | Según el caso | No necesario ahora |
-
-## Condiciones de aceptación de la primera versión
-| Condición | Estado |
+## Cambios
+| Commit | Qué hace |
 |---|---|
-| Dos cuentas sin acceso cruzado | Cumplida: 177 de 177 pruebas (6.1) y comprobado en los dos móviles |
-| Crear la rutina en el PC y entrenar en el móvil | En parte: se entrenó en el móvil desde una rutina ya guardada; no se creó una nueva en el PC para la prueba |
-| Recuperar tras cerrar y perder la conexión | Cumplida en un iPhone |
-| Las mismas series, sin duplicados | Cumplida en la base de datos (7 series, ninguna repetida); no se revisó en la pantalla del PC |
-| Cambiar una rutina no altera el historial | Cumplida (prueba automática) |
-| Exportación y borrado controlado | Cumplida; borrar una cuenta real no se ha probado, porque no se puede deshacer |
-| Instalación y pruebas en dispositivos reales | En parte: dos móviles; sin conexión solo en uno |
-| Copia y restauración documentadas | Cumplida |
-| Importar rutinas (obligatoria antes de la publicación definitiva) | **Sin programar** |
+| `a53f43b` | Importar rutinas (JSON y CSV): lectura, reconocimiento de ejercicios, vista previa, guardado y pruebas |
+| `0635da2` | Guía, prompt y archivos de ejemplo |
+| `2370bfe` | Reintentos que se detienen; eliminar la cuenta limpia el dispositivo |
+| `bb08c92` | Reconstruir un Supabase vacío desde una copia |
+| `e6fb3e7` | Costes y cómo apagar la app, publicación y revisión de seguridad |
+| `30e4566` y siguiente | Documentos de este cierre |
+
+Dependencias: sin cambios (`package.json` y `package-lock.json` iguales).
+
+## Importación de rutinas
+**Recorrido:** exportar historial (opcional) → copiar el prompt → pegarlo en la IA → pegar la respuesta o subir el archivo → vista previa → resolver ejercicios dudosos → guardar. GYMPRO no envía nada a ninguna IA.
+
+| Parte | Archivo |
+|---|---|
+| Leer y validar JSON y CSV | `src/features/routines/import/parse.ts` |
+| Reconocer ejercicios y alias | `match.ts`, `aliases.ts` |
+| Preparar y validar lo que se guarda | `plan.ts`, `schema.ts` |
+| Prompt | `prompt.ts` |
+| Guardar | `actions.ts` y `supabase/migrations/20261210160000_import_routine.sql` |
+| Pantallas | `import-wizard.tsx`, `exercise-choice.tsx`, ruta `/rutinas/importar` |
+
+- Un ejercicio se reconoce solo si coincide el nombre o un alias y no se contradicen material ni tipo de carga. «Sentadilla» o «Curl» preguntan.
+- El contenido se trata como no fiable: máximo 200 KB, 14 días y 40 ejercicios por día; validación en el navegador, en el servidor y en la base de datos. El dueño sale siempre de la sesión.
+- La función guarda todo o nada, y repetir la misma petición no duplica.
+- No crea entrenamientos ni toca los anteriores; al reutilizar el identificador del ejercicio, las marcas anteriores siguen apareciendo.
+
+Prompt definitivo, formato y uso: [docs/importar-rutinas.md](docs/importar-rutinas.md). Ejemplos: [JSON](docs/ejemplos/rutina-ejemplo.json) y [CSV](docs/ejemplos/rutina-ejemplo.csv).
+
+## Correcciones
+- **Reintentos:** sin conexión, cada vez más espaciados. Tras 10 errores seguidos del servidor, o ante un rechazo (permiso, dato no válido, ya no existe, sesión de otra cuenta), se detienen. No se borra nada y aparece «Reintentar ahora».
+- **Eliminar cuenta:** cuando el servidor lo confirma, se borran en ese dispositivo sus cambios pendientes, la copia sin conexión y el borrador de importación, sin tocar los de otra cuenta. Una prueba de base de datos comprueba que la cuenta borrada ya no puede escribir.
+- **Recuperación total:** `--proyecto-nuevo` genera un único SQL con tablas, funciones, reglas, permisos y datos, y enlaza las cuentas recreadas por su correo. [Procedimiento](docs/copias-de-seguridad.md).
+
+## Costes y parada de emergencia
+Límites gratuitos, qué pasa al superarlos y cómo apagar la web o la base de datos: [docs/costes-y-parada.md](docs/costes-y-parada.md). Ninguno de los dos planes gratuitos tiene límite de gasto configurable. **Hallazgo nuevo:** las condiciones de Vercel Hobby permiten usar el contenido subido para entrenar IA salvo que se desactive.
+
+## Seguridad
+Detalle en [SECURITY.md](SECURITY.md): registro cerrado, tablas inaccesibles sin sesión, todas con RLS, 14 funciones sin privilegios elevados ni acceso anónimo y política de contenido revisada directiva a directiva. Ramas y vistas previas sin datos reales: [docs/publicar.md](docs/publicar.md).
 
 ## Decisiones
-- Seguir en los planes gratuitos de Supabase y Vercel; no usar Cloudflare.
-- Copia de seguridad propia en el PC, en lugar de pagar por las de Supabase.
-- Recuperación de contraseña manual (decisión del propietario).
-- Servidor en Fráncfort, junto a la base de datos.
-- Publicar desde `fase-6` sin merge con `main`.
+- Los alias de ejercicios van en el código, sin migración: es más fácil ampliarlos.
+- Las superseries y demás técnicas no admitidas se copian a las notas, con un aviso.
+- Sin servicios nuevos, sin Cloudflare y sin envío de correo.
 
-## Comprobaciones repetidas para este informe (2026-12-10)
+## Comprobaciones
+### Automáticas (en el PC)
+| Comando | Resultado |
+|---|---|
+| `npm run check` (lint, tipos, pruebas y compilación) | Sin errores |
+| Pruebas | 426 de 426, en 21 archivos (antes de este cierre, 347) |
+| `npm audit` | 0 vulnerabilidades |
+| Búsqueda de secretos en archivos e historial | Ninguna clave real (solo inventadas en `tests/auth.test.ts`; el historial contiene la dirección `localhost`) |
+
+Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supabase. La importación cubre: JSON, CSV (coma y punto y coma), respuesta con bloque de código, varios días, decimales, rangos, opcionales, notas, español e inglés, alias, ambiguos, desconocidos, ejercicio propio, archivos erróneos, demasiado grandes y maliciosos, intentos de fijar el propietario, repeticiones, fallos sin dejar nada a medias, aislamiento entre cuentas e historial conservado.
+
+### En el Supabase y la web reales (solo lectura)
 | Comprobación | Resultado |
 |---|---|
-| `npm run check` (lint, tipos, pruebas y compilación) | Sin errores; 347 de 347 pruebas |
-| `npm audit` | 0 vulnerabilidades |
-| Supabase | 10 de 10 tablas con RLS, 2 cuentas, 12 MB de 500 MB |
-| Security Advisor | Solo el aviso conocido (M7) |
-| Publicada: 11 rutas privadas sin sesión | Las 11 llevan al acceso |
-| Publicada: conexión | HTTPS obligatorio, CSP activa, ejecución en Fráncfort |
+| Plan y tamaño | Free; 12 MB de 500 MB; 2 cuentas |
+| Registro público y accesos | Cerrado; solo correo |
+| Tablas sin iniciar sesión | 401 |
+| Tablas sin RLS, vistas, almacenes de archivos | 0, 0, 0 |
+| Esquema y funciones frente al código | Idénticos (falta solo `import_routine`) |
+| Security Advisor | Solo contraseñas filtradas (plan de pago) |
+| Web publicada | Las rutas privadas llevan al acceso; CSP y HSTS presentes |
 
-En la 6.8 se comprobó además que no se sirven documentos internos, que los archivos del navegador no contienen claves y que el undécimo intento de acceso en un minuto se rechaza.
+### En el navegador (versión local, sin guardar nada)
+- Vista previa con ejercicios reconocidos y dudosos, elección y creación de ejercicio propio, error al faltar un dato, borrador que sobrevive a recargar y descarte.
+- axe 4.14.1 sin fallos en móvil y PC, en oscuro y claro. Teclado: ningún control tapado, sin nombre o menor de 24 px.
 
-## No probado
-- Con un lector de pantalla real ni con Lighthouse.
-- El modo sin conexión en el segundo móvil y los avisos del descanso con la pantalla apagada.
-- Recuperar una copia sobre el Supabase real ni reconstruir un proyecto desde cero.
-- Pruebas de carga o de ataques de volumen.
-- Ningún profesional ha revisado los textos legales.
+## Tabla final
+### 1. Problemas imprescindibles resueltos
+| Problema | Estado |
+|---|---|
+| No se podían importar rutinas de una IA | Programado y probado; **falta activar la migración** |
+| Un cambio rechazado se reintentaba sin fin | Resuelto |
+| Eliminar la cuenta dejaba datos en el dispositivo | Resuelto; sin probar borrando una cuenta real |
+| No había forma de reconstruir un proyecto perdido | Resuelto; sin probar en un Supabase real |
+| No había forma documentada de apagar la app ante un consumo raro | Documentado; no se ha ensayado |
 
-## Tareas manuales del propietario
-1. Activar la verificación en dos pasos en GitHub, Vercel y Supabase.
-2. Hacer `npm run copia` una vez por semana.
-3. Antes de abrir la aplicación a otras personas o cobrar, repasar [privacidad](docs/privacidad.md) con un profesional.
+**Imprescindible y aún sin hacer (lo hace el propietario):** verificación en dos pasos en GitHub, Supabase y Vercel; quitar a las vistas previas el acceso a la base de datos real; desactivar en Vercel el entrenamiento de IA.
+
+### 2. Mejoras opcionales
+- El aviso «Sin conexión» tarda en aparecer al quitar el wifi (no se pierde nada).
+- Importar desde texto libre.
+- Que la exportación incluya rutinas, ejercicios propios y favoritos.
+- Índices de la base de datos, si crecen mucho los datos.
+- `NEXT_PUBLIC_SITE_URL` en Vercel con la dirección real (solo la usa el correo, desactivado).
+
+### 3. Limitaciones aceptadas
+- La contraseña olvidada la repone el administrador.
+- Las copias son manuales: se pierde lo posterior a la última.
+- Supabase puede pausar el proyecto tras 7 días de poca actividad.
+- No se puede borrar a distancia lo que quede en otro dispositivo.
+- Con la pantalla apagada no se garantiza el aviso del descanso.
+- Un acceso revocado puede valer hasta que caduca (por defecto, una hora).
+- La política de contenido admite estilos en línea.
+- Sin comprobación de contraseñas filtradas (plan de pago).
+- Una descarga de más de 4,5 MB habría que hacerla por fechas.
+
+### 4. Pruebas pendientes
+| Prueba | Necesita |
+|---|---|
+| Guardar una importación en el Supabase real, y su captura | Autorizar la migración |
+| Recorrido completo con Gemini | La migración y al propietario |
+| Eliminar una cuenta temporal y ver que se limpia el dispositivo | Autorizar crear y borrar la cuenta |
+| Escenario sin conexión de 12 pasos, en los dos móviles | Publicar y al propietario |
+| Subir un archivo desde el navegador; aviso «He dejado de reintentarlo» | Probados solo en la lógica |
+| Reconstrucción en un Supabase real | Un proyecto vacío gratuito |
+| Lector de pantalla real, Lighthouse y navegador sin «Web Locks» | — |
+| Ajuste «Require current password» de Supabase | El propietario |
+
+### 5. Requisitos para una futura comercialización
+- Vercel de pago (el gratuito no permite uso comercial).
+- Política de privacidad y condiciones revisadas por un profesional; consentimiento para datos de salud.
+- Registro de usuarios, recuperación por correo y cuotas por usuario.
+- Obligaciones de accesibilidad (Ley 11/2023).
+
+## Tareas manuales
+Paso a paso en [docs/tareas-manuales.md](docs/tareas-manuales.md).
 
 ## Pasos siguientes
-1. Revisar este informe y decidir si se aprueba la fase 6.
-2. Programar la importación de rutinas, con su propia revisión de seguridad.
-3. Con autorización: pasar `fase-6` a `main` y publicar desde `main`.
+1. Autorizar la migración `import_routine` y probar el guardado.
+2. Verificación en dos pasos.
+3. Revisión independiente.
+4. Con autorización: publicar siguiendo [docs/publicar.md](docs/publicar.md).
