@@ -1,6 +1,6 @@
 import { listAllWorkouts } from "@/features/stats/data";
 import { toCsv, toJson } from "@/features/stats/export";
-import { instantRange, isId, param, parseFilters } from "@/features/stats/filters";
+import { instantRange, param, parseFilters, wrongExportFilter } from "@/features/stats/filters";
 import { dayKey } from "@/lib/dates";
 import { getTimeZone } from "@/lib/time-zone";
 
@@ -10,12 +10,10 @@ import { getTimeZone } from "@/lib/time-zone";
  */
 export async function GET(request: Request) {
   const params = Object.fromEntries(new URL(request.url).searchParams);
+  // Un filtro mal escrito no debe acabar exportando de más.
+  if (wrongExportFilter(params)) return new Response("Filtro no válido.", { status: 400 });
   const filters = parseFilters(params);
   const session = param(params, "sesion");
-  // Un filtro mal escrito no debe acabar exportando de más.
-  const wrong =
-    (session && !isId(session)) || (param(params, "ejercicio") && !filters.exercise);
-  if (wrong) return new Response("Filtro no válido.", { status: 400 });
 
   const timeZone = await getTimeZone();
   const found = await listAllWorkouts({

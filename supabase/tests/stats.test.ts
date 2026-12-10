@@ -213,6 +213,67 @@ describe("récords por entrenamiento", () => {
   });
 });
 
+// Regresión: con un mismo peso, el récord de repeticiones tapaba al de peso.
+describe("récord de peso y de repeticiones en el mismo entrenamiento", () => {
+  let squat: string, base: string, both: string;
+  const kinds = async (user = B) => brief(await records(squat, user)).sort();
+
+  beforeAll(async () => {
+    squat = (await rows<{ id: string }>("select id from exercises where slug = 'sentadilla-barra'"))[0]
+      .id;
+    base = await workout("2025-01-06", squat, [[70, 8]]);
+    both = await workout("2025-01-13", squat, [[75, 8], [75, 10], [75, 9], [75, 12]]);
+  });
+
+  afterAll(async () => {
+    await db.query(
+      "delete from workout_sessions where id in (select session_id from session_exercises where exercise_id = $1)",
+      [squat],
+    );
+  });
+
+  it("conserva los dos, uno de cada tipo, sin inventar una marca anterior", async () => {
+    expect(await kinds()).toEqual(
+      [
+        [both, "weight", 75, 8, 70],
+        // Nunca había usado 75 kg: no hay repeticiones anteriores con las que comparar.
+        [both, "reps", 75, 12, null],
+      ].sort(),
+    );
+  });
+
+  it("con referencia anterior, cada récord dice cuál era", async () => {
+    const next = await workout("2025-01-20", squat, [[80, 5], [75, 13]]);
+    expect(brief(await records(squat)).filter(([id]) => id === next).sort()).toEqual(
+      [
+        [next, "weight", 80, 5, 75],
+        [next, "reps", 75, 13, 12],
+      ].sort(),
+    );
+    await as(B, () => db.query("delete from workout_sessions where id = $1", [next]));
+  });
+
+  it("la otra cuenta no ve ninguno ni los altera con los suyos", async () => {
+    expect(await records(squat, A)).toEqual([]);
+    const mine = await kinds();
+    await workout("2025-01-01", squat, [[200, 20]], { user: A });
+    expect(await kinds()).toEqual(mine);
+    expect(await records(squat, A)).toEqual([]);
+  });
+
+  it("se recalculan al corregir y al borrar", async () => {
+    // Con 75 kg ya en el primer día, deja de haber récord de peso: solo repeticiones.
+    await db.query(
+      `update workout_sets set weight_kg = 75 where session_exercise_id in
+         (select id from session_exercises where session_id = $1)`,
+      [base],
+    );
+    expect(await kinds()).toEqual([[both, "reps", 75, 12, 8]]);
+    await as(B, () => db.query("delete from workout_sessions where id = $1", [base]));
+    expect(await kinds()).toEqual([]);
+  });
+});
+
 describe("marcas por ejercicio", () => {
   it("cuenta entrenamientos y fechas y guarda dónde se logró cada marca", async () => {
     const list = await marks(pullup);

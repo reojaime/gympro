@@ -193,7 +193,7 @@ export default async function ExerciseEvolutionPage({
                       <Link href={`/entrenar/${record.sessionId}`} className="block py-2">
                         <strong className="tabular-nums">{describeSet(record, loadType)}</strong>
                         <span className="block text-sm text-muted">
-                          {day(record.at)} · {previousText(record)}
+                          {[day(record.at), previousText(record)].filter(Boolean).join(" · ")}
                         </span>
                       </Link>
                     </li>

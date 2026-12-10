@@ -204,6 +204,8 @@ export async function listRecords({
       .order("started_at", { ascending: false })
       .order("exercise_name")
       .order("weight", { ascending: false })
+      // Con el mismo peso, primero el de peso y después el de repeticiones.
+      .order("kind", { ascending: false })
       .limit(limit),
   ) as unknown as RecordRecord[];
   return rows.map((r) => ({

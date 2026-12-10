@@ -152,7 +152,7 @@ export function recordSets(sets: SetRow[], bests: Mark[], loadType: LoadType) {
   return found;
 }
 
-/** Solo las marcas finales: si se mejoró varias veces, cuenta la mejor. */
+/** Solo las marcas finales: si se mejoró varias veces, cuenta la mejor de cada tipo. */
 export function achievedRecords(sets: SetRow[], bests: Mark[], loadType: LoadType) {
   const found = recordSets(sets, bests, loadType);
   const records = sets
@@ -163,10 +163,9 @@ export function achievedRecords(sets: SetRow[], bests: Mark[], loadType: LoadTyp
   return records.filter(
     (record, index) =>
       !records.some((other, at) => {
-        if (at === index) return false;
-        if (record.kind === "weight" && other.kind === "weight" && better(other.weight, record.weight)) {
-          return true;
-        }
+        // Un récord de peso y uno de repeticiones no se tapan, aunque sea el mismo peso.
+        if (at === index || other.kind !== record.kind) return false;
+        if (record.kind === "weight" && better(other.weight, record.weight)) return true;
         if (other.weight !== record.weight) return false;
         return other.reps > record.reps || (other.reps === record.reps && at < index);
       }),

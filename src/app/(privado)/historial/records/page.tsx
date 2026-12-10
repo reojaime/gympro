@@ -83,7 +83,7 @@ export default async function RecordsPage() {
                         <span className="block font-semibold break-words">{record.exerciseName}</span>
                         <strong className="tabular-nums">{describeSet(record, record.loadType)}</strong>
                         <span className="block text-sm text-muted">
-                          {day(record.at)} · {previousText(record)}
+                          {[day(record.at), previousText(record)].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                     </Link>

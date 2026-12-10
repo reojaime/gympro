@@ -40,6 +40,21 @@ export function parseFilters(params: SearchParams): HistoryFilters {
   };
 }
 
+/**
+ * En el historial un filtro mal escrito se ignora; al exportar no, porque se
+ * descargaría de más. Vacío es válido: significa sin filtro.
+ */
+export function wrongExportFilter(params: SearchParams) {
+  const wrong = (key: string, valid: (value: string) => boolean) =>
+    param(params, key) !== "" && !valid(param(params, key));
+  return (
+    wrong("desde", isDay) ||
+    wrong("hasta", isDay) ||
+    wrong("ejercicio", isId) ||
+    wrong("sesion", isId)
+  );
+}
+
 /** De días locales a instantes: desde el inicio del primero hasta el final del último. */
 export function instantRange({ from, to }: { from: string; to: string }, timeZone: string) {
   return {

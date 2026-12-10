@@ -230,6 +230,14 @@ describe("récords", () => {
       { kind: "reps", weight: 60, reps: 14 },
     ]);
   });
+
+  it("peso nuevo y después más repeticiones con él: enseña los dos récords", () => {
+    const sets = [set("1", 75, 8), set("2", 75, 10), set("3", 75, 9), set("4", 75, 12)];
+    expect(achievedRecords(sets, [{ weight: 70, reps: 8 }], "external")).toEqual([
+      { kind: "weight", weight: 75, reps: 8 },
+      { kind: "reps", weight: 75, reps: 12 },
+    ]);
+  });
 });
 
 describe("comparación con la última vez", () => {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { calendarMonth } from "@/features/stats/calendar";
-import { historyHref, instantRange, parseFilters } from "@/features/stats/filters";
+import {
+  historyHref,
+  instantRange,
+  parseFilters,
+  wrongExportFilter,
+} from "@/features/stats/filters";
 import {
   defaultMetric,
   estimatedOneRm,
@@ -265,6 +270,29 @@ describe("filtros del historial", () => {
     const filters = parseFilters({ q: "a b", rutina: id, pagina: "2" });
     expect(historyHref(filters, 3)).toBe(`/historial?q=a+b&rutina=${id}&pagina=3`);
     expect(historyHref(parseFilters({}), 1)).toBe("/historial");
+  });
+});
+
+describe("filtros al exportar", () => {
+  it("una fecha mal escrita se rechaza en vez de exportarlo todo", () => {
+    for (const bad of ["2026-02-30", "ayer", "01/05/2026", "2026-5-1", "2026-13-01"]) {
+      expect(wrongExportFilter({ desde: bad })).toBe(true);
+      expect(wrongExportFilter({ desde: "2026-01-01", hasta: bad })).toBe(true);
+    }
+  });
+
+  it("un ejercicio o entrenamiento mal escrito, también", () => {
+    expect(wrongExportFilter({ ejercicio: "abc" })).toBe(true);
+    expect(wrongExportFilter({ sesion: "abc" })).toBe(true);
+  });
+
+  it("vacíos, fechas válidas e invertidas siguen funcionando", () => {
+    expect(wrongExportFilter({})).toBe(false);
+    expect(wrongExportFilter({ desde: "", hasta: "", ejercicio: "", sesion: "" })).toBe(false);
+    expect(wrongExportFilter({ desde: "2026-05-01", hasta: "2026-05-10" })).toBe(false);
+    const reversed = { desde: "2026-05-10", hasta: "2026-05-01" };
+    expect(wrongExportFilter(reversed)).toBe(false);
+    expect(parseFilters(reversed)).toMatchObject({ from: "2026-05-01", to: "2026-05-10" });
   });
 });
 
