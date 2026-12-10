@@ -1,3 +1,5 @@
+import { ArrowLeftRight } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton, PageHeader } from "@/components/ui";
 import { removeExercise } from "@/features/routines/actions";
@@ -21,6 +23,10 @@ export default async function RoutineExercisePage({
   return (
     <>
       <PageHeader title={exerciseName(item)} back={{ href: `/rutinas/${id}`, label: routine.name }} />
+      <Link href={`/rutinas/${id}/ejercicios/${itemId}/cambiar`} className="btn self-start">
+        <ArrowLeftRight aria-hidden size={20} />
+        Cambiar ejercicio
+      </Link>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <TargetForm key={item.id} routineId={id} item={item} />
       <details className="card p-4">

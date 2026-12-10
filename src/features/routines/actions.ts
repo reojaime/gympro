@@ -195,6 +195,32 @@ export async function updateExercise(
   redirect(`/rutinas/${routineId}`);
 }
 
+/**
+ * Pone otro ejercicio en el mismo sitio. Series, repeticiones, RIR, RPE, descanso y notas
+ * se quedan; el peso objetivo se borra porque era el del ejercicio anterior.
+ */
+export async function replaceExercise(formData: FormData) {
+  const routineId = guid(formData, "routine_id");
+  const id = guid(formData, "id");
+  const exerciseId = guid(formData, "exercise_id");
+  const custom = formData.get("custom") === "true";
+  const { supabase } = await userDb();
+  const changed = must(
+    await supabase
+      .from("routine_exercises")
+      .update({
+        exercise_id: custom ? null : exerciseId,
+        custom_exercise_id: custom ? exerciseId : null,
+        target_weight_kg: null,
+      })
+      .eq("id", id)
+      .select("id"),
+  )!;
+  if (!changed.length) outdated(`/rutinas/${routineId}`);
+  refresh();
+  redirect(`/rutinas/${routineId}/ejercicios/${id}`);
+}
+
 export async function removeExercise(formData: FormData) {
   const routineId = guid(formData, "routine_id");
   const id = guid(formData, "id");

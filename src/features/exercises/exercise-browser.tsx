@@ -4,22 +4,25 @@ import { ChartLine, Pencil, Plus, Star } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ActionButton, EmptyState } from "@/components/ui";
-import { addExercise } from "@/features/routines/actions";
+import { addExercise, replaceExercise } from "@/features/routines/actions";
 import { toggleFavorite } from "./actions";
 import { EQUIPMENT, filterExercises, MUSCLES, type Exercise } from "./catalog";
 
 /**
  * Lista con búsqueda y filtros. Con `pick`, cada ejercicio se puede añadir a un
- * día de una rutina.
+ * día de una rutina; con `replace`, ponerlo en lugar de otro.
  */
 export function ExerciseBrowser({
   exercises,
   pick,
+  replace,
 }: {
   exercises: Exercise[];
   /** itemIds: identificador por ejercicio, para que un reintento no lo duplique. */
   pick?: { routineId: string; dayId: string; itemIds: Record<string, string> };
+  replace?: { routineId: string; itemId: string };
 }) {
+  const choosing = Boolean(pick || replace);
   const [query, setQuery] = useState("");
   const [muscle, setMuscle] = useState("");
   const [equipment, setEquipment] = useState("");
@@ -97,7 +100,7 @@ export function ExerciseBrowser({
                   </>
                 );
                 // Al elegir ejercicios para una rutina, tocar el nombre no debe sacarte de ahí.
-                return pick ? (
+                return choosing ? (
                   <div className="min-w-0 flex-1">{text}</div>
                 ) : (
                   <Link
@@ -109,7 +112,7 @@ export function ExerciseBrowser({
                   </Link>
                 );
               })()}
-              {exercise.custom && !pick && (
+              {exercise.custom && !choosing && (
                 <Link
                   href={`/ejercicios/${exercise.id}`}
                   aria-label={`Editar ${exercise.name}`}
@@ -129,6 +132,17 @@ export function ExerciseBrowser({
                   <Star aria-hidden size={20} fill={exercise.favorite ? "currentColor" : "none"} />
                 </ActionButton>
               </form>
+              {replace && (
+                <form action={replaceExercise}>
+                  <input type="hidden" name="routine_id" value={replace.routineId} />
+                  <input type="hidden" name="id" value={replace.itemId} />
+                  <input type="hidden" name="exercise_id" value={exercise.id} />
+                  <input type="hidden" name="custom" value={String(exercise.custom)} />
+                  <ActionButton aria-label={`Elegir ${exercise.name}`} className="btn btn-primary px-3">
+                    Elegir
+                  </ActionButton>
+                </form>
+              )}
               {pick && (
                 <form action={addExercise}>
                   <input type="hidden" name="routine_id" value={pick.routineId} />
