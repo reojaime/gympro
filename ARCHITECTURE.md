@@ -1,5 +1,5 @@
 # Arquitectura — propuesta aprobada en dirección, pendiente de validación técnica
-Next.js App Router + TypeScript + Tailwind CSS + shadcn/ui (si aporta valor), Zod, Recharts y Lucide. Supabase PostgreSQL/Auth con cliente SSR compatible; GitHub privado; Vercel; PWA. No microservicios ni Redux por defecto. Verificar versiones estables y Node LTS compatible antes de instalar. Región Supabase Frankfurt (eu-central-1) y funciones Vercel Frankfurt (fra1), verificando opciones actuales y residencia de servicios auxiliares. No equivale por sí solo a cumplir RGPD.
+Next.js App Router + TypeScript + Tailwind CSS + shadcn/ui (si aporta valor), Zod y Lucide (los gráficos son SVG propio; Recharts no se ha necesitado). Supabase PostgreSQL/Auth con cliente SSR compatible; GitHub privado; Vercel; PWA. No microservicios ni Redux por defecto. Verificar versiones estables y Node LTS compatible antes de instalar. Región Supabase Frankfurt (eu-central-1) y funciones Vercel Frankfurt (fra1), verificando opciones actuales y residencia de servicios auxiliares. No equivale por sí solo a cumplir RGPD.
 
 ## Modelo inicial
 - profiles (id = auth.users.id, nombre, unidades, fechas)
@@ -19,6 +19,9 @@ No crear tablas de pagos, roles comerciales o nutrición aún. Si se requiere co
 - Revisar ON DELETE RESTRICT: archivar por defecto; desvinculación de rutina o eliminación controlada y transaccional; probar borrado completo de cuenta y registros dependientes sin dejar huérfanos. No perder historial al editar/archivar un ejercicio.
 - UUID generado una vez por operación/serie y reutilizado en reintentos; unicidad no basta por sí sola para idempotencia. Cola local por usuario, reintentos y control de versión/conflicto; no sobreescribir silenciosamente cambios de otro dispositivo. Limpiar/aislar datos locales al cerrar sesión y advertir si hay pendientes.
 - Migraciones SQL versionadas, permisos explícitos y pruebas RLS. El SQL de planificación anterior NO fue ejecutado ni validado; no desplegarlo tal cual.
+
+## Importar rutinas
+El navegador lee y valida el texto o archivo, reconoce los ejercicios y muestra la vista previa; el borrador vive en `sessionStorage`. Al confirmar, una acción de servidor vuelve a validar y llama a `import_routine`, una función `security invoker` que crea ejercicios propios, rutina, días y ejercicios en una transacción. El identificador de la rutina lo genera el navegador una sola vez, así que reintentar no duplica. No hay llamadas a servicios de IA.
 
 ## Fases
 1. Arquitectura: propuesta anterior + correcciones de esta documentación; validar y cerrar bloqueos.

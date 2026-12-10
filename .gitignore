@@ -28,3 +28,9 @@ backups/
 .claude/
 .DS_Store
 Thumbs.db
+
+# Paquetes para revisión externa
+*.diff
+
+# Capturas de revisión (muestran datos de la cuenta)
+capturas/

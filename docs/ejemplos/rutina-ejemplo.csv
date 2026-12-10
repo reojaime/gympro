@@ -1,0 +1,7 @@
+rutina,dia,ejercicio,series,reps_min,reps_max,peso_kg,descanso_s,rir,rpe,notas,tipo_carga,musculo,material
+Torso y pierna (ejemplo),Día 1 - Torso,Press de banca con barra,4,6,10,62.5,120,2,,,,,
+Torso y pierna (ejemplo),Día 1 - Torso,Jalón al pecho,3,8,12,,90,,8,,,,
+Torso y pierna (ejemplo),Día 1 - Torso,Dominadas asistidas en máquina,3,8,8,20,90,,,El peso es la ayuda.,assisted,,
+Torso y pierna (ejemplo),Día 2 - Pierna,Sentadilla con barra,4,5,8,,180,2,,,,,
+Torso y pierna (ejemplo),Día 2 - Pierna,Peso muerto rumano,3,8,10,,120,,,"Última serie al fallo, con cuidado.",,,
+Torso y pierna (ejemplo),Día 2 - Pierna,Press en landmine,3,10,12,15,60,,,,external,shoulders,barbell
