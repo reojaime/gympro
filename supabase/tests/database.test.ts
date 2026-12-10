@@ -125,13 +125,17 @@ describe("configuración de seguridad", () => {
     expect(await count("select 1 from profiles where id in ($1, $2)", [A, B])).toBe(2);
   });
 
-  it("solo handle_new_user usa SECURITY DEFINER y fija search_path", async () => {
-    const definers = await rows<{ proname: string; proconfig: string[] }>(
-      `select proname, proconfig from pg_proc
-       where prosecdef and pronamespace in ('public'::regnamespace, 'private'::regnamespace)`,
+  it("solo dos funciones privadas usan SECURITY DEFINER, y fijan search_path", async () => {
+    const definers = await rows<{ name: string; proconfig: string[] }>(
+      `select pronamespace::regnamespace || '.' || proname as name, proconfig from pg_proc
+       where prosecdef and pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+       order by 1`,
     );
-    expect(definers.map((f) => f.proname)).toEqual(["handle_new_user"]);
-    expect(definers[0].proconfig).toContain('search_path=""');
+    expect(definers.map((f) => f.name)).toEqual([
+      "private.delete_account",
+      "private.handle_new_user",
+    ]);
+    for (const f of definers) expect(f.proconfig).toContain('search_path=""');
   });
 });
 

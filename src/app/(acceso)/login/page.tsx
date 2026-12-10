@@ -7,6 +7,7 @@ import { getSupabaseEnv } from "@/lib/env";
 export const dynamic = "force-dynamic";
 
 const NOTICES: Record<string, string> = {
+  eliminada: "Tu cuenta y tus datos se han eliminado.",
   cambiada: "Contraseña actualizada. Entra con la nueva.",
   "cambiada-sin-cierre":
     "Contraseña actualizada, pero no se pudieron cerrar otras sesiones abiertas.",

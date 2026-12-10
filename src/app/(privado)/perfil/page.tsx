@@ -30,6 +30,9 @@ export default async function ProfilePage() {
             Cambiar contraseña
           </Link>
           <LogoutForm userId={user.id} />
+          <Link href="/perfil/eliminar-cuenta" className="py-2 text-center text-sm text-muted underline">
+            Eliminar cuenta
+          </Link>
         </div>
       </div>
     </>

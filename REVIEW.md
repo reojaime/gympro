@@ -1,4 +1,4 @@
-# Fase 6: auditoría (6.1), copias de seguridad (6.2) y protecciones (6.3)
+# Fase 6: auditoría (6.1), copias (6.2), protecciones (6.3) y cuentas (6.4, a medias)
 
 2026-12-10 · rama `fase-6` (parte de `fase-5`) · sin subir a GitHub · **no se ha cambiado nada en Supabase ni en Vercel** · pendiente de revisión y aprobación del propietario.
 
@@ -8,6 +8,26 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 - **No se ha encontrado ninguna forma de que una cuenta, o alguien sin cuenta, lea o cambie datos ajenos.**
 - Lo más urgente era que no había copias de seguridad: **ya hay una, y se ha comprobado que se restaura.**
 - Con los planes gratuitos actuales no puede llegar una factura inesperada; si se superan los límites, el servicio se pausa o se restringe.
+
+## Etapa 6.4: cuentas (a medias)
+**Objetivo:** eliminar cuenta, pedir la contraseña actual al cambiarla y recuperar la contraseña por correo.
+
+| Parte | Estado |
+|---|---|
+| Eliminar cuenta | Programado y probado en local. **Falta aplicar la migración en Supabase**; hasta entonces el botón responde «No se pudo completar». |
+| Contraseña actual al cambiarla | La app ya la pide y la envía. Falta que el propietario active «Require current password when updating» en Supabase. |
+| Recuperación por correo | Sin hacer: falta elegir el servicio de correo. |
+
+**Cambios:**
+- Perfil → «Eliminar cuenta»: explica qué se borra, ofrece exportar antes y pide la contraseña y una casilla de confirmación.
+- Migración `20261210120000_delete_account.sql`: función `SECURITY DEFINER` en el esquema privado (segunda del proyecto) que solo borra a quien la llama y exige la contraseña escrita en los últimos 5 minutos, comprobado en la propia base de datos. La función pública que usa la API no tiene privilegios. Añade a `authenticated` permiso de uso del esquema `private`; el resto de sus funciones siguen sin poder ejecutarse.
+- Archivos: `src/features/auth/actions.ts` y `delete-account-form.tsx`, `src/app/(privado)/perfil/`, página de acceso (aviso), `supabase/tests/account.test.ts`, `tests/delete-account.test.ts`; `database.test.ts` y `supabase-stub.sql` (`auth.jwt()`).
+
+**Resultados:** `npm run typecheck`, `lint` y `build` sin errores; `npm test` 291/291 (9 nuevas). Comprobado en Supabase, solo leyendo, que la migración tiene los permisos que necesita.
+
+**No probado:** la pantalla en el navegador (la sesión había caducado) ni la función en Supabase real.
+
+**Limitación:** los cambios sin enviar guardados en un dispositivo no se borran al eliminar la cuenta.
 
 ## Etapa 6.3: protecciones
 **Objetivo:** corregir los reintentos sin límite (P2) y la política de contenido incompleta (M3), y revisar los límites de peticiones.
@@ -80,7 +100,7 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 | # | Requisito | Gravedad si se vende | Probabilidad de que haga falta | Medida | Coste | Estado |
 |---|---|---|---|---|---|---|
 | C1 | El plan gratuito de Vercel (Hobby) solo permite uso personal, no comercial. | Alta | Segura | Pasar a un plan de pago | De pago | No necesario ahora |
-| C2 | No se puede eliminar la cuenta desde la aplicación (también era parte de la primera versión prevista). | Alta | Segura | Programarlo | 0 € | Pendiente (6.4) |
+| C2 | No se puede eliminar la cuenta desde la aplicación (también era parte de la primera versión prevista). | Alta | Segura | Programarlo | 0 € | Programado (6.4); falta aplicarlo en Supabase |
 | C3 | Faltan política de privacidad y condiciones de uso. | Alta | Segura | Redactarlas y que las revise un profesional | Asesoría | Pendiente (6.7) |
 | C4 | No hay límite de cuánto puede guardar cada usuario: una sola cuenta podría llenar la base de datos. Hoy solo hay dos cuentas y el registro está cerrado. | Media | Segura si se abre el registro | Cuotas por usuario | 0 € | No necesario ahora |
 
@@ -121,4 +141,7 @@ Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro interm
 [Límites de Supabase](https://supabase.com/docs/guides/platform/billing-faq) · [tamaño de la base de datos](https://supabase.com/docs/guides/platform/database-size) · [control de costes](https://supabase.com/docs/guides/platform/cost-control) · [copias de seguridad](https://supabase.com/docs/guides/platform/backups) · [límites de acceso](https://supabase.com/docs/guides/auth/rate-limits) · [pausa de proyectos](https://supabase.com/docs/guides/deployment/going-into-prod) · [plan Hobby](https://vercel.com/docs/plans/hobby) · [condiciones de Vercel](https://vercel.com/legal/terms) · [Spend Management](https://vercel.com/docs/spend-management) · [límite de peticiones](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) · [DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation)
 
 ## Siguiente
-Etapa 6.4: cuentas (correo propio y recuperación de contraseña, pedir la contraseña actual al cambiarla, eliminar cuenta). Toca ajustes de Supabase y puede necesitar un dominio de pago: no se empieza sin autorización.
+Terminar la 6.4:
+1. Con autorización, aplicar la migración y probarla en Supabase con una cuenta temporal que se deshace sola.
+2. El propietario activa «Require current password when updating» (Authentication → Sign In / Providers → Email) y la verificación en dos pasos.
+3. Elegir el correo. Opciones: **Gmail con contraseña de aplicación** (0 €, requiere verificación en dos pasos en Google; recomendada para dos personas), un dominio propio con Resend (el dominio es de pago) o seguir recuperando a mano (README). Los enlaces apuntarán a `localhost` hasta publicar (6.8).

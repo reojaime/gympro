@@ -108,8 +108,9 @@ export async function changePassword(_state: FormState, formData: FormData): Pro
   const env = getSupabaseEnv();
   if (!env || !user.email) return { error: NOT_CONFIGURED };
 
-  const check = await verifyPassword(env, user.email, current);
-  if (check !== "ok") return { error: check };
+  const check = await signInApart(env, user.email, current);
+  if ("error" in check) return { error: check.error };
+  await check.probe.auth.signOut({ scope: "local" });
 
   const supabase = await createClient(env);
   const { error } = await supabase.auth.updateUser({
@@ -127,6 +128,31 @@ export async function changePassword(_state: FormState, formData: FormData): Pro
   };
 }
 
+/** Elimina la cuenta y todos sus datos. La base de datos exige la contraseña reciente. */
+export async function deleteAccount(_state: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (formData.get("confirm") !== "si") return { error: "Marca la casilla para confirmar." };
+  const password = String(formData.get("password") ?? "");
+  if (!password) return { error: "Escribe tu contraseña actual." };
+
+  const env = getSupabaseEnv();
+  if (!env || !user.email) return { error: NOT_CONFIGURED };
+
+  const check = await signInApart(env, user.email, password);
+  if ("error" in check) return { error: check.error };
+
+  const { error } = await check.probe.rpc("delete_my_account");
+  if (error) {
+    await check.probe.auth.signOut({ scope: "local" });
+    return { error: UNAVAILABLE };
+  }
+
+  const supabase = await createClient(env);
+  await supabase.auth.signOut({ scope: "local" });
+  revalidatePath("/", "layout");
+  redirect("/login?aviso=eliminada");
+}
+
 function parseNewPassword(formData: FormData) {
   return newPasswordSchema.safeParse({
     password: formData.get("password"),
@@ -141,17 +167,15 @@ function passwordError(code: string | undefined) {
 }
 
 /** Comprueba la contraseña con un cliente aparte que no toca las cookies. */
-async function verifyPassword(env: SupabaseEnv, email: string, password: string) {
+async function signInApart(env: SupabaseEnv, email: string, password: string) {
   const probe = createSupabaseClient(env.url, env.publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { error } = await probe.auth.signInWithPassword({ email, password });
-  if (error) {
-    if (error.status === 429) return TOO_MANY;
-    return error.code === "invalid_credentials"
-      ? "La contraseña actual no es correcta."
-      : UNAVAILABLE;
-  }
-  await probe.auth.signOut({ scope: "local" });
-  return "ok";
+  if (!error) return { probe };
+  if (error.status === 429) return { error: TOO_MANY };
+  return {
+    error:
+      error.code === "invalid_credentials" ? "La contraseña actual no es correcta." : UNAVAILABLE,
+  };
 }
