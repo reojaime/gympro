@@ -21,13 +21,13 @@
 - La protección contra contraseñas filtradas de Supabase solo está en el plan de pago.
 - Fase 6: la auditoría siguiente.
 
-## Auditoría antes de publicar (fase 6, sin empezar)
+## Auditoría antes de publicar (fase 6; etapa 6.1 hecha, resultados en REVIEW.md)
 Pedida por el propietario el 2026-12-10; detalle en REQUIREMENTS.md. Nada de pago ni remoto sin su autorización, y no se publica hasta revisar juntos los resultados.
 
 - [ ] **Costes y ataques:** plan, cuotas y costes extra reales de Vercel y Supabase; alertas; límites de gasto disponibles en cada plan y lo que no cubren.
-- [ ] **Cloudflare:** evaluar si aporta algo antes de instalarlo. Si se usa, solo se cachean archivos estáticos; ninguna respuesta de un usuario autenticado entra en una caché compartida.
-- [ ] **Supabase:** RLS y políticas CRUD en todas las tablas expuestas; permisos de funciones, vistas y procedimientos; `SECURITY DEFINER`/`INVOKER`; Storage; aislamiento entre las dos cuentas; Security Advisor (separar avisos informativos de vulnerabilidades).
-- [ ] **Secretos:** ninguna clave secreta en el frontend, GitHub (incluido su historial), registros o capturas.
+- [x] **Cloudflare:** evaluado, no se recomienda. Antes de instalarlo habría que justificarlo. Si se usa, solo se cachean archivos estáticos; ninguna respuesta de un usuario autenticado entra en una caché compartida.
+- [x] **Supabase:** RLS y políticas CRUD en todas las tablas expuestas; permisos de funciones, vistas y procedimientos; `SECURITY DEFINER`/`INVOKER`; Storage; aislamiento entre las dos cuentas; Security Advisor (separar avisos informativos de vulnerabilidades).
+- [x] **Secretos:** ninguna clave secreta en el frontend, GitHub (incluido su historial), registros o capturas.
 - [ ] **Consumo:** límite de frecuencia (sobre todo inicio de sesión y recuperación de contraseña), peticiones repetidas, tamaño de solicitudes y archivos, paginación, tiempo de ejecución, reintentos limitados, bucles, concurrencia e idempotencia. Solo mecanismos de Vercel y Supabase.
 - [ ] **Privacidad:** política de privacidad, condiciones de uso, exportación, eliminación de cuenta y datos, retención, región, responsabilidades de los proveedores y documentación de protección de datos; obligaciones nuevas con registro público o monetización.
 - [ ] **Copias de seguridad:** frecuencia, retención, dependencias del plan, borrado accidental, recuperación de cuentas y **una restauración probada**; alternativa económica si no basta.

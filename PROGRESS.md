@@ -4,7 +4,7 @@
 - Fase 3 (rama `fase-3`): correcciones de la revisión hechas (134/134, build, audit 0, 11/11 en Supabase real; detalle en REVIEW.md). Aislamiento comprobado también en pantalla con la segunda cuenta. **Aprobada** el 2026-12-09. Respaldada en GitHub.
 - Fase 4 (rama `fase-4`): registro de entrenamientos terminado y probado (175/175, build, audit 0, migración aplicada; detalle en REVIEW.md). Respaldada en GitHub (2026-12-09). Después, cinco correcciones de interfaz (`de96403`, 179/179), subidas a GitHub. Revisión independiente: aprobación funcional con correcciones de fiabilidad, hechas el 2026-12-10 (214/214). Cierre el 2026-12-10: migración `workout_reliability` aplicada, concurrencia real y cambio de cuenta comprobados (216/216, build, audit 0; detalle en REVIEW.md). Respaldada en GitHub (2026-12-10). **Aprobada** el 2026-12-10.
 - Fase 5 (rama `fase-5`): historial, calendario, ficha y gráficos por ejercicio, récords, inicio nuevo y exportación CSV/JSON. Migración `history_stats` aplicada; probada en la app. Revisión independiente: corregido que el récord de repeticiones tapaba al de peso del mismo día y que la exportación ignoraba fechas no válidas; 263/263, build, audit 0 (detalle en REVIEW.md). Migración `records_per_kind` aplicada con autorización y verificada en Supabase real y en pantalla. Revisión independiente final: **aprobada definitivamente** el 2026-12-10. Detalle menor, no bloqueante: la ficha del ejercicio y el resumen del entrenamiento presentan los récords de forma algo distinta. Respaldada en GitHub (2026-12-10) con autorización. Sin merge con `main` ni despliegue.
-- Fase 6: plan en [docs/plan-fase-6.md](docs/plan-fase-6.md). **No empezar sin autorización.**
+- Fase 6 (rama `fase-6`): plan en [docs/plan-fase-6.md](docs/plan-fase-6.md). Etapa 6.1 (auditoría, solo lectura) hecha el 2026-12-10; resultados en REVIEW.md, pendiente de revisión. **No empezar la 6.2 sin autorización.**
 - Preferencia permanente: **sin métricas de volumen** (kg × repeticiones) en ninguna fase.
 - Importar rutinas de Gemini u otra IA (JSON y CSV): requisito registrado el 2026-12-09, **sin programar**. **Obligatorio** antes de la publicación definitiva, como extensión de rutinas. Hecho: requisito, formato y prompt (`docs/importar-rutinas.md`). Pendiente: lectura y validación, alias de ejercicios (migración nueva), resolución manual, vista previa, guardado transaccional y pruebas.
 
@@ -24,11 +24,11 @@ Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`,
 - Copias de seguridad y restauración probada.
 - CSP completa, límites de acceso adicionales, revisión de dependencias.
 
-### Auditoría antes de publicar (pedida el 2026-12-10, sin empezar)
+### Auditoría antes de publicar (pedida el 2026-12-10)
 Detalle en REQUIREMENTS.md y SECURITY.md. Sin gastos, cambios de plan ni cambios remotos sin autorización. **No publicar hasta revisar juntos el informe.**
-- [ ] Planes, cuotas, alertas y límites de gasto en Vercel y Supabase.
-- [ ] Evaluar Cloudflare (sin instalarlo).
-- [ ] Auditoría de seguridad de Supabase y de secretos.
+- [ ] Planes, cuotas, alertas y límites de gasto en Vercel y Supabase (estudiados en 6.1; falta ver la cuenta de Vercel).
+- [x] Evaluar Cloudflare (sin instalarlo): no se recomienda.
+- [x] Auditoría de seguridad de Supabase y de secretos (6.1).
 - [ ] Protección contra consumo descontrolado.
 - [ ] Accesibilidad (Lighthouse y axe) y obligaciones en España y la UE.
 - [ ] Privacidad y preparación legal.

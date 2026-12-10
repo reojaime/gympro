@@ -1,68 +1,78 @@
-# Fase 5: última corrección, verificada en Supabase real
+# Fase 6.1: auditoría de seguridad y costes
 
-2026-12-10 · rama `fase-5` · corrección en `bcaa732` · diff de la corrección desde `c016216`: `revision-fase-5-correccion.diff` · **pendiente de revisión independiente y aprobación del propietario**. Sin subir a GitHub.
+2026-12-10 · rama `fase-6` (parte de `fase-5`) · **solo lectura: no se ha cambiado nada en Supabase, en Vercel ni en el código de la aplicación** · pendiente de revisión y aprobación del propietario.
 
-El informe completo de la fase 5 está en Git: `git show c016216:REVIEW.md`.
+El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW.md`.
 
-## Qué se corrigió
-1. **Récords del mismo peso en un entrenamiento.** Con 70 kg × 8 antes y después 75 × 8 y 75 × 10, `per_weight` agrupaba sin `kind` y se perdía el récord de peso. Ahora `kind` entra en el `distinct on`: como mucho un récord de cada tipo por peso y entrenamiento.
-2. **El mismo fallo en TypeScript** (`achievedRecords`, resumen del entrenamiento). Corregido.
-3. Sin «·» suelto cuando un récord no tiene marca anterior; con el mismo peso se lista primero el de peso.
-4. **Exportación:** `desde` o `hasta` no válidas devuelven 400 en vez de exportarlo todo.
+## Resumen
+- **No se ha encontrado ninguna forma de que una cuenta, o alguien sin cuenta, lea o cambie datos ajenos.**
+- Lo más urgente: **no hay copias de seguridad.**
+- Con los planes gratuitos actuales no puede llegar una factura inesperada; si se superan los límites, el servicio se pausa o se restringe.
 
-`previous`: en el récord de peso es el peso anterior; en el de repeticiones, las repeticiones anteriores con ese peso, o `NULL` (sin comparación) si ese peso no se había usado.
+## Tabla de riesgos
+### Problemas reales
+| # | Riesgo | Gravedad | Probabilidad | Medida correctora | Coste | Estado |
+|---|---|---|---|---|---|---|
+| P1 | Sin copias de seguridad: el plan gratuito de Supabase no ofrece copias descargables. Un borrado accidental no se puede deshacer. | Alta | Baja | Copia propia periódica y restauración probada | 0 € | Pendiente (6.2) |
+| P2 | Un guardado que falla se reintenta cada 5 s sin límite (`src/features/workouts/use-workout.ts:176`). Una pestaña olvidada haría unas 17.000 peticiones al día: en un mes, la mitad de las invocaciones incluidas en Vercel. | Media | Baja | Esperas cada vez más largas y un tope | 0 € | Pendiente (6.3) |
+| P3 | Quien olvide su contraseña no puede recuperarla solo (no hay envío de correo). | Media | Media | Correo propio y activar la recuperación | 0 € o un dominio | Pendiente (6.4) |
 
-## Migración en Supabase (autorizada)
-| Paso | Resultado |
+### Mejoras preventivas
+| # | Riesgo | Gravedad | Probabilidad | Medida correctora | Coste | Estado |
+|---|---|---|---|---|---|---|
+| M1 | Quien entre en tu cuenta de Supabase, GitHub o Vercel lo controla todo. No he podido comprobar si tienen verificación en dos pasos. | Alta | Baja | Activarla en las tres | 0 € | **Pendiente: lo haces tú** |
+| M2 | El inicio de sesión pasa por el servidor, así que Supabase ve todos los intentos desde la misma dirección. Alguien insistiendo podría bloquearos el acceso un rato. (Adivinar una contraseña de 12 caracteres sigue siendo impracticable.) | Media | Baja | Regla de límite de intentos en el cortafuegos de Vercel (una incluida gratis) | 0 € | Pendiente (6.3 y 6.8) |
+| M3 | La política de contenido del navegador (CSP) no limita qué scripts pueden ejecutarse. No se ha encontrado ninguna vía para inyectarlos. | Media | Baja | Completar la CSP | 0 € | Pendiente (6.3) |
+| M4 | «Require current password when updating» sin activar (según el registro del proyecto): con una sesión robada se podría cambiar la contraseña saltándose la aplicación. | Media | Baja | Activarlo y probarlo | 0 € | Pendiente (6.4) |
+| M5 | Supabase puede pausar un proyecto gratuito con poca actividad durante 7 días; la aplicación deja de funcionar hasta reactivarlo. | Baja | Baja si entrenáis cada semana | Reactivarlo desde el panel | 0 € | Se propone aceptarlo |
+| M6 | Protección contra contraseñas filtradas desactivada (**único aviso del Security Advisor**). | Baja | Baja | Contraseñas largas y no repetidas | Activarla exige plan Pro (25 US$/mes) | Se propone aceptarlo |
+| M7 | 9 claves foráneas sin índice y 4 índices sin usar (avisos **informativos** de rendimiento, no de seguridad). | Baja | Muy baja con 2 usuarios | Revisar si crecen los datos | 0 € | Sin acción |
+
+### Requisitos para una futura comercialización
+| # | Requisito | Gravedad si se vende | Probabilidad de que haga falta | Medida | Coste | Estado |
+|---|---|---|---|---|---|---|
+| C1 | El plan gratuito de Vercel (Hobby) solo permite uso personal, no comercial. | Alta | Segura | Pasar a un plan de pago | De pago | No necesario ahora |
+| C2 | No se puede eliminar la cuenta desde la aplicación (también era parte de la primera versión prevista). | Alta | Segura | Programarlo | 0 € | Pendiente (6.4) |
+| C3 | Faltan política de privacidad y condiciones de uso. | Alta | Segura | Redactarlas y que las revise un profesional | Asesoría | Pendiente (6.7) |
+| C4 | No hay límite de cuánto puede guardar cada usuario: una sola cuenta podría llenar la base de datos. Hoy solo hay dos cuentas y el registro está cerrado. | Media | Segura si se abre el registro | Cuotas por usuario | 0 € | No necesario ahora |
+
+## Qué se ha comprobado
+| Área | Resultado en el proyecto real |
 |---|---|
-| Proyecto | `gympro` (`pdxrlickzbayqmjyxjia`), activo; la aplicación local apunta a él |
-| Historial antes | 8 migraciones, hasta `history_stats` |
-| Aplicada | Solo `records_per_kind`; historial después: 9 |
-| Nombre | Supabase le asignó `20261210090754` (antes `20261210090000`); se renombró el archivo local, sin cambiar su contenido |
-| Función remota frente a local | Idéntica (mismo hash de la definición completa). `exercise_marks` e `history_sessions`, sin cambios |
-| `SECURITY INVOKER` y `search_path` | Sí; `search_path` vacío |
-| Permisos de ejecución | `authenticated`: sí. `anon` y `PUBLIC`: no |
-| Asesor de seguridad | Solo el aviso ya conocido de contraseñas filtradas (función de pago) |
+| Tablas | 10 de 10 con RLS. Ningún permiso para anónimos. Cada política limita a las filas propias; la biblioteca común es de solo lectura. |
+| Funciones | Las 14 accesibles son `SECURITY INVOKER`, con `search_path` vacío y solo para usuarios con sesión. La única `SECURITY DEFINER` (crea el perfil al dar de alta) está en un esquema privado y no se puede llamar. |
+| Vistas, Storage, funciones Edge, Realtime | No se usan: nada expuesto. |
+| Aislamiento entre las dos cuentas | **177 de 177 pruebas superadas**: leer, modificar, borrar, crear a nombre de la otra, enlazar datos propios con los suyos, llamar a las funciones con sus identificadores y acceder sin sesión. Con datos temporales en una transacción que se deshace; no quedó nada. |
+| Acceso público | Registro cerrado, solo acceso por correo, peticiones sin sesión rechazadas (401). |
+| Secretos | Sin claves reales en el historial de Git (las coincidencias son claves falsas de las pruebas). Los 30 archivos que recibe el navegador no contienen ninguna clave. |
+| Código del servidor | Las acciones privadas comprueban la sesión. Las cookies de sesión no se pueden leer desde el navegador. Las respuestas privadas se marcan para no guardarse en caché. |
+| Dependencias | `npm audit`: 0 vulnerabilidades. Solo hay versiones mayores nuevas de herramientas de desarrollo. |
+| Uso actual | Base de datos: 12 MB de 500 MB. |
 
-## Aislamiento entre las dos cuentas (base de datos real)
-Datos temporales en ambas cuentas dentro de una transacción que se deshace, actuando como cada una con su rol y RLS.
-
-| Comprobación | Cuenta 1 | Cuenta 2 |
+## Planes y costes
+| | Supabase | Vercel |
 |---|---|---|
-| Sus récords de sentadilla | 75 × 8 (peso, antes 70) y 75 × 10 (repeticiones, sin anterior) | 210 × 5 (peso, antes 200) y 210 × 7 (repeticiones, sin anterior) |
-| Récords, historial, entrenamientos, series y rutinas de la otra | 0 | 0 |
-| Intentar modificar series o borrar entrenamientos de la otra | 0 filas | 0 filas |
+| Plan | **Gratuito** (comprobado) | Aún sin despliegue; el gratuito es Hobby. **Tu cuenta no la he visto.** |
+| Incluye al mes | Base de datos 500 MB, 5 GB de transferencia | 1.000.000 de invocaciones, 100 GB de transferencia, 4 h de CPU |
+| Si se supera | Aviso y después restricciones (p. ej. solo lectura). No cobra. | Pausa el servicio. No permite comprar uso extra. |
+| Alertas | Correo automático | Avisos automáticos |
+| Límite de gasto | *Spend Cap*: solo en Pro | *Spend Management*: solo en Pro |
+| Protección DDoS | La de la plataforma | Incluida; el tráfico bloqueado no se cobra |
 
-Sin sesión (`anon`): permiso denegado.
+No hace falta contratar nada ahora. Si algún día se pasa a un plan de pago: el *Spend Cap* de Supabase no cubre el cómputo, el dominio propio, la IPv4 ni la recuperación a un punto en el tiempo; el *Spend Management* de Vercel no cubre licencias por usuario, complementos ni almacenamiento.
 
-## Pantallas
-Con dos entrenamientos temporales (70 × 8; una semana después 75 × 8 y 75 × 10), a 390 px.
+## Cloudflare: no se recomienda
+Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro intermediario delante](https://vercel.com/kb/guide/can-i-use-a-proxy-on-top-of-my-vercel-deployment): pierde visibilidad para bloquear ataques y añade una segunda caché que habría que vigilar para no mezclar datos privados. Comunicación actual: navegador → Vercel → Supabase; el navegador no habla directamente con Supabase. Si más adelante se compra un dominio, Cloudflare puede usarse solo como DNS.
 
-| Pantalla | Resultado |
-|---|---|
-| Inicio | Los dos récords |
-| Historial | Los dos en el entrenamiento, primero el de peso |
-| Récords | Los dos; «antes 70 kg» solo en el de peso |
-| Ficha del ejercicio | Los dos en «Cómo has ido mejorando»; marca 75 × 10 |
-| Resumen del entrenamiento | Los dos, etiquetados «más peso» y «más repeticiones con ese peso» |
+## No comprobado
+- Ajustes del panel de Supabase que no puedo leer: longitud mínima de contraseña, «Require current password» y límites configurados.
+- La cuenta de Vercel y la verificación en dos pasos de las tres plataformas.
+- La aplicación desplegada (todavía no existe).
+- No se han hecho pruebas de carga ni de ataques de volumen.
+- P2 se ha detectado leyendo el código; no se ha reproducido.
 
-Capturas: `capturas/capturas-fase-5-correccion.zip` (nombre sustituido y datos personales desenfocados).
-
-## Datos
-Los registros temporales se borraron. Las 10 tablas tienen el mismo número de filas y la misma huella que antes de empezar, incluidos el entrenamiento y las rutinas personales creados por el propietario. No queda ninguna fila temporal.
-
-## Resultados locales
-- `npm run check` (lint, tipos, pruebas, build): correcto, **263/263**.
-- Pruebas SQL (`supabase/tests`): **145/145**.
-- `npm audit`: 0 vulnerabilidades. Sin dependencias nuevas.
-- Migraciones anteriores sin modificar.
-- 8 pruebas nuevas: 4 de base de datos (los dos récords sin duplicados, `previous`, aislamiento, recálculo al corregir y borrar), 1 del resumen y 3 de la exportación.
-- Exportación en la aplicación: 400 con fecha, ejercicio o entrenamiento no válidos; 200 con fechas vacías, válidas e invertidas.
-
-## No probado
-Móvil físico, uso sin Internet y la interfaz iniciando sesión con la segunda cuenta (su aislamiento sí se probó en la base de datos).
+## Fuentes
+[Límites de Supabase](https://supabase.com/docs/guides/platform/billing-faq) · [tamaño de la base de datos](https://supabase.com/docs/guides/platform/database-size) · [control de costes](https://supabase.com/docs/guides/platform/cost-control) · [copias de seguridad](https://supabase.com/docs/guides/platform/backups) · [límites de acceso](https://supabase.com/docs/guides/auth/rate-limits) · [pausa de proyectos](https://supabase.com/docs/guides/deployment/going-into-prod) · [plan Hobby](https://vercel.com/docs/plans/hobby) · [condiciones de Vercel](https://vercel.com/legal/terms) · [Spend Management](https://vercel.com/docs/spend-management) · [límite de peticiones](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) · [DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation)
 
 ## Siguiente
-Revisión independiente y aprobación del propietario. Después, subir `fase-5` solo con autorización. La fase 6 no se ha empezado.
-
-Obligatorio antes de publicar: importar rutinas de Gemini u otra IA.
+Etapa 6.2: copia de seguridad y prueba de restauración. No se empieza sin autorización.
