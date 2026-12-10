@@ -19,6 +19,7 @@ GYMPRO no se conecta con ninguna IA: tú copias y pegas.
 - Lo que GYMPRO no admite (superseries, drop sets, tempo…) se avisa y, si venía en un campo aparte, se copia en las notas.
 - No inventa datos: si faltan series o repeticiones, hay que escribirlas antes de guardar. Si falta el descanso, usa 90 s y lo indica.
 - Solo da por reconocido el nombre o un alias exactos («Bench Press», «Lat Pulldown», «Romanian Deadlift»…). Ante la duda, pregunta.
+- Si un nombre vale para varios ejercicios («Hip Thrust», «Lateral Raise», «Overhead Press», «Dips», «Cable Kickback», «Crunch»…), te los ofrece todos y eliges tú.
 
 ## Formato JSON (versión 1)
 Codificación UTF-8, máximo 200 KB, una rutina por archivo. Se admite dentro de un bloque ``` y con texto alrededor.

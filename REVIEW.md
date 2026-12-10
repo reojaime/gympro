@@ -1,6 +1,19 @@
 # GYMPRO: cierre de la fase 6 e importación de rutinas
 
-2026-12-10 · rama `fase-7` (parte de `fase-6`) · **pendiente de la última revisión independiente y de la aprobación del propietario.** No se ha subido, ni unido a `main`, ni publicado. En Supabase solo se ha aplicado la migración `import_routine`, con autorización; en Vercel no se ha cambiado nada.
+2026-12-10 · rama `fase-7` (parte de `fase-6`) · revisión independiente: **aprobada con correcciones, todavía no autorizada para publicar.** Las correcciones están hechas y pendientes de una última revisión. No se ha subido, ni unido a `main`, ni publicado. En Supabase solo se ha aplicado la migración `import_routine`, con autorización; en Vercel no se ha cambiado nada.
+
+## Correcciones tras la revisión independiente
+| Punto señalado | Qué pasaba | Qué se ha hecho | Cómo se ha comprobado |
+|---|---|---|---|
+| Alias que asociaban ejercicios distintos | «Hip Thrust», «Lateral Raise», «Overhead Press», «Dips» y «Cable Kickback» elegían uno solo | Preguntan y ofrecen todas las variantes. Lo mismo con «Military Press», «Press militar», «Elevaciones laterales», «Rear Delt Fly», «Pájaros», «Crunch», «Incline Bench Press» y «Bent Over Row» | Pruebas nuevas en `tests/import-match.test.ts` (18 fallaban antes del cambio) y vista previa en el navegador |
+| La eliminación de cuenta borraba datos antes de tiempo | `onSubmit={() => clearSnapshot()}` borraba la copia sin conexión aunque el intento fallara | Quitado. Solo se limpia en la pantalla de acceso, cuando el servidor ya ha eliminado la cuenta | Dos pruebas (contraseña mal y fallo del servidor) conservan entrenamiento y pendientes; fallaban antes |
+| Fallos de limpieza ocultos | Un solo `try/catch` vacío; un error cortaba el resto sin decir nada | Cada parte se intenta por separado y, si alguna falla, aparece un aviso en rojo | Cuatro pruebas en `tests/forget-account.test.ts`. El aviso no se ha visto en un navegador |
+| Configuración de producción | — | [Guía, parte 1](docs/tareas-manuales.md). No se ha cambiado nada en ningún servicio | Pendiente del propietario |
+| Pruebas manuales | — | [Guía, partes 2 a 4](docs/tareas-manuales.md), con cuenta temporal y un Supabase temporal | Pendientes del propietario |
+
+**Decisión que conviene revisar:** «Bench Press», «press banca», «Romanian Deadlift» y «RDL» se siguen reconociendo solos como la versión con barra, aunque existe con mancuernas, porque el encargo original los puso como ejemplos que debían reconocerse. Si la IA indica otro material, se pregunta.
+
+Resultados de esta ronda: `npm run check` sin errores, 458 de 458 pruebas en 23 archivos, `npm audit` 0 vulnerabilidades, búsqueda de secretos sin novedades. Sin dependencias, servicios ni migraciones nuevas.
 
 ## Resumen
 - La importación de rutinas desde Gemini, ChatGPT o Claude está programada, activada en Supabase y probada por el propietario con una rutina real de Gemini. Aún no está publicada.
@@ -23,6 +36,7 @@ Corregir lo pendiente de seguridad y fiabilidad señalado en la revisión («fas
 | `30e4566` y siguiente | Documentos de este cierre |
 | `3b539f8` | La rutina muestra RIR, RPE y notas de cada ejercicio (se guardaban, pero no se veían) |
 | `f1f4b62` | Botón «Cambiar ejercicio» en las rutinas, pedido por el propietario: conserva objetivos y notas y borra el peso |
+| `050db1b` | Correcciones de la revisión: nombres ambiguos y limpieza al eliminar la cuenta |
 
 Dependencias: sin cambios (`package.json` y `package-lock.json` iguales).
 
@@ -66,7 +80,7 @@ Detalle en [SECURITY.md](SECURITY.md): registro cerrado, tablas inaccesibles sin
 | Comando | Resultado |
 |---|---|
 | `npm run check` (lint, tipos, pruebas y compilación) | Sin errores |
-| Pruebas | 434 de 434, en 23 archivos (antes de este cierre, 347) |
+| Pruebas | 458 de 458, en 23 archivos (antes de este cierre, 347) |
 | `npm audit` | 0 vulnerabilidades |
 | Búsqueda de secretos en archivos e historial | Ninguna clave real (solo inventadas en `tests/auth.test.ts`; el historial contiene la dirección `localhost`) |
 
@@ -136,13 +150,13 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 ### 4. Pruebas pendientes
 | Prueba | Necesita |
 |---|---|
-| Entrenar con una rutina importada y ver las marcas anteriores | Al propietario |
-| Eliminar una cuenta temporal y ver que se limpia el dispositivo | Autorizar crear y borrar la cuenta |
-| Escenario sin conexión de 12 pasos, en los dos móviles | Publicar y al propietario |
-| Subir un archivo desde el navegador; aviso «He dejado de reintentarlo» | Probados solo en la lógica |
-| Reconstrucción en un Supabase real | Un proyecto vacío gratuito |
+| Eliminar una cuenta temporal y ver que se limpia el dispositivo | El propietario (guía 2.4) |
+| Importar JSON y CSV desde archivo; pesos anteriores al entrenar | El propietario (guía 2.2 y 2.3) |
+| Escenario sin conexión de 12 pasos, en los dos móviles | Publicar y el propietario (guía, parte 4) |
+| Aviso «He dejado de reintentarlo» en pantalla | El propietario (guía 3.3); probado solo en la lógica |
+| Reconstrucción en un Supabase real | El propietario (guía 3.1); hay sitio para un proyecto gratuito |
 | Lector de pantalla real, Lighthouse y navegador sin «Web Locks» | — |
-| Ajuste «Require current password» de Supabase | El propietario |
+| Cambiar la contraseña con «Require current password» activado | El propietario (guía 2.1) |
 
 ### 5. Requisitos para una futura comercialización
 - Vercel de pago (el gratuito no permite uso comercial).
@@ -154,6 +168,6 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 Paso a paso en [docs/tareas-manuales.md](docs/tareas-manuales.md).
 
 ## Pasos siguientes
-1. Verificación en dos pasos.
-2. Revisión independiente.
+1. Última revisión independiente de estas correcciones.
+2. El propietario: partes 1 a 3 de la guía.
 3. Con autorización: publicar siguiendo [docs/publicar.md](docs/publicar.md).

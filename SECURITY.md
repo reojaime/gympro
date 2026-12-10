@@ -42,11 +42,17 @@ También: HSTS, `nosniff`, `X-Frame-Options: DENY` y `Cache-Control: private, no
 - Cambiar la contraseña pide la actual y cierra las demás sesiones. La reposición por el administrador está en el [README](README.md#recuperar-una-contraseña-administrador).
 - Al revocar una sesión, un acceso ya emitido puede seguir valiendo contra la base de datos hasta que caduca (por defecto, una hora).
 
+### Datos en el dispositivo al eliminar la cuenta (corregido tras la revisión)
+- Nada se borra hasta que el servidor confirma la eliminación; un intento fallido conserva el entrenamiento y lo pendiente (con pruebas).
+- Si el navegador no deja borrar algo, se avisa en pantalla en vez de callarlo.
+
 ## Pendiente
-- Verificación en dos pasos en GitHub, Supabase y Vercel (la activa el propietario).
-- Comprobar el ajuste «Require current password» de Supabase (activado, sin probar).
-- Desactivar en Vercel el uso de datos para entrenar IA ([costes](docs/costes-y-parada.md)).
-- Que las vistas previas de Vercel no usen la base de datos real ([publicar](docs/publicar.md)).
+Todo lo hace el propietario, paso a paso en [docs/tareas-manuales.md](docs/tareas-manuales.md). A 2026-12-10 **no está hecho**:
+- Verificación en dos pasos en GitHub, Supabase y Vercel.
+- Dejar las variables de Supabase en Vercel solo en *Production*, para que las vistas previas no usen la base de datos real.
+- Desactivar en Vercel el entrenamiento de IA (**Team Settings → Data Preferences**; en el plan gratuito viene activado).
+- Comprobar que no hay formas de pago guardadas.
+- Probar el cambio de contraseña con «Require current password» activado, con una cuenta temporal. La aplicación comprueba además la contraseña actual por su cuenta.
 
 ## Auditoría antes de publicar (fase 6; terminada, informe en REVIEW.md)
 Pedida por el propietario el 2026-12-10; detalle en REQUIREMENTS.md. Nada de pago ni remoto sin su autorización, y no se publica hasta revisar juntos los resultados.
