@@ -24,7 +24,9 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 - Versión de producción en el navegador, **con el servidor apagado** y un entrenamiento inventado en el dispositivo: abrir `/inicio` o el entrenamiento lleva a la pantalla de reserva; se completa una serie, sigue tras recargar, y finalizar se rechaza sin perder nada. Con el servidor encendido y sin sesión, lleva al acceso y el cambio sigue pendiente.
 - En la copia del navegador solo hay la pantalla de reserva y archivos del programa; se actualiza sola con una versión nueva.
 
-**No probado:** el recorrido con una cuenta real (la sesión había caducado): que la copia se cree al entrenar y que lo apuntado sin conexión llegue a Supabase al volver. Tampoco en móviles, ni instalada, ni los avisos con la pantalla apagada (6.8).
+**Con la cuenta real** (2026-12-10, con permiso, en el PC): se empezó un entrenamiento libre de prueba y se añadió un ejercicio; con el servidor apagado se apuntó una serie de 50 kg × 8, que sobrevivió a recargar y que Supabase aún no tenía; al encender el servidor llegó sola. Después se canceló y se eliminó el entrenamiento de prueba: las cuentas y las 10 tablas quedaron idénticas a como estaban antes.
+
+**No probado:** en móviles, instalada, con el modo avión de verdad, ni los avisos con la pantalla apagada (6.8).
 
 **Riesgos:** quien tenga el dispositivo desbloqueado y sin Internet puede ver el entrenamiento abierto sin escribir la contraseña (igual que con la sesión iniciada). La pantalla guardada reutiliza el mismo código de seguridad (nonce) hasta que se actualiza; no contiene datos ni texto de terceros.
 
@@ -33,7 +35,7 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 
 | Parte | Estado |
 |---|---|
-| Eliminar cuenta | **Hecho.** Migración aplicada en Supabase con autorización y probada allí. Falta verlo en pantalla. |
+| Eliminar cuenta | **Hecho.** Migración aplicada en Supabase con autorización y probada allí; pantalla revisada sin pulsar el botón final. |
 | Contraseña actual al cambiarla | La app ya la pide y la envía. Falta que el propietario active «Require current password when updating» en Supabase. |
 | Recuperación de contraseña | **Se queda manual** (decisión del propietario, 2026-12-10): el administrador pone una temporal, según el README. Instrucciones ensayadas en Supabase con una cuenta temporal: la contraseña nueva vale y las sesiones se cierran. Sin servicio de correo. |
 
@@ -58,7 +60,7 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 
 Después: las 2 cuentas reales y las 10 tablas son idénticas a como estaban antes; la huella del esquema coincide con la local en los 8 apartados; el Security Advisor solo mantiene el aviso ya conocido (contraseñas filtradas, de pago).
 
-**No probado:** la pantalla en el navegador (la sesión había caducado) ni el borrado completo desde la aplicación con una cuenta real, que no se puede deshacer.
+**No probado:** el borrado completo desde la aplicación con una cuenta real, que no se puede deshacer.
 
 **Limitación:** los cambios sin enviar guardados en un dispositivo no se borran al eliminar la cuenta.
 
@@ -174,7 +176,5 @@ Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro interm
 [Límites de Supabase](https://supabase.com/docs/guides/platform/billing-faq) · [tamaño de la base de datos](https://supabase.com/docs/guides/platform/database-size) · [control de costes](https://supabase.com/docs/guides/platform/cost-control) · [copias de seguridad](https://supabase.com/docs/guides/platform/backups) · [límites de acceso](https://supabase.com/docs/guides/auth/rate-limits) · [pausa de proyectos](https://supabase.com/docs/guides/deployment/going-into-prod) · [plan Hobby](https://vercel.com/docs/plans/hobby) · [condiciones de Vercel](https://vercel.com/legal/terms) · [Spend Management](https://vercel.com/docs/spend-management) · [límite de peticiones](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) · [DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation)
 
 ## Siguiente
-Terminar la 6.4 y la 6.5 (necesitan que el propietario inicie sesión):
-1. Ver la pantalla de eliminar cuenta, sin pulsar el botón final.
-2. Con un entrenamiento de prueba: cortar la conexión, apuntar una serie, recuperarla y comprobar que llega a Supabase.
-3. El propietario activa «Require current password when updating» (Authentication → Sign In / Providers → Email) y la verificación en dos pasos.
+Para cerrar la 6.4 falta una cosa:
+1. El propietario activa «Require current password when updating» (Authentication → Sign In / Providers → Email) y la verificación en dos pasos.

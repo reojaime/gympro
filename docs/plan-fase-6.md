@@ -1,6 +1,6 @@
 # Plan de la fase 6: dejar GYMPRO lista para publicar
 
-2026-12-10 · **Etapas 6.1, 6.2 y 6.3 hechas**; 6.4 y 6.5 programadas, pendientes de pruebas con el propietario ([resultados](../REVIEW.md)); el resto, sin empezar. Requisitos en [REQUIREMENTS.md](../REQUIREMENTS.md).
+2026-12-10 · **Etapas 6.1, 6.2 y 6.3 hechas**; 6.5 hecha y probada en PC; en la 6.4 falta un ajuste de Supabase ([resultados](../REVIEW.md)); el resto, sin empezar. Requisitos en [REQUIREMENTS.md](../REQUIREMENTS.md).
 
 Se hace por etapas pequeñas; al final de cada una te enseño el resultado y espero tu visto bueno. Sin gastos, cambios en tus servicios ni publicación sin tu autorización. Sin funciones comerciales.
 
