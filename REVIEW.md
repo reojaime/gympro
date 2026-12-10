@@ -1,6 +1,6 @@
 # GYMPRO: cierre de la fase 6 e importación de rutinas
 
-2026-12-10 · rama `fase-7` (parte de `fase-6`) · revisión independiente: **aprobada con correcciones, todavía no autorizada para publicar.** Las correcciones están hechas y pendientes de una última revisión. No se ha subido, ni unido a `main`, ni publicado. En Supabase solo se ha aplicado la migración `import_routine`, con autorización; en Vercel no se ha cambiado nada.
+2026-12-10 · **publicada** desde `main` con el visto bueno de la revisión independiente ([informe de publicación](docs/informe-publicacion.md)). Lo que sigue es el informe previo a publicar.
 
 ## Correcciones tras la revisión independiente
 | Punto señalado | Qué pasaba | Qué se ha hecho | Cómo se ha comprobado |

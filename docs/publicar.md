@@ -7,7 +7,7 @@ Nada de esta página se hace sin tu permiso.
 - Cada cambio se prepara en una rama aparte.
 - Se revisa y, solo con tu aprobación, pasa a `main`.
 
-**Hoy:** lo publicado sale de la rama `fase-6` (cada `push` a esa rama publica). Este trabajo está en `fase-7`, solo en tu PC. `main` se usará a partir de la aprobación.
+**Hoy** (desde el 2026-12-10): lo publicado sale de `main`; cada `push` a `main` publica ([informe](informe-publicacion.md)).
 
 ## Vistas previas y datos reales
 Al subir una rama que no es la publicada, Vercel crearía una **vista previa** conectada a **vuestra base de datos real**.
