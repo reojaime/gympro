@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Exercise } from "../src/features/exercises/catalog";
 import { ALIASES } from "../src/features/routines/import/aliases";
 import { exerciseKey, matchExercise } from "../src/features/routines/import/match";
+import { parseImport } from "../src/features/routines/import/parse";
 
 // La biblioteca real, leída de la migración que la crea.
 const sql = readFileSync(
@@ -112,4 +113,21 @@ describe("reconocer ejercicios", () => {
       }
     }
   });
+});
+
+describe("ejemplos de la documentación", () => {
+  it.each(["rutina-ejemplo.json", "rutina-ejemplo.csv"])(
+    "%s se lee y se reconoce entero salvo el ejercicio que no está en la biblioteca",
+    (file) => {
+      const result = parseImport(
+        readFileSync(new URL(`../docs/ejemplos/${file}`, import.meta.url), "utf8"),
+      );
+      if (!result.ok) throw new Error(result.error);
+      const items = result.draft.days.flatMap((day) => day.exercises);
+      expect(items).toHaveLength(6);
+      expect(items.filter((item) => matchExercise(item, library).status !== "exact")).toEqual([
+        expect.objectContaining({ name: "Press en landmine" }),
+      ]);
+    },
+  );
 });

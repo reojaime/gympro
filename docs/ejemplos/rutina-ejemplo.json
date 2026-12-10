@@ -1,0 +1,25 @@
+{
+  "format": "gympro.routine",
+  "version": 1,
+  "name": "Torso y pierna (ejemplo)",
+  "notes": "Subir peso cuando salgan todas las series con las repeticiones máximas.",
+  "days": [
+    {
+      "name": "Día 1 - Torso",
+      "notes": "Calentar hombros 5 minutos.",
+      "exercises": [
+        { "name": "Press de banca con barra", "sets": 4, "reps_min": 6, "reps_max": 10, "weight_kg": 62.5, "rest_seconds": 120, "rir": 2, "rpe": null, "notes": "" },
+        { "name": "Jalón al pecho", "sets": 3, "reps_min": 8, "reps_max": 12, "weight_kg": null, "rest_seconds": 90, "rir": null, "rpe": 8, "notes": "" },
+        { "name": "Dominadas asistidas en máquina", "sets": 3, "reps_min": 8, "reps_max": 8, "weight_kg": 20, "rest_seconds": 90, "load_type": "assisted", "notes": "El peso es la ayuda." }
+      ]
+    },
+    {
+      "name": "Día 2 - Pierna",
+      "exercises": [
+        { "name": "Sentadilla con barra", "sets": 4, "reps_min": 5, "reps_max": 8, "weight_kg": null, "rest_seconds": 180, "rir": 2 },
+        { "name": "Peso muerto rumano", "sets": 3, "reps_min": 8, "reps_max": 10, "weight_kg": null, "rest_seconds": 120, "notes": "Última serie al fallo." },
+        { "name": "Press en landmine", "sets": 3, "reps_min": 10, "reps_max": 12, "weight_kg": 15, "rest_seconds": 60, "muscle": "shoulders", "equipment": "barbell", "load_type": "external" }
+      ]
+    }
+  ]
+}

@@ -1,14 +1,63 @@
 # Importar rutinas en GYMPRO
 
-> **Todavía no está programado.** Este documento define el formato (versión 1) y el prompt.
-> Puedes generar y guardar tus rutinas ya; la app podrá importarlas cuando se implemente.
+Crea la rutina con Gemini (sirve igual ChatGPT o Claude) y métela en GYMPRO sin escribir cada ejercicio.
+GYMPRO no se conecta con ninguna IA: tú copias y pegas.
 
-## Prompt para Gemini, ChatGPT o Claude
+## Cómo se usa
+1. En GYMPRO: **Rutinas → Importar rutina desde IA → Copiar prompt para Gemini**.
+2. Pégalo en Gemini, cambia lo que está entre `[corchetes]` y envíalo. Si quieres que tenga en cuenta tus marcas, adjunta tu historial (**Historial → Exportar**).
+3. Copia la respuesta entera.
+4. En GYMPRO, pégala y pulsa **Revisar rutina** (o elige un archivo JSON o CSV).
+5. Resuelve los ejercicios que no reconozca: elige uno existente, crea uno propio o no lo importes.
+6. Corrige lo que quieras y pulsa **Guardar rutina**. Hasta entonces no se guarda nada.
 
-Copia todo el bloque, cambia lo que está entre `[corchetes]` y pégalo en el chat.
+## Qué garantiza
+- Siempre crea una rutina **nueva**. No cambia otras rutinas ni el historial.
+- Si el ejercicio ya existe, usa el mismo: conservas récords, pesos anteriores, notas y evolución.
+- La rutina entra completa o no entra. Pulsar dos veces o reintentar no la duplica.
+- Si ya tienes una rutina con ese nombre, avisa y pide confirmación.
+- Lo que GYMPRO no admite (superseries, drop sets, tempo…) se avisa y, si venía en un campo aparte, se copia en las notas.
+- No inventa datos: si faltan series o repeticiones, hay que escribirlas antes de guardar. Si falta el descanso, usa 90 s y lo indica.
+- Solo da por reconocido el nombre o un alias exactos («Bench Press», «Lat Pulldown», «Romanian Deadlift»…). Ante la duda, pregunta.
 
-```text
-Crea una rutina de gimnasio para mí.
+## Formato JSON (versión 1)
+Codificación UTF-8, máximo 200 KB, una rutina por archivo. Se admite dentro de un bloque ``` y con texto alrededor.
+Ejemplo completo: [rutina-ejemplo.json](ejemplos/rutina-ejemplo.json).
+
+| Campo | Obligatorio | Valores | Si falta |
+|---|---|---|---|
+| `format` | sí | `"gympro.routine"` | |
+| `version` | sí | `1` | |
+| `name` | sí | 1–80 caracteres | se escribe en la vista previa |
+| `notes` | no | hasta 2000 caracteres | vacío |
+| `days` | sí | 1–14 | |
+| `days[].name` | no | 1–80 caracteres | «Día 1», «Día 2»… |
+| `days[].notes` | no | texto | se añade a las notas de la rutina |
+| `days[].exercises` | sí | 0–40, en orden | |
+| `…name` | sí | nombre del ejercicio | se elige a mano |
+| `…sets` | sí | entero 1–20 | se escribe a mano |
+| `…reps_min`, `…reps_max` | sí | enteros 1–1000, máx. ≥ mín. (o `"reps": "8-12"`) | se escriben a mano |
+| `…weight_kg` | no | 0–1000, en kilos | sin peso objetivo |
+| `…rest_seconds` | no | entero 0–3600 | 90 |
+| `…rir` | no | 0–10 | sin dato |
+| `…rpe` | no | 1–10 | sin dato |
+| `…notes` | no | hasta 2000 caracteres | vacío |
+| `…load_type` | no | `external` (carga externa), `bodyweight` (peso corporal o lastre), `assisted` (asistencia) | el del ejercicio elegido |
+| `…muscle`, `…equipment` | no | códigos de la lista del prompt | se piden al crear el ejercicio |
+
+El archivo no puede decidir el propietario, identificadores ni permisos: esos campos se ignoran con un aviso.
+
+## Formato CSV
+Una fila por ejercicio, en orden; las filas con el mismo `dia` forman un día. Separador `,` o `;` (el de Excel en español, con coma decimal).
+Los textos que contengan el separador van entre comillas. Ejemplo: [rutina-ejemplo.csv](ejemplos/rutina-ejemplo.csv).
+
+Obligatorias: `rutina`, `dia`, `ejercicio`, `series`, `reps_min`, `reps_max`. Opcionales: `peso_kg`, `descanso_s`, `rir`, `rpe`, `notas`, `tipo_carga`, `musculo`, `material`.
+
+## Prompt para Gemini
+Es el que copia el botón de la aplicación. Dentro de GYMPRO incluye además tus ejercicios propios.
+
+````text
+Eres mi entrenador personal. Crea una rutina de gimnasio para mí.
 
 Mi objetivo: [por ejemplo, ganar músculo]
 Días por semana: [por ejemplo, 4]
@@ -17,8 +66,11 @@ Duración de cada sesión: [por ejemplo, 60 minutos]
 Material disponible: [por ejemplo, gimnasio completo]
 Lesiones o ejercicios que quiero evitar: [ninguno]
 
-Responde ÚNICAMENTE con un bloque de código JSON, sin texto antes ni después, con esta estructura:
+Si te adjunto mi historial exportado de GYMPRO, tenlo en cuenta.
 
+Voy a importar tu respuesta en la aplicación GYMPRO, así que responde ÚNICAMENTE con un bloque de código JSON, sin texto antes ni después, con esta estructura:
+
+```json
 {
   "format": "gympro.routine",
   "version": 1,
@@ -27,6 +79,7 @@ Responde ÚNICAMENTE con un bloque de código JSON, sin texto antes ni después,
   "days": [
     {
       "name": "Día 1 - Torso",
+      "notes": "",
       "exercises": [
         {
           "name": "Press de banca con barra",
@@ -43,157 +96,116 @@ Responde ÚNICAMENTE con un bloque de código JSON, sin texto antes ni después,
     }
   ]
 }
+```
 
-Reglas:
-- "name" de la rutina, de cada día y de cada ejercicio: máximo 80 caracteres.
-- Como máximo 14 días y 40 ejercicios por día, en el orden en que se hacen.
-- "sets": entero de 1 a 20.
-- "reps_min" y "reps_max": enteros de 1 a 1000; reps_max igual o mayor que reps_min. Si son repeticiones fijas, pon el mismo número en los dos.
-- "weight_kg": en kilos, de 0 a 1000, o null si no lo sabes. No inventes mis pesos.
-- "rest_seconds": segundos, de 0 a 3600.
-- "rir" (0 a 10) y "rpe" (1 a 10): usa solo uno de los dos y pon null en el otro.
-- "notes": texto breve en español, o "".
-- No añadas campos distintos de los del ejemplo, salvo "muscle" y "equipment" en el caso siguiente.
-- Usa los nombres de ejercicios EXACTAMENTE como aparecen en la lista de abajo.
-- Solo si necesitas un ejercicio que no está en la lista, escribe su nombre en español y añade
-  "muscle" (chest, back, shoulders, biceps, triceps, forearms, abs, quadriceps, hamstrings, glutes, calves, full_body u other)
-  y "equipment" (barbell, dumbbell, machine, cable, bodyweight, kettlebell, band u other).
+Reglas del formato:
+- "format" es siempre "gympro.routine" y "version" siempre 1.
+- Como máximo 14 días y 40 ejercicios por día. El orden de las listas es el orden de entrenamiento.
+- "name" (rutina, día y ejercicio): máximo 80 caracteres. "notes": texto breve en español, o "".
+- "sets": número entero de series, de 1 a 20.
+- "reps_min" y "reps_max": enteros de 1 a 1000. Para repeticiones fijas, el mismo número en los dos.
+- "weight_kg": siempre en kilos (0 a 1000). En ejercicios de peso corporal es el lastre añadido; en ejercicios asistidos es la ayuda de la máquina.
+- "rest_seconds": descanso en segundos (0 a 3600).
+- "rir" (0 a 10, repeticiones en reserva) o "rpe" (1 a 10, esfuerzo percibido). Usa uno y deja el otro en null.
+- No inventes datos. Si un valor no lo has decidido o no sale de mi historial, pon null. En particular, no inventes mis pesos.
+- Superseries, drop sets, series al fallo, tempo y otras técnicas: explícalas en "notes". No añadas campos nuevos.
 
-Lista de ejercicios:
-- Press de banca con barra
-- Press de banca con mancuernas
-- Press inclinado con barra
-- Press inclinado con mancuernas
-- Press declinado con barra
-- Press de pecho en máquina
-- Aperturas con mancuernas
-- Aperturas en máquina (contractora)
-- Cruce de poleas
-- Flexiones
-- Fondos en paralelas
-- Dominadas
-- Dominadas asistidas en máquina
-- Jalón al pecho
-- Jalón con agarre cerrado
-- Remo con barra
-- Remo con mancuerna a una mano
-- Remo en polea baja
-- Remo en máquina
-- Remo en barra T
-- Pullover en polea alta
-- Peso muerto
-- Hiperextensiones lumbares
-- Encogimientos con mancuernas
-- Press militar con barra
-- Press de hombro con mancuernas
-- Press de hombro en máquina
-- Press Arnold
-- Elevaciones laterales con mancuernas
-- Elevaciones laterales en polea
-- Elevaciones frontales
-- Pájaros con mancuernas
-- Aperturas invertidas en máquina
-- Face pull
-- Remo al mentón
-- Curl de bíceps con barra
-- Curl de bíceps con mancuernas
-- Curl martillo
-- Curl en banco inclinado
-- Curl en banco Scott
-- Curl de bíceps en polea
-- Curl de bíceps en máquina
-- Extensión de tríceps en polea
-- Extensión de tríceps con cuerda
-- Extensión de tríceps sobre la cabeza
-- Press francés
-- Press de banca agarre cerrado
-- Fondos en banco
-- Patada de tríceps
-- Curl de muñeca
-- Paseo del granjero
-- Crunch abdominal
-- Crunch en polea
-- Crunch en máquina
-- Elevación de piernas colgado
-- Rueda abdominal
-- Giro ruso
-- Press Pallof
-- Sentadilla con barra
-- Sentadilla frontal
-- Sentadilla en multipower
-- Sentadilla goblet
-- Sentadilla hack
-- Prensa de piernas
-- Extensión de cuádriceps
-- Zancadas con mancuernas
-- Sentadilla búlgara
-- Subida al cajón
-- Peso muerto rumano
-- Peso muerto rumano con mancuernas
-- Curl femoral tumbado
-- Curl femoral sentado
-- Buenos días
-- Curl nórdico
-- Hip thrust con barra
-- Hip thrust en máquina
-- Puente de glúteos
-- Patada de glúteo en polea
+Nombres de los ejercicios:
+- Usa EXACTAMENTE los nombres de la lista de abajo siempre que el ejercicio esté en ella.
+- No sustituyas uno por otro parecido: barra, mancuernas, máquina, polea y asistido son ejercicios distintos.
+- Solo si necesitas uno que no está, escribe su nombre en español y añade estos tres campos:
+  "muscle": chest (pecho), back (espalda), shoulders (hombros), biceps (bíceps), triceps (tríceps), forearms (antebrazos), abs (abdomen), quadriceps (cuádriceps), hamstrings (isquiosurales), glutes (glúteos), calves (gemelos), full_body (cuerpo completo), other (otros)
+  "equipment": barbell (barra), dumbbell (mancuernas), machine (máquina), cable (polea), bodyweight (peso corporal), kettlebell (kettlebell), band (banda elástica), other (otro)
+  "load_type": external (peso levantado), bodyweight (peso corporal (con lastre opcional)), assisted (asistido (el peso es la ayuda))
+
+Lista de ejercicios de GYMPRO:
+- Abducción con banda elástica
 - Abducción de cadera en máquina
 - Aducción de cadera en máquina
-- Peso muerto sumo
-- Abducción con banda elástica
+- Aperturas con mancuernas
+- Aperturas en máquina (contractora)
+- Aperturas invertidas en máquina
+- Buenos días
+- Burpees
+- Cargada de potencia
+- Cruce de poleas
+- Crunch abdominal
+- Crunch en máquina
+- Crunch en polea
+- Curl de bíceps con barra
+- Curl de bíceps con mancuernas
+- Curl de bíceps en máquina
+- Curl de bíceps en polea
+- Curl de muñeca
+- Curl en banco inclinado
+- Curl en banco Scott
+- Curl femoral sentado
+- Curl femoral tumbado
+- Curl martillo
+- Curl nórdico
+- Dominadas
+- Dominadas asistidas en máquina
+- Elevación de piernas colgado
 - Elevación de talones de pie
 - Elevación de talones sentado
+- Elevaciones frontales
+- Elevaciones laterales con mancuernas
+- Elevaciones laterales en polea
+- Encogimientos con mancuernas
+- Extensión de cuádriceps
+- Extensión de tríceps con cuerda
+- Extensión de tríceps en polea
+- Extensión de tríceps sobre la cabeza
+- Face pull
+- Flexiones
+- Fondos en banco
+- Fondos en paralelas
 - Gemelos en prensa
+- Giro ruso
+- Hip thrust con barra
+- Hip thrust en máquina
+- Hiperextensiones lumbares
+- Jalón al pecho
+- Jalón con agarre cerrado
+- Pájaros con mancuernas
+- Paseo del granjero
+- Patada de glúteo en polea
+- Patada de tríceps
+- Peso muerto
+- Peso muerto rumano
+- Peso muerto rumano con mancuernas
+- Peso muerto sumo
+- Prensa de piernas
+- Press Arnold
+- Press de banca agarre cerrado
+- Press de banca con barra
+- Press de banca con mancuernas
+- Press de hombro con mancuernas
+- Press de hombro en máquina
+- Press de pecho en máquina
+- Press declinado con barra
+- Press francés
+- Press inclinado con barra
+- Press inclinado con mancuernas
+- Press militar con barra
+- Press Pallof
+- Puente de glúteos
+- Pullover en polea alta
+- Remo al mentón
+- Remo con barra
+- Remo con mancuerna a una mano
+- Remo en barra T
+- Remo en máquina
+- Remo en polea baja
+- Rueda abdominal
+- Sentadilla búlgara
+- Sentadilla con barra
+- Sentadilla en multipower
+- Sentadilla frontal
+- Sentadilla goblet
+- Sentadilla hack
+- Subida al cajón
 - Swing con kettlebell
-- Cargada de potencia
 - Thruster
-- Burpees
-```
-
-Guarda la respuesta en un archivo de texto terminado en `.json`.
-
-## Formato JSON (versión 1)
-
-La estructura es la del ejemplo del prompt. Codificación UTF-8, máximo 200 KB, una rutina por archivo.
-
-| Campo | Obligatorio | Valores | Si falta |
-|---|---|---|---|
-| `format` | sí | `"gympro.routine"` | |
-| `version` | sí | `1` | |
-| `name` | sí | 1–80 caracteres | |
-| `notes` | no | hasta 2000 caracteres | vacío |
-| `days` | sí | 1–14 | |
-| `days[].name` | sí | 1–80 caracteres | |
-| `days[].exercises` | sí | 0–40, en orden | |
-| `…name` | sí | 1–80 caracteres | |
-| `…sets` | sí | entero 1–20 | |
-| `…reps_min`, `…reps_max` | sí | enteros 1–1000, máx. ≥ mín. | |
-| `…weight_kg` | no | 0–1000 | sin peso |
-| `…rest_seconds` | no | entero 0–3600 | 90 |
-| `…rir` | no | 0–10 | sin dato |
-| `…rpe` | no | 1–10 | sin dato |
-| `…notes` | no | hasta 2000 caracteres | vacío |
-| `…muscle`, `…equipment` | no | códigos de la lista del prompt | se piden al crear el ejercicio |
-
-## Formato CSV
-
-Una fila por ejercicio; el orden de las filas es el orden en la rutina. Las filas con el mismo
-`dia` forman un día. Separador `,` o `;` (el de Excel en español); con `;` se admite coma decimal.
-Los textos que contengan el separador van entre comillas.
-
-```csv
-rutina,dia,ejercicio,series,reps_min,reps_max,peso_kg,descanso_s,rir,rpe,notas
-Torso y pierna,Día 1 - Torso,Press de banca con barra,4,6,10,60,120,2,,
-Torso y pierna,Día 1 - Torso,Dominadas,3,6,10,,120,2,,"Agarre ancho, sin impulso"
-```
-
-`rutina`, `dia`, `ejercicio`, `series`, `reps_min` y `reps_max` son obligatorios. El resto puede ir vacío.
-
-## Cómo se comportará la importación
-
-1. Eliges el archivo (o pegas el JSON).
-2. La app valida y reconoce cada ejercicio por nombre o alias, sin distinguir mayúsculas ni tildes.
-3. Para lo no reconocido eliges: un ejercicio existente, crear uno propio u omitirlo.
-4. Ves una vista previa. No se guarda nada hasta que confirmas.
-5. Se crea una rutina **nueva**, completa o nada. No cambia tus otras rutinas ni tu historial.
+- Zancadas con mancuernas
+````

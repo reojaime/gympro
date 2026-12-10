@@ -229,7 +229,9 @@ function summary(item: ImportExercise, weight: string) {
       : `${t.target_reps_min || "?"}–${t.target_reps_max || "?"}`;
   return [
     `${t.target_sets || "?"} series × ${reps} reps`,
-    t.target_weight_kg ? `${weight.toLowerCase()} ${t.target_weight_kg} kg` : "sin peso objetivo",
+    t.target_weight_kg
+      ? `${weight.toLowerCase()} ${t.target_weight_kg.replace(".", ",")} kg`
+      : "sin peso objetivo",
     t.rest_seconds ? `descanso ${t.rest_seconds} s` : `descanso ${DEFAULT_REST} s (por defecto)`,
     t.target_rir && `RIR ${t.target_rir}`,
     t.target_rpe && `RPE ${t.target_rpe}`,
@@ -352,7 +354,7 @@ function Preview({
 
       {open.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">Ejercicios por confirmar ({open.length})</h2>
+          <h2 className="text-lg font-bold">Ejercicios que no estaban en tu biblioteca ({open.length})</h2>
           {open.map(([key, item]) => (
             <ExerciseChoice
               key={key}
