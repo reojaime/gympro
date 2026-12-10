@@ -108,5 +108,5 @@ export async function deleteWorkout(formData: FormData) {
     .select("id");
   if (error) throw new Error(error.message);
   revalidatePath("/", "layout");
-  redirect(data.length ? "/entrenar" : "/entrenar?aviso=cambiado");
+  redirect(data.length ? "/historial" : "/historial?aviso=cambiado");
 }

@@ -6,16 +6,8 @@ import { startWorkout } from "@/features/workouts/actions";
 import { getOpenSession, listCompleted, listStartOptions } from "@/features/workouts/data";
 import { PendingList } from "@/features/workouts/pending";
 import { clock, elapsedSeconds } from "@/features/workouts/records";
+import { getTimeZone } from "@/lib/time-zone";
 import { userDb } from "@/lib/user-db";
-
-const when = new Intl.DateTimeFormat("es-ES", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Madrid",
-});
 
 const ERRORS: Record<string, string> = {
   abierto: "Ya tienes un entrenamiento abierto. Continúalo o ciérralo antes de empezar otro.",
@@ -28,12 +20,21 @@ export default async function TrainPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { user } = await userDb();
-  const [{ error }, open, routines, recent] = await Promise.all([
+  const [{ error }, open, routines, recent, timeZone] = await Promise.all([
     searchParams,
     getOpenSession(),
     listStartOptions(),
-    listCompleted(20),
+    listCompleted(5),
+    getTimeZone(),
   ]);
+  const when = new Intl.DateTimeFormat("es-ES", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  });
 
   return (
     <>
@@ -126,7 +127,7 @@ export default async function TrainPage({
 
         <section aria-labelledby="historial" className="flex flex-col gap-3">
           <h2 id="historial" className="text-xl font-bold">
-            Historial
+            Últimos entrenamientos
           </h2>
           {recent.length === 0 ? (
             <EmptyState title="Sin entrenamientos todavía">
@@ -152,6 +153,11 @@ export default async function TrainPage({
                 </li>
               ))}
             </ul>
+          )}
+          {recent.length > 0 && (
+            <Link href="/historial" className="btn">
+              Ver todo el historial
+            </Link>
           )}
         </section>
       </div>

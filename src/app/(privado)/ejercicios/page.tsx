@@ -22,9 +22,13 @@ export default async function ExercisesPage() {
           <summary className="cursor-pointer font-semibold">Archivados ({archived.length})</summary>
           <ul className="mt-2">
             {archived.map((exercise) => (
-              <li key={exercise.id}>
-                <Link href={`/ejercicios/${exercise.id}`} className="block py-2 underline">
-                  {exercise.name}
+              <li key={exercise.id} className="flex flex-wrap items-center gap-x-4">
+                <span className="min-w-0 flex-1 py-2 break-words">{exercise.name}</span>
+                <Link href={`/ejercicios/${exercise.id}/evolucion`} className="py-2 underline">
+                  Evolución
+                </Link>
+                <Link href={`/ejercicios/${exercise.id}`} className="py-2 underline">
+                  Editar
                 </Link>
               </li>
             ))}

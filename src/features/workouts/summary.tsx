@@ -14,22 +14,23 @@ import {
 } from "./records";
 import type { History, Workout } from "./types";
 
-const fullDate = new Intl.DateTimeFormat("es-ES", {
-  dateStyle: "full",
-  timeStyle: "short",
-  timeZone: "Europe/Madrid",
-});
-
 /** Resumen de un entrenamiento cerrado. `before` es el historial anterior a él. */
 export function Summary({
   workout,
   before,
   justFinished,
+  timeZone,
 }: {
   workout: Workout;
   before: History;
   justFinished: boolean;
+  timeZone: string;
 }) {
+  const fullDate = new Intl.DateTimeFormat("es-ES", {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone,
+  });
   const { session, exercises, sets } = workout;
   const cancelled = session.status === "cancelled";
   const total = totals(exercises, sets);
@@ -55,7 +56,7 @@ export function Summary({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <PageHeader title={session.name} back={{ href: "/entrenar", label: "Entrenar" }}>
+      <PageHeader title={session.name} back={{ href: "/historial", label: "Historial" }}>
         {fullDate.format(new Date(session.startedAt))}
       </PageHeader>
 
@@ -119,7 +120,14 @@ export function Summary({
         .filter((e) => done.some((s) => s.exerciseRowId === e.id))
         .map((exercise) => (
           <section key={exercise.id} className="card flex flex-col gap-1 p-4">
-            <h2 className="font-bold">{exercise.name}</h2>
+            <h2 className="font-bold">
+              <Link
+                href={`/ejercicios/${exercise.exerciseId}/evolucion`}
+                className="underline decoration-accent underline-offset-4"
+              >
+                {exercise.name}
+              </Link>
+            </h2>
             <ol className="flex flex-col">
               {done
                 .filter((s) => s.exerciseRowId === exercise.id)
@@ -149,9 +157,14 @@ export function Summary({
       )}
 
       {!cancelled && (
-        <Link href={`/entrenar/${session.id}?editar=1`} className="btn">
-          Corregir datos
-        </Link>
+        <>
+          <Link href={`/entrenar/${session.id}?editar=1`} className="btn">
+            Corregir datos
+          </Link>
+          <Link href={`/historial/exportar?sesion=${session.id}`} className="btn">
+            Exportar este entrenamiento
+          </Link>
+        </>
       )}
       <details className="card p-3">
         <summary className="flex min-h-10 cursor-pointer items-center text-sm text-muted">

@@ -3,6 +3,7 @@ import { getHistory, getWorkout } from "@/features/workouts/data";
 import { Logger } from "@/features/workouts/logger";
 import { PendingChanges } from "@/features/workouts/pending";
 import { Summary } from "@/features/workouts/summary";
+import { getTimeZone } from "@/lib/time-zone";
 import { userDb } from "@/lib/user-db";
 
 export default async function WorkoutPage({
@@ -38,7 +39,12 @@ export default async function WorkoutPage({
   return (
     <>
       <PendingChanges userId={user.id} workout={workout} />
-      <Summary workout={workout} before={history} justFinished={fin === "1"} />
+      <Summary
+        workout={workout}
+        before={history}
+        justFinished={fin === "1"}
+        timeZone={await getTimeZone()}
+      />
     </>
   );
 }

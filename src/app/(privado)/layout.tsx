@@ -2,6 +2,8 @@ import { Suspense, type ReactNode } from "react";
 import { ActiveWorkout } from "@/components/active-workout";
 import { AppNav } from "@/components/app-nav";
 import { ConflictNotice } from "@/components/notice";
+import { TimeZoneSync } from "@/components/time-zone";
+import { getTimeZone } from "@/lib/time-zone";
 import { userDb } from "@/lib/user-db";
 
 // El contenido privado se genera en cada petición: nunca se prerrenderiza ni se
@@ -26,6 +28,7 @@ export default async function PrivateLayout({ children }: { children: ReactNode 
         Saltar al contenido
       </a>
       <AppNav />
+      <TimeZoneSync current={await getTimeZone()} />
       <div className="md:pl-24 lg:pl-60">
         <main
           id="contenido"

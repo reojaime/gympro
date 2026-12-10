@@ -102,7 +102,7 @@ export function shortSet(set: PastSet, loadType: LoadType) {
  * Récords que se enseñan de un ejercicio. En asistidos gana la MENOR ayuda; con
  * peso corporal, sin lastre mandan las repeticiones.
  */
-export function headlineRecords(bests: Mark[], loadType: LoadType) {
+export function headlineRecords<T extends Mark>(bests: T[], loadType: LoadType) {
   if (!bests.length) return [];
   const ascending = [...bests].sort((a, b) => a.weight - b.weight);
   const heaviest = ascending[ascending.length - 1];

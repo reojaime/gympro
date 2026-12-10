@@ -1,15 +1,17 @@
 "use client";
 
-import { CirclePlay, ClipboardList, Dumbbell, House, UserRound } from "lucide-react";
+import { CirclePlay, ClipboardList, Dumbbell, History, House, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+// En el móvil caben cinco: Perfil se abre desde el botón de la pantalla de inicio.
 const ITEMS = [
   { href: "/inicio", label: "Inicio", Icon: House },
   { href: "/entrenar", label: "Entrenar", Icon: CirclePlay },
+  { href: "/historial", label: "Historial", Icon: History },
   { href: "/rutinas", label: "Rutinas", Icon: ClipboardList },
   { href: "/ejercicios", label: "Ejercicios", Icon: Dumbbell },
-  { href: "/perfil", label: "Perfil", Icon: UserRound },
+  { href: "/perfil", label: "Perfil", Icon: UserRound, wideOnly: true },
 ];
 
 /** Móvil: barra inferior. Tablet: columna estrecha. PC: barra lateral. */
@@ -24,10 +26,10 @@ export function AppNav() {
         GYM<span className="text-accent">PRO</span>
       </p>
       <ul className="flex md:flex-col md:gap-1 md:px-2 md:pt-6 lg:px-3 lg:pt-0">
-        {ITEMS.map(({ href, label, Icon }) => {
+        {ITEMS.map(({ href, label, Icon, wideOnly }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
-            <li key={href} className="flex-1 md:flex-none">
+            <li key={href} className={`flex-1 md:flex-none ${wideOnly ? "hidden md:block" : ""}`}>
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Star } from "lucide-react";
+import { ChartLine, Pencil, Plus, Star } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ActionButton, EmptyState } from "@/components/ui";
@@ -86,13 +86,29 @@ export function ExerciseBrowser({
         <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
           {results.map((exercise) => (
             <li key={exercise.id} className="card flex items-center gap-1 py-2 pr-2 pl-4">
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{exercise.name}</p>
-                <p className="text-sm text-muted">
-                  {MUSCLES[exercise.primary_muscle]} · {EQUIPMENT[exercise.equipment]}
-                  {exercise.custom && <span className="text-accent"> · Tuyo</span>}
-                </p>
-              </div>
+              {(() => {
+                const text = (
+                  <>
+                    <span className="block font-semibold break-words">{exercise.name}</span>
+                    <span className="text-sm text-muted">
+                      {MUSCLES[exercise.primary_muscle]} · {EQUIPMENT[exercise.equipment]}
+                      {exercise.custom && <span className="text-accent"> · Tuyo</span>}
+                    </span>
+                  </>
+                );
+                // Al elegir ejercicios para una rutina, tocar el nombre no debe sacarte de ahí.
+                return pick ? (
+                  <div className="min-w-0 flex-1">{text}</div>
+                ) : (
+                  <Link
+                    href={`/ejercicios/${exercise.id}/evolucion`}
+                    className="min-w-0 flex-1 rounded-lg py-1 focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    {text}
+                    <ChartLine aria-label="Ver evolución" size={15} className="ml-2 inline text-accent" />
+                  </Link>
+                );
+              })()}
               {exercise.custom && !pick && (
                 <Link
                   href={`/ejercicios/${exercise.id}`}

@@ -1,6 +1,16 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, History as HistoryIcon, Settings2, Trash2, Trophy } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChartLine,
+  Check,
+  History as HistoryIcon,
+  Settings2,
+  Trash2,
+  Trophy,
+} from "lucide-react";
+import Link from "next/link";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { NumberInput } from "./number-input";
 import {
@@ -194,7 +204,15 @@ export function ExerciseCard({
         {exercise.notes && <p className="whitespace-pre-line text-muted">Nota: {exercise.notes}</p>}
       </div>
 
-      {panel === "history" && <PastSessions history={history} loadType={loadType} />}
+      {panel === "history" && (
+        <>
+          <PastSessions history={history} loadType={loadType} />
+          <Link href={`/ejercicios/${exercise.exerciseId}/evolucion`} className="btn text-sm">
+            <ChartLine aria-hidden size={18} />
+            Ver evolución y récords
+          </Link>
+        </>
+      )}
       {panel === "options" && (
         <Options
           exercise={exercise}
