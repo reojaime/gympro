@@ -3,7 +3,8 @@
 2026-12-10 · rama `fase-7` (parte de `fase-6`) · **pendiente de la última revisión independiente y de la aprobación del propietario.** No se ha subido, ni unido a `main`, ni publicado. En Supabase solo se ha aplicado la migración `import_routine`, con autorización; en Vercel no se ha cambiado nada.
 
 ## Resumen
-- La importación de rutinas desde Gemini, ChatGPT o Claude está programada, activada en Supabase y probada guardando de verdad una rutina de prueba. Aún no está publicada.
+- La importación de rutinas desde Gemini, ChatGPT o Claude está programada, activada en Supabase y probada por el propietario con una rutina real de Gemini. Aún no está publicada.
+- De esa prueba salieron dos mejoras: la rutina muestra el esfuerzo y las notas, y se puede cambiar un ejercicio sin volver a escribir sus datos.
 - Corregido: reintentos sin fin ante errores permanentes, datos que quedaban en el dispositivo al eliminar la cuenta y la imposibilidad de reconstruir un proyecto perdido.
 - Coste actual de la infraestructura: **0 €** (Supabase Free, Vercel Hobby).
 - No está demostrado que sea imposible recibir cargos, perder datos o sufrir un ataque; abajo se detalla lo comprobado y lo que no.
@@ -20,6 +21,8 @@ Corregir lo pendiente de seguridad y fiabilidad señalado en la revisión («fas
 | `bb08c92` | Reconstruir un Supabase vacío desde una copia |
 | `e6fb3e7` | Costes y cómo apagar la app, publicación y revisión de seguridad |
 | `30e4566` y siguiente | Documentos de este cierre |
+| `3b539f8` | La rutina muestra RIR, RPE y notas de cada ejercicio (se guardaban, pero no se veían) |
+| `f1f4b62` | Botón «Cambiar ejercicio» en las rutinas, pedido por el propietario: conserva objetivos y notas y borra el peso |
 
 Dependencias: sin cambios (`package.json` y `package-lock.json` iguales).
 
@@ -63,7 +66,7 @@ Detalle en [SECURITY.md](SECURITY.md): registro cerrado, tablas inaccesibles sin
 | Comando | Resultado |
 |---|---|
 | `npm run check` (lint, tipos, pruebas y compilación) | Sin errores |
-| Pruebas | 426 de 426, en 21 archivos (antes de este cierre, 347) |
+| Pruebas | 434 de 434, en 23 archivos (antes de este cierre, 347) |
 | `npm audit` | 0 vulnerabilidades |
 | Búsqueda de secretos en archivos e historial | Ninguna clave real (solo inventadas en `tests/auth.test.ts`; el historial contiene la dirección `localhost`) |
 
@@ -87,6 +90,13 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 | Importar desde la app una rutina de 2 días y 4 ejercicios escritos en inglés | Los 4 reconocidos y guardada |
 | Revisar en la base de datos | Orden, series, rangos, 62,5 kg, descanso, RIR, RPE y nota exactos |
 | Borrar la rutina de prueba desde la app | Las 10 tablas quedan idénticas a antes (mismas filas y misma huella) |
+
+### Prueba del propietario con Gemini (versión local, Supabase real)
+| Paso | Resultado |
+|---|---|
+| Pedir una rutina a Gemini con el prompt, pegarla y guardarla | 1 día y 8 ejercicios, con series, repeticiones, RIR, descansos y notas técnicas |
+| Mirar la rutina guardada | No se veían el RIR ni las notas. Corregido y comprobado en pantalla |
+| Cambiar un ejercicio y volver a poner el anterior | Series, repeticiones, RIR, descanso y notas intactos (comprobado en la base de datos) |
 
 ### En el navegador (versión local)
 - Vista previa con ejercicios reconocidos y dudosos, elección y creación de ejercicio propio, error al faltar un dato, borrador que sobrevive a recargar y descarte.
@@ -113,6 +123,7 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 
 ### 3. Limitaciones aceptadas
 - La contraseña olvidada la repone el administrador.
+- El esfuerzo es un solo número: un «RIR 0–1» de la IA queda como un valor, y el rango solo si está en las notas.
 - Las copias son manuales: se pierde lo posterior a la última.
 - Supabase puede pausar el proyecto tras 7 días de poca actividad.
 - No se puede borrar a distancia lo que quede en otro dispositivo.
@@ -125,7 +136,7 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 ### 4. Pruebas pendientes
 | Prueba | Necesita |
 |---|---|
-| Recorrido completo con Gemini, viendo las marcas anteriores al entrenar | Al propietario |
+| Entrenar con una rutina importada y ver las marcas anteriores | Al propietario |
 | Eliminar una cuenta temporal y ver que se limpia el dispositivo | Autorizar crear y borrar la cuenta |
 | Escenario sin conexión de 12 pasos, en los dos móviles | Publicar y al propietario |
 | Subir un archivo desde el navegador; aviso «He dejado de reintentarlo» | Probados solo en la lógica |
@@ -144,6 +155,5 @@ Paso a paso en [docs/tareas-manuales.md](docs/tareas-manuales.md).
 
 ## Pasos siguientes
 1. Verificación en dos pasos.
-2. Prueba con Gemini.
-3. Revisión independiente.
-4. Con autorización: publicar siguiendo [docs/publicar.md](docs/publicar.md).
+2. Revisión independiente.
+3. Con autorización: publicar siguiendo [docs/publicar.md](docs/publicar.md).

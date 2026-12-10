@@ -36,11 +36,13 @@ npm run dev
 
 La rutina que guardes se queda en tu cuenta de verdad.
 
+**Hecho el 2026-12-10** (pasos 2 a 5). Falta el paso 6, la próxima vez que entrenes.
+
 1. [ ] En GYMPRO: **Historial → Exportar → JSON**. Se descarga tu historial (este paso es opcional).
-2. [ ] **Rutinas → Importar rutina desde IA → Copiar prompt para Gemini**.
-3. [ ] En Gemini, pega el prompt, cambia lo que está entre [corchetes], adjunta el historial y envíalo. Recuerda que esos datos los recibe Google.
-4. [ ] Copia la respuesta entera, pégala en GYMPRO y pulsa **Revisar rutina**.
-5. [ ] Resuelve los ejercicios marcados «Por confirmar» y pulsa **Guardar rutina**.
+2. [x] **Rutinas → Importar rutina desde IA → Copiar prompt para Gemini**.
+3. [x] En Gemini, pega el prompt, cambia lo que está entre [corchetes], adjunta el historial y envíalo. Recuerda que esos datos los recibe Google.
+4. [x] Copia la respuesta entera, pégala en GYMPRO y pulsa **Revisar rutina**.
+5. [x] Resuelve los ejercicios marcados «Por confirmar» y pulsa **Guardar rutina**.
 6. [ ] Abre la rutina, empieza a entrenar y comprueba que en un ejercicio que ya habías hecho aparece tu peso anterior.
 
 ## 5. Prueba en el móvil sin Internet
