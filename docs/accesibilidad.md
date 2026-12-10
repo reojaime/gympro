@@ -26,6 +26,9 @@ Además, el resumen del entrenamiento, la ficha del ejercicio y la pantalla de r
 
 Lo que ya estaba bien: contraste del resto, etiquetas de los formularios, enlace «Saltar al contenido», gráficos recorribles con las flechas y con tabla de datos, sin desbordes a 320 px y se puede ampliar con los dedos.
 
+## Pantalla de importar rutinas (2026-12-10)
+axe-core 4.14.1 sin fallos a 375 y 1280 px, en tema oscuro y claro, incluida la vista previa con el formulario de ejercicio nuevo abierto. Con teclado, ninguno de los 55 controles queda tapado, sin nombre o con menos de 24 px de alto.
+
 ## No comprobado
 - Con un lector de pantalla real (NVDA, TalkBack o VoiceOver).
 - En un móvil de verdad (etapa 6.8).

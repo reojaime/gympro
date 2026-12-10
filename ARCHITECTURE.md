@@ -20,6 +20,9 @@ No crear tablas de pagos, roles comerciales o nutrición aún. Si se requiere co
 - UUID generado una vez por operación/serie y reutilizado en reintentos; unicidad no basta por sí sola para idempotencia. Cola local por usuario, reintentos y control de versión/conflicto; no sobreescribir silenciosamente cambios de otro dispositivo. Limpiar/aislar datos locales al cerrar sesión y advertir si hay pendientes.
 - Migraciones SQL versionadas, permisos explícitos y pruebas RLS. El SQL de planificación anterior NO fue ejecutado ni validado; no desplegarlo tal cual.
 
+## Importar rutinas
+El navegador lee y valida el texto o archivo, reconoce los ejercicios y muestra la vista previa; el borrador vive en `sessionStorage`. Al confirmar, una acción de servidor vuelve a validar y llama a `import_routine`, una función `security invoker` que crea ejercicios propios, rutina, días y ejercicios en una transacción. El identificador de la rutina lo genera el navegador una sola vez, así que reintentar no duplica. No hay llamadas a servicios de IA.
+
 ## Fases
 1. Arquitectura: propuesta anterior + correcciones de esta documentación; validar y cerrar bloqueos.
 2. Infraestructura/autenticación: repositorio, Next.js local, migraciones y pruebas, Supabase Auth, altas controladas y rutas privadas. Preparar Vercel sin publicar ni tocar producción sin aprobación.

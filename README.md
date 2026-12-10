@@ -1,6 +1,15 @@
 # GYMPRO
 
-Registro de entrenamientos (PWA en construcción). Estado: **Fase 5 aprobada** — acceso, inicio, biblioteca de ejercicios, rutinas, perfil, registro de entrenamientos en directo, historial, calendario, evolución y récords por ejercicio y exportación de tus datos en CSV o JSON, adaptado a móvil, tableta y PC. La importación de rutinas está definida en [docs/importar-rutinas.md](docs/importar-rutinas.md), sin programar. Se puede instalar y seguir un entrenamiento sin conexión: [docs/sin-conexion.md](docs/sin-conexion.md) (en desarrollo, `npm run dev`, ese modo está desactivado; se prueba con `npm run build` y `npm run start`). Accesibilidad: [docs/accesibilidad.md](docs/accesibilidad.md). Privacidad: [docs/privacidad.md](docs/privacidad.md). Publicada de prueba en https://gympro-livid.vercel.app (Vercel, rama `fase-6`: cada `push` publica).
+Registro privado de entrenamientos para dos personas (PWA). Acceso, ejercicios, rutinas, importación de rutinas desde una IA, entrenamiento en directo (también sin conexión), historial, récords, evolución y exportación. Publicada de prueba en https://gympro-livid.vercel.app (la importación aún no está publicada).
+
+## Documentación
+- [Lo que tienes que hacer tú](docs/tareas-manuales.md)
+- [Importar rutinas](docs/importar-rutinas.md)
+- [Copias de seguridad y recuperación](docs/copias-de-seguridad.md)
+- [Costes y cómo apagar la aplicación](docs/costes-y-parada.md)
+- [Publicar cambios](docs/publicar.md)
+- [Sin conexión](docs/sin-conexion.md) (con `npm run dev` ese modo está desactivado; se prueba con `npm run build` y `npm run start`)
+- [Privacidad](docs/privacidad.md) y [accesibilidad](docs/accesibilidad.md)
 
 ## Requisitos
 - Node.js 22.12 o superior (probado con 24.15) y Git.

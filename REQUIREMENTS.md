@@ -95,7 +95,7 @@ La aplicación empieza siendo privada; la arquitectura queda preparada para come
 Tabla con: riesgo, gravedad, probabilidad, medida correctora, coste adicional y estado. Separando **problemas reales**, **mejoras preventivas** y **requisitos para una futura comercialización**.
 
 ## Importar rutinas (obligatorio antes de la publicación definitiva)
-Requisito añadido por el propietario el 2026-12-09. Extensión de la gestión de rutinas; no forma parte de las correcciones de la fase 3. Formato y prompt: [docs/importar-rutinas.md](docs/importar-rutinas.md).
+Requisito añadido por el propietario el 2026-12-09 y programado el 2026-12-10. Extensión de la gestión de rutinas. Formato y prompt: [docs/importar-rutinas.md](docs/importar-rutinas.md).
 - Objetivo: crear una rutina con una IA externa (Gemini, ChatGPT, Claude) e importarla sin escribir cada ejercicio. La importación básica no usa APIs de IA ni servicios de pago.
 - Entradas: JSON con esquema documentado y versionado, y CSV. Texto libre queda para más adelante.
 - Datos: días, ejercicios, series, rango de repeticiones, peso, descanso, RIR/RPE y notas.
@@ -106,6 +106,14 @@ Requisito añadido por el propietario el 2026-12-09. Extensión de la gestión d
 - Sin duplicados accidentales: repetir la misma importación no crea otra rutina; si ya existe una con el mismo nombre, se avisa.
 - Siempre crea una rutina nueva. No sobrescribe rutinas ni modifica el historial sin autorización expresa.
 - Se ejecuta con los permisos del usuario (RLS); nada importado es visible para otra cuenta.
+
+## Cierre antes de la publicación definitiva
+Pedido tras la revisión del 2026-12-10. Prioridades: seguridad, conservar los entrenamientos, coste cero, facilidad de uso y fiabilidad.
+- Verificación en dos pasos en las cuentas de administración.
+- Costes documentados y un procedimiento para apagar la aplicación. Sin planes de pago.
+- Recuperación completa desde una copia, probada en un entorno aislado.
+- Reintentos con límite que no borren datos. Al eliminar la cuenta, limpiar el dispositivo.
+- Ramas separadas y vistas previas sin datos reales. Publicar solo con autorización.
 
 ## Futuro, no programar aún
 Importar rutinas desde texto libre, progresión inteligente, superseries/dropsets avanzados, calculadora de discos, cardio, medidas y fotografías, nutrición, offline integral, PDF, panel admin comercial, registro público, planes y suscripciones.
