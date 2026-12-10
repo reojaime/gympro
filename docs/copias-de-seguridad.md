@@ -89,4 +89,5 @@ No lo hagas sobre un proyecto que ya tenga GYMPRO.
 - Probado en bases de datos de prueba: cifrado, apertura, restauración completa, recuperación de datos borrados y **reconstrucción desde cero** con cuentas nuevas (cada dato vuelve a su dueño y cada cuenta solo ve lo suyo).
 - Comprobado el 2026-12-10, sin cambiar nada: las tablas, reglas, permisos y funciones que crea el código coinciden con las de Supabase.
 - Probado con los datos reales (2026-12-10): la primera copia se restauró en una base de datos temporal y las 10 tablas coinciden con las de Supabase.
-- **No probado:** ejecutar el archivo en un Supabase real (la base de pruebas es PostgreSQL con una imitación mínima de Supabase).
+- Probado en un Supabase real temporal (2026-12-10): los pasos 1 a 5 de «Si se pierde el proyecto» reconstruyen datos, dueños, tablas, reglas de acceso y funciones.
+- **No probado:** los pasos 6 y 7 (ajustes de acceso y cambiar la dirección en Vercel).

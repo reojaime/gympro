@@ -57,8 +57,12 @@ Comprobada por él en sus paneles; desde el proyecto no se puede verificar.
 - Cambiar la contraseña con «Require current password» activado: rechaza la actual si está mal y funciona si está bien. La aplicación comprueba además la contraseña actual por su cuenta.
 - Eliminar la cuenta: con la contraseña mal da error; con la buena se borran la cuenta, sus datos y lo guardado en el navegador.
 
+### Reconstrucción desde una copia (probada en un Supabase temporal el 2026-12-10)
+- El proyecto reconstruido coincide con el real en datos, dueños, RLS, políticas y funciones. El archivo sin cifrar y el proyecto temporal se borraron después.
+
 ## Pendiente
-- Reconstruir desde una copia en un Supabase temporal y ver en pantalla el aviso de reintentos agotados ([guía, parte 3](docs/tareas-manuales.md)).
+- Antes de publicar: la última revisión independiente.
+- Después de publicar: la prueba sin Internet en los dos móviles ([guía, parte 4](docs/tareas-manuales.md)).
 
 ## Auditoría antes de publicar (fase 6; terminada, informe en REVIEW.md)
 Pedida por el propietario el 2026-12-10; detalle en REQUIREMENTS.md. Nada de pago ni remoto sin su autorización, y no se publica hasta revisar juntos los resultados.
