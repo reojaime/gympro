@@ -90,19 +90,46 @@ export function open(file: Buffer, passphrase: string): Backup {
 }
 
 // ---------------------------------------------------------------- Restauración
+
+/** Texto entre marcas que no aparecen dentro: nada de la copia puede salirse. */
+function quoted(text: string) {
+  let tag: string;
+  do tag = `$gp${randomBytes(6).toString("hex")}$`;
+  while (text.includes(tag));
+  return `${tag}${text}${tag}`;
+}
+
 /**
- * SQL que recupera lo que falte, en una sola transacción. Lo que ya existe no se
- * toca. Las cuentas (con los mismos identificadores) tienen que existir antes.
+ * Una cuenta que se haya vuelto a crear tiene otro identificador. Se reconoce por su
+ * correo y sus datos pasan al nuevo. Si no existe, se para todo.
  */
-export function restoreSql(backup: Backup): string {
-  const rowsOf = (table: Table) => {
-    const json = JSON.stringify(backup.tables[table]);
-    let tag: string;
-    do tag = `$gp${randomBytes(6).toString("hex")}$`;
-    while (json.includes(tag));
-    return `jsonb_populate_recordset(null::public.${table}, ${tag}${json}${tag}::jsonb)`;
-  };
-  const sql = ["-- GYMPRO: recupera lo que falte. No cambia lo que ya existe.", "begin;"];
+function accountsSql(accounts: Account[]) {
+  const list = accounts
+    .map((a) => `(${quoted(a.id)}::uuid, ${quoted(a.email)}::text)`)
+    .join(", ");
+  return `create or replace function pg_temp.gympro_ids(datos text) returns jsonb language plpgsql as $gympro$
+declare
+  v record;
+  v_new uuid;
+begin
+  for v in select * from (values ${list}) as c(id, email) loop
+    if not exists (select 1 from auth.users u where u.id = v.id) then
+      select u.id into v_new from auth.users u where lower(u.email) = lower(v.email);
+      if v_new is null then
+        raise exception 'Falta la cuenta %: créala antes en Authentication > Users', v.email;
+      end if;
+      datos := replace(datos, v.id::text, v_new::text);
+    end if;
+  end loop;
+  return datos::jsonb;
+end;
+$gympro$;`;
+}
+
+function dataSql(backup: Backup): string[] {
+  const rowsOf = (table: Table) =>
+    `jsonb_populate_recordset(null::public.${table}, pg_temp.gympro_ids(${quoted(JSON.stringify(backup.tables[table]))}))`;
+  const sql = [accountsSql(backup.accounts)];
 
   // Un proyecto nuevo crea la biblioteca con otros identificadores: se sustituyen.
   if (backup.tables.exercises.length) {
@@ -122,19 +149,49 @@ export function restoreSql(backup: Backup): string {
     const conflict = table === "exercise_favorites" ? "" : "(id) ";
     sql.push(`insert into public.${table} select * from ${rowsOf(table)} on conflict ${conflict}do nothing;`);
   }
-  sql.push("commit;");
-  return sql.join("\n");
+  return sql;
+}
+
+/**
+ * SQL que recupera lo que falte, en una sola transacción. Lo que ya existe no se
+ * toca. Las cuentas tienen que existir antes.
+ */
+export function restoreSql(backup: Backup): string {
+  return [
+    "-- GYMPRO: recupera lo que falte. No cambia lo que ya existe.",
+    "begin;",
+    ...dataSql(backup),
+    "commit;",
+  ].join("\n");
+}
+
+const MIGRATIONS = new URL("../../supabase/migrations/", import.meta.url);
+const migrations = () =>
+  readdirSync(fileURLToPath(MIGRATIONS))
+    .sort()
+    .map((name) => readFileSync(new URL(name, MIGRATIONS), "utf8"));
+
+/**
+ * Para un proyecto de Supabase vacío: tablas, funciones, permisos y datos, todo en
+ * una transacción. Antes hay que crear las cuentas con los mismos correos.
+ */
+export function newProjectSql(backup: Backup): string {
+  return [
+    "-- GYMPRO: reconstruye un proyecto vacío. NO usar en un proyecto que ya tenga GYMPRO.",
+    "begin;",
+    ...migrations(),
+    ...dataSql(backup),
+    "commit;",
+  ].join("\n");
 }
 
 /** PostgreSQL local y temporal con el mismo esquema que la aplicación. */
 export async function createLocalDatabase(): Promise<PGlite> {
-  const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-  const migrations = new URL("../../supabase/migrations/", import.meta.url);
   const db = new PGlite();
-  await db.exec(read("../../supabase/tests/supabase-stub.sql"));
-  for (const name of readdirSync(fileURLToPath(migrations)).sort()) {
-    await db.exec(read(`../../supabase/migrations/${name}`));
-  }
+  await db.exec(
+    readFileSync(new URL("../../supabase/tests/supabase-stub.sql", import.meta.url), "utf8"),
+  );
+  for (const sql of migrations()) await db.exec(sql);
   await db.exec("set timezone = 'UTC'");
   return db;
 }

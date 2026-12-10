@@ -1,12 +1,14 @@
 // Fase 6.2: copia de seguridad cifrada y restauración, sobre un PostgreSQL local.
 import { randomUUID } from "node:crypto";
-import type { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   checkRestore,
   collect,
   createLocalDatabase,
   fingerprints,
+  newProjectSql,
   open,
   restoreIntoLocal,
   restoreSql,
@@ -161,6 +163,65 @@ describe("restaurar", () => {
     expect(await count("workout_sessions")).toBe(2);
     expect(await count("workout_sets")).toBe(4);
     expect(await count("routine_exercises")).toBe(2);
+    await db.close();
+  });
+});
+
+// Se ha perdido el proyecto entero: base de datos vacía y cuentas creadas de nuevo.
+describe("reconstruir desde cero", () => {
+  const NEW_A = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const NEW_B = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+  async function emptyProject(accounts: [string, string][]) {
+    const db = new PGlite();
+    await db.exec(readFileSync(new URL("../supabase/tests/supabase-stub.sql", import.meta.url), "utf8"));
+    await db.exec("set timezone = 'UTC'");
+    for (const [id, email] of accounts) {
+      await db.query("insert into auth.users (id, email) values ($1, $2)", [id, email]);
+    }
+    return db;
+  }
+
+  it("un solo archivo crea las tablas y devuelve cada dato a su dueño, aunque cambie su identificador", async () => {
+    const db = await emptyProject([
+      [NEW_A, "ana@example.test"],
+      [NEW_B, "Berto@example.test"],
+    ]);
+    await db.exec(newProjectSql(backup));
+
+    const rowsOf = async (source: PGlite, table: string, user: string) =>
+      (
+        await source.query<{ n: number }>(
+          `select count(*)::int as n from public.${table} where ${table === "profiles" ? "id" : "user_id"} = $1`,
+          [user],
+        )
+      ).rows[0].n;
+    for (const table of TABLES.filter((t) => t !== "exercises")) {
+      expect([table, await rowsOf(db, table, NEW_A)]).toEqual([table, await rowsOf(original, table, A)]);
+      expect([table, await rowsOf(db, table, NEW_B)]).toEqual([table, await rowsOf(original, table, B)]);
+      expect(await rowsOf(db, table, A)).toBe(0);
+    }
+    const { rows: names } = await db.query<{ display_name: string }>(
+      "select display_name from public.profiles where id = $1",
+      [NEW_A],
+    );
+    expect(names).toEqual([{ display_name: "ana" }]);
+
+    // Los permisos vuelven con las tablas: cada cuenta solo ve lo suyo.
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [NEW_B]);
+    await db.exec("set role authenticated");
+    const { rows: seen } = await db.query<{ name: string }>("select name from public.routines");
+    expect(seen).toEqual([{ name: "Rutina berto" }]);
+    await db.exec("reset role");
+    await db.close();
+  });
+
+  it("si falta crear una cuenta lo dice y no deja nada a medias", async () => {
+    const db = await emptyProject([[NEW_A, "ana@example.test"]]);
+    await expect(db.exec(newProjectSql(backup))).rejects.toThrow(/Falta la cuenta berto@example.test/);
+    await db.exec("rollback");
+    const { rows } = await db.query("select tablename from pg_tables where schemaname = 'public'");
+    expect(rows).toEqual([]);
     await db.close();
   });
 });

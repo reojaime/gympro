@@ -18,7 +18,7 @@ Registro de entrenamientos (PWA en construcción). Estado: **Fase 5 aprobada** �
 | `npm run build` | Compila la versión de producción |
 | `npm run check` | Los cuatro anteriores seguidos |
 | `npm run copia` | Copia de seguridad cifrada de tus datos y comprobación de que se restaura ([instrucciones](docs/copias-de-seguridad.md)) |
-| `npm run copia:restaurar -- "archivo.copia"` | Comprueba una copia guardada; con `--sql` prepara la recuperación |
+| `npm run copia:restaurar -- "archivo.copia"` | Comprueba una copia guardada; con `--sql` prepara la recuperación y con `--proyecto-nuevo` la reconstrucción de un Supabase vacío |
 | `npm run verify:routines` | Prueba rutinas y ejercicios en Supabase real; no toca tus datos |
 | `npm run verify:remote` | Prueba el aislamiento entre dos cuentas en Supabase real (pide sus contraseñas) |
 | `npm run verify:concurrency` | Peticiones simultáneas en Supabase real sobre un entrenamiento de prueba que borra al terminar (pide tu contraseña) |
