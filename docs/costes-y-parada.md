@@ -9,7 +9,7 @@ Comprobado el 2026-12-10 en la documentación oficial. Los límites cambian: ant
 | Vercel | Hobby (gratuito) | Pantallas de la publicación |
 | GitHub | Repositorio privado | No consultado el plan |
 
-No se ha contratado ningún dominio ni servicio de pago. **Pendiente de que lo mires tú:** que no haya ninguna tarjeta guardada en Vercel, Supabase ni GitHub (apartado *Billing* de cada uno). Sin tarjeta no pueden cobrarte.
+No se ha contratado ningún dominio ni servicio de pago. Comprobado por el propietario el 2026-12-10: ninguna tarjeta ni forma de pago en Vercel, Supabase ni GitHub.
 
 ## Límites gratuitos y qué pasa al superarlos
 ### Supabase ([precios](https://supabase.com/pricing))
@@ -63,4 +63,4 @@ Lo que un móvil tenga sin enviar se queda guardado en él. Al volver a encender
 
 ## Condiciones del plan gratuito de Vercel
 - Solo para uso personal, no comercial.
-- Según sus [condiciones](https://vercel.com/legal/terms), en Hobby **Vercel puede usar lo que subes para entrenar modelos de IA y compartirlo con terceros**, salvo que lo desactives en los ajustes de tu cuenta. Recomendado: desactivarlo. Las condiciones no aclaran si incluye los datos que escribís en la aplicación.
+- Según sus [condiciones](https://vercel.com/legal/terms), en Hobby **Vercel puede usar lo que subes para entrenar modelos de IA y compartirlo con terceros**, salvo que lo desactives en los ajustes de tu cuenta. **Desactivado el 2026-12-10.** Las condiciones no aclaran si incluye los datos que escribís en la aplicación.

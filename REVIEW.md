@@ -8,7 +8,7 @@
 | Alias que asociaban ejercicios distintos | «Hip Thrust», «Lateral Raise», «Overhead Press», «Dips» y «Cable Kickback» elegían uno solo | Preguntan y ofrecen todas las variantes. Lo mismo con «Military Press», «Press militar», «Elevaciones laterales», «Rear Delt Fly», «Pájaros», «Crunch», «Incline Bench Press» y «Bent Over Row» | Pruebas nuevas en `tests/import-match.test.ts` (18 fallaban antes del cambio) y vista previa en el navegador |
 | La eliminación de cuenta borraba datos antes de tiempo | `onSubmit={() => clearSnapshot()}` borraba la copia sin conexión aunque el intento fallara | Quitado. Solo se limpia en la pantalla de acceso, cuando el servidor ya ha eliminado la cuenta | Dos pruebas (contraseña mal y fallo del servidor) conservan entrenamiento y pendientes; fallaban antes |
 | Fallos de limpieza ocultos | Un solo `try/catch` vacío; un error cortaba el resto sin decir nada | Cada parte se intenta por separado y, si alguna falla, aparece un aviso en rojo | Cuatro pruebas en `tests/forget-account.test.ts`. El aviso no se ha visto en un navegador |
-| Configuración de producción | — | [Guía, parte 1](docs/tareas-manuales.md). No se ha cambiado nada en ningún servicio | Pendiente del propietario |
+| Configuración de producción | — | El propietario activó 2FA, desactivó el entrenamiento de IA y comprobó que no hay formas de pago. Las variables no se podían editar (Vercel no deja con las *Secret* que empiezan por `NEXT_PUBLIC_`), así que se desactivaron las vistas previas con **Only build production** | Capturas y confirmación del propietario. La cancelación de vistas previas se verá al subir la siguiente rama |
 | Pruebas manuales | — | [Guía, partes 2 a 4](docs/tareas-manuales.md), con cuenta temporal y un Supabase temporal | Pendientes del propietario |
 
 **Decisión que conviene revisar:** «Bench Press», «press banca», «Romanian Deadlift» y «RDL» se siguen reconociendo solos como la versión con barra, aunque existe con mancuernas, porque el encargo original los puso como ejemplos que debían reconocerse. Si la IA indica otro material, se pregunta.
@@ -126,7 +126,7 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 | No había forma de reconstruir un proyecto perdido | Resuelto; sin probar en un Supabase real |
 | No había forma documentada de apagar la app ante un consumo raro | Documentado; no se ha ensayado |
 
-**Imprescindible y aún sin hacer (lo hace el propietario):** verificación en dos pasos en GitHub, Supabase y Vercel; quitar a las vistas previas el acceso a la base de datos real; desactivar en Vercel el entrenamiento de IA.
+**Hecho por el propietario el 2026-12-10:** verificación en dos pasos en GitHub, Supabase y Vercel; vistas previas desactivadas, para que no usen la base de datos real; entrenamiento de IA desactivado en Vercel; sin formas de pago en los tres servicios.
 
 ### 2. Mejoras opcionales
 - El aviso «Sin conexión» tarda en aparecer al quitar el wifi (no se pierde nada).
@@ -169,5 +169,5 @@ Paso a paso en [docs/tareas-manuales.md](docs/tareas-manuales.md).
 
 ## Pasos siguientes
 1. Última revisión independiente de estas correcciones.
-2. El propietario: partes 1 a 3 de la guía.
+2. El propietario: partes 2 y 3 de la guía (la 1 ya está hecha).
 3. Con autorización: publicar siguiendo [docs/publicar.md](docs/publicar.md).

@@ -46,13 +46,15 @@ También: HSTS, `nosniff`, `X-Frame-Options: DENY` y `Cache-Control: private, no
 - Nada se borra hasta que el servidor confirma la eliminación; un intento fallido conserva el entrenamiento y lo pendiente (con pruebas).
 - Si el navegador no deja borrar algo, se avisa en pantalla en vez de callarlo.
 
+### Configuración de cuentas y servicios (hecha por el propietario el 2026-12-10)
+Comprobada por él en sus paneles; desde el proyecto no se puede verificar.
+- Verificación en dos pasos en GitHub, Supabase y Vercel, con los códigos de recuperación guardados.
+- Vercel solo construye la versión publicada, para que ninguna vista previa use la base de datos real ([publicar](docs/publicar.md#vistas-previas-y-datos-reales)). Falta verlo actuar al subir la siguiente rama.
+- Uso de datos para entrenar IA desactivado en Vercel.
+- Sin forma de pago en Vercel (Hobby), Supabase (Free) ni GitHub.
+
 ## Pendiente
-Todo lo hace el propietario, paso a paso en [docs/tareas-manuales.md](docs/tareas-manuales.md). A 2026-12-10 **no está hecho**:
-- Verificación en dos pasos en GitHub, Supabase y Vercel.
-- Dejar las variables de Supabase en Vercel solo en *Production*, para que las vistas previas no usen la base de datos real.
-- Desactivar en Vercel el entrenamiento de IA (**Team Settings → Data Preferences**; en el plan gratuito viene activado).
-- Comprobar que no hay formas de pago guardadas.
-- Probar el cambio de contraseña con «Require current password» activado, con una cuenta temporal. La aplicación comprueba además la contraseña actual por su cuenta.
+- Probar el cambio de contraseña con «Require current password» activado, con una cuenta temporal ([guía](docs/tareas-manuales.md)). La aplicación comprueba además la contraseña actual por su cuenta.
 
 ## Auditoría antes de publicar (fase 6; terminada, informe en REVIEW.md)
 Pedida por el propietario el 2026-12-10; detalle en REQUIREMENTS.md. Nada de pago ni remoto sin su autorización, y no se publica hasta revisar juntos los resultados.

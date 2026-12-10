@@ -4,45 +4,16 @@ Hazlo en orden, de una cosa en una cosa. **No envíes contraseñas, códigos ni 
 
 | Parte | Qué | Cuándo | Tiempo |
 |---|---|---|---|
-| 1 | Asegurar tus cuentas y servicios | Antes de publicar | 20 min |
+| 1 | Asegurar tus cuentas y servicios | **Hecha** | — |
 | 2 | Pruebas con una cuenta temporal | Antes de publicar | 30 min |
 | 3 | Pruebas en un Supabase temporal | Antes de publicar | 30 min |
 | 4 | Prueba sin Internet en los dos móviles | Después de publicar | 20 min |
 
-## Parte 1. Asegurar cuentas y servicios
-
-### 1.1 Verificación en dos pasos
-Necesitas una aplicación de códigos en el móvil (Google Authenticator, Microsoft Authenticator o la de tu gestor de contraseñas). En las tres, al terminar, **guarda los códigos de recuperación** en tu gestor de contraseñas o en papel en casa: sirven si pierdes el móvil.
-
-**GitHub** ([guía](https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication))
-- [ ] Tu foto (arriba a la derecha) → **Settings** → **Password and authentication** → **Enable two-factor authentication**.
-- [ ] Escanea el código QR, escribe las 6 cifras y descarga los códigos de recuperación.
-
-**Supabase** ([guía](https://supabase.com/docs/guides/platform/multi-factor-authentication))
-- [ ] Abre https://supabase.com/dashboard/account/security y activa **Multi-factor authentication**.
-- [ ] Escanea, escribe las cifras y guarda los 10 códigos: solo se muestran una vez.
-
-**Vercel** ([guía](https://vercel.com/docs/two-factor-authentication))
-- [ ] Abre https://vercel.com/account/settings/authentication y activa la aplicación de códigos.
-- [ ] Escanea, escribe las cifras y guarda los códigos.
-
-Si entras en Supabase o Vercel con el botón de GitHub, activa primero GitHub y mira después si cada una te ofrece su propio ajuste.
-
-### 1.2 Que las versiones de prueba no toquen tus datos
-- [ ] En Vercel abre el proyecto `gympro` → **Settings** → **Environment Variables**.
-- [ ] En cada variable: menú **⋯** → **Edit** → deja marcado solo **Production** (desmarca *Preview* y *Development*) → **Save**. No cambies el valor.
-- [ ] Comprueba que al lado de las tres pone solo *Production*.
-
-### 1.3 Que Vercel no entrene IA con lo tuyo
-En el plan gratuito viene **activado**.
-- [ ] En Vercel, **Team Settings** (arriba a la izquierda; no *Account Settings*) → **Data Preferences**.
-- [ ] Cambia de *Opt-In* a **Opt-Out** ([aviso oficial](https://vercel.com/changelog/updates-to-terms-of-service-march-2026)).
-
-### 1.4 Que no puedan cobrarte
-En cada sitio tiene que salir el plan gratuito y **ninguna tarjeta ni forma de pago**. No pulses ningún botón de mejorar el plan.
-- [ ] Vercel: **Team Settings → Billing** (plan *Hobby*).
-- [ ] Supabase: tu organización → **Billing** (plan *Free*).
-- [ ] GitHub: tu foto → **Settings → Billing and licensing → Payment information**.
+## Parte 1. Asegurar cuentas y servicios (hecha el 2026-12-10)
+- [x] Verificación en dos pasos en GitHub, Supabase y Vercel, con los códigos de recuperación guardados.
+- [x] Vercel ya no crea versiones de prueba, así que ninguna versión sin revisar toca vuestros datos ([cómo está puesto](publicar.md#vistas-previas-y-datos-reales)).
+- [x] Vercel no puede usar tus datos para entrenar IA (*Improve models with my data* desactivado).
+- [x] Sin tarjeta ni forma de pago en Vercel (plan *Hobby*), Supabase (plan *Free*) y GitHub.
 
 ## Parte 2. Pruebas con una cuenta temporal
 Todo esto se hace con una cuenta inventada. **Tus dos cuentas no se tocan.**
