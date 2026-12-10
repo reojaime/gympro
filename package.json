@@ -13,6 +13,8 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "copia": "node --env-file=.env.local scripts/copia.ts",
+    "copia:restaurar": "node scripts/copia-restaurar.ts",
     "verify:remote": "node --env-file=.env.local scripts/verify-remote.mjs",
     "verify:routines": "node --env-file=.env.local scripts/verify-routines.mjs",
     "verify:concurrency": "node --env-file=.env.local scripts/verify-concurrency.mjs",
