@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import type { LoadType } from "@/features/exercises/catalog";
 import { describeSet, formatNumber } from "@/features/workouts/records";
 import {
+  defaultMetric,
   points,
   since,
   ticks,
@@ -63,9 +64,7 @@ export function EvolutionChart({
     { key: "repsAtWeight", label: "Reps con un peso" },
     ...(oneRm ? [{ key: "oneRm" as const, label: "1RM estimado" }] : []),
   ];
-  const [metric, setMetric] = useState<Metric>(
-    loadType === "bodyweight" && !weights.some((w) => w > 0) ? "reps" : "weight",
-  );
+  const [metric, setMetric] = useState<Metric>(() => defaultMetric(sessions, loadType));
   const [months, setMonths] = useState<number | null>(null);
   const [atWeight, setAtWeight] = useState(() => usualWeight(sessions, loadType));
   const [picked, setPicked] = useState("");

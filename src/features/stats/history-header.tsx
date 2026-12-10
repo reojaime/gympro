@@ -19,13 +19,14 @@ export function HistoryHeader({ current }: { current: (typeof TABS)[number]["key
         </Link>
       </div>
       <nav aria-label="Vistas del historial">
-        <ul className="grid grid-cols-3 gap-1 rounded-xl bg-raised p-1 sm:max-w-md">
+        <ul className="flex gap-1 rounded-xl bg-raised p-1 sm:max-w-md">
           {TABS.map((tab) => (
-            <li key={tab.key}>
+            // Cada pestaña según su texto: «Entrenamientos» no cabe en un tercio a 320 px.
+            <li key={tab.key} className="flex-auto">
               <Link
                 href={tab.href}
                 aria-current={tab.key === current ? "page" : undefined}
-                className="flex min-h-11 items-center justify-center rounded-lg px-1 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:bg-surface aria-[current=page]:text-accent"
+                className="flex min-h-11 items-center justify-center rounded-lg px-2 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:bg-surface aria-[current=page]:text-accent"
               >
                 {tab.label}
               </Link>

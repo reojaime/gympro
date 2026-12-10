@@ -76,7 +76,7 @@ export default async function ExportPage({
         </label>
         <button type="submit" name="formato" value="csv" className="btn btn-primary">
           <Download aria-hidden size={18} />
-          Descargar CSV (para hojas de cálculo)
+          Descargar CSV (Excel)
         </button>
         <button type="submit" name="formato" value="json" className="btn">
           <Download aria-hidden size={18} />

@@ -71,6 +71,13 @@ export function points(
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
+/** Con peso corporal, si casi siempre es sin lastre lo que importa son las repeticiones. */
+export function defaultMetric(sessions: StatSession[], loadType: LoadType): Metric {
+  if (loadType !== "bodyweight") return "weight";
+  const ballasted = points(sessions, loadType, "weight").filter((point) => point.weight > 0);
+  return ballasted.length * 2 > sessions.length ? "weight" : "reps";
+}
+
 /** Marcas del eje vertical: saltos redondos que abarcan de `min` a `max`. */
 export function ticks(min: number, max: number, whole: boolean) {
   const span = max - min || Math.max(max * 0.1, 2);

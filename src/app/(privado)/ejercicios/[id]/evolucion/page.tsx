@@ -68,7 +68,7 @@ export default async function ExerciseEvolutionPage({
     ? [
         ["Primera vez", day(sessions[sessions.length - 1].at)],
         ["Última vez", day(sessions[0].at)],
-        ["Entrenamientos", String(sessions.length)],
+        ["Sesiones", String(sessions.length)],
       ]
     : [];
 

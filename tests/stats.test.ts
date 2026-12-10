@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calendarMonth } from "@/features/stats/calendar";
 import { historyHref, instantRange, parseFilters } from "@/features/stats/filters";
 import {
+  defaultMetric,
   estimatedOneRm,
   points,
   previousText,
@@ -101,6 +102,19 @@ describe("datos de los gráficos", () => {
     const body = [{ sessionId: "y", at: "2026-01-01T10:00:00Z", sets: [set(null, 12), set(5, 6)] }];
     expect(values(points(body, "bodyweight", "weight"))).toEqual([5]);
     expect(values(points(body, "bodyweight", "reps"))).toEqual([12]);
+  });
+
+  it("con peso corporal el gráfico abre en repeticiones salvo que lo normal sea usar lastre", () => {
+    const body = (...weights: (number | null)[]) =>
+      weights.map((weight, i) => ({
+        sessionId: String(i),
+        at: `2026-01-0${i + 1}T10:00:00Z`,
+        sets: [set(weight, 8)],
+      }));
+    expect(defaultMetric(body(null, null, 10), "bodyweight")).toBe("reps");
+    expect(defaultMetric(body(null, 10), "bodyweight")).toBe("reps");
+    expect(defaultMetric(body(5, 10, null), "bodyweight")).toBe("weight");
+    expect(defaultMetric(sessions, "external")).toBe("weight");
   });
 
   it("un peso desconocido no cuenta como cero", () => {

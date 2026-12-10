@@ -65,7 +65,7 @@ export default async function CalendarPage({
             <Link href={monthHref(addMonths(month, -1))} aria-label="Mes anterior" className="btn w-12 px-0">
               <ChevronLeft aria-hidden size={20} />
             </Link>
-            <h2 id="mes" className="text-lg font-bold first-letter:uppercase">
+            <h2 id="mes" className="text-center font-bold first-letter:uppercase sm:text-lg">
               {title}
             </h2>
             {hasNext ? (

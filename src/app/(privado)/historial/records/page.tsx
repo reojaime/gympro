@@ -12,7 +12,7 @@ const LOAD_NOTES = { external: "con peso", bodyweight: "peso corporal", assisted
 
 export default async function RecordsPage() {
   const [recent, marks, timeZone] = await Promise.all([
-    listRecords({ limit: 8 }),
+    listRecords({ limit: 5 }),
     listMarks(),
     getTimeZone(),
   ]);
