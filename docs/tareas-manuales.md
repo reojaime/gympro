@@ -28,7 +28,13 @@ Si entras en Supabase o Vercel con el botón de GitHub, activa primero GitHub y 
 - [ ] Sube el archivo `.copia` a Google Drive o cópialo a un USB.
 
 ## 4. Probar la importación con Gemini
-Cuando la función de importar esté activada en Supabase.
+La función ya está activada, pero la pantalla aún no está publicada: se prueba en tu PC. Abre una terminal en la carpeta del proyecto, ejecuta esto y entra en http://localhost:3000
+
+```powershell
+npm run dev
+```
+
+La rutina que guardes se queda en tu cuenta de verdad.
 
 1. [ ] En GYMPRO: **Historial → Exportar → JSON**. Se descarga tu historial (este paso es opcional).
 2. [ ] **Rutinas → Importar rutina desde IA → Copiar prompt para Gemini**.

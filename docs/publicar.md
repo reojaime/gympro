@@ -16,7 +16,7 @@ Para evitarlo: Vercel → `gympro` → **Settings → Environment Variables** �
 
 ## Orden para publicar esta versión
 1. Hacer una copia: `npm run copia`.
-2. Aplicar en Supabase la migración `import_routine`. Solo añade una función: la versión publicada sigue funcionando igual.
+2. ~~Aplicar en Supabase la migración `import_routine`.~~ Hecho el 2026-12-10.
 3. En Vercel: las variables solo en **Production**, y `NEXT_PUBLIC_SITE_URL` = `https://gympro-livid.vercel.app`.
 4. Subir `fase-7` a GitHub. Esto no publica.
 5. Revisión externa y tu aprobación.

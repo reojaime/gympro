@@ -1,9 +1,9 @@
 # GYMPRO: cierre de la fase 6 e importación de rutinas
 
-2026-12-10 · rama `fase-7` (parte de `fase-6`) · **pendiente de la última revisión independiente y de la aprobación del propietario.** No se ha subido, ni unido a `main`, ni publicado, ni se ha cambiado nada en Supabase o Vercel.
+2026-12-10 · rama `fase-7` (parte de `fase-6`) · **pendiente de la última revisión independiente y de la aprobación del propietario.** No se ha subido, ni unido a `main`, ni publicado. En Supabase solo se ha aplicado la migración `import_routine`, con autorización; en Vercel no se ha cambiado nada.
 
 ## Resumen
-- La importación de rutinas desde Gemini, ChatGPT o Claude está programada y probada en local. **Para poder guardar falta aplicar una migración en Supabase**, que necesita autorización.
+- La importación de rutinas desde Gemini, ChatGPT o Claude está programada, activada en Supabase y probada guardando de verdad una rutina de prueba. Aún no está publicada.
 - Corregido: reintentos sin fin ante errores permanentes, datos que quedaban en el dispositivo al eliminar la cuenta y la imposibilidad de reconstruir un proyecto perdido.
 - Coste actual de la infraestructura: **0 €** (Supabase Free, Vercel Hobby).
 - No está demostrado que sea imposible recibir cargos, perder datos o sufrir un ataque; abajo se detalla lo comprobado y lo que no.
@@ -32,7 +32,7 @@ Dependencias: sin cambios (`package.json` y `package-lock.json` iguales).
 | Reconocer ejercicios y alias | `match.ts`, `aliases.ts` |
 | Preparar y validar lo que se guarda | `plan.ts`, `schema.ts` |
 | Prompt | `prompt.ts` |
-| Guardar | `actions.ts` y `supabase/migrations/20261210160000_import_routine.sql` |
+| Guardar | `actions.ts` y `supabase/migrations/20261210150028_import_routine.sql` |
 | Pantallas | `import-wizard.tsx`, `exercise-choice.tsx`, ruta `/rutinas/importar` |
 
 - Un ejercicio se reconoce solo si coincide el nombre o un alias y no se contradicen material ni tipo de carga. «Sentadilla» o «Curl» preguntan.
@@ -76,11 +76,19 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 | Registro público y accesos | Cerrado; solo correo |
 | Tablas sin iniciar sesión | 401 |
 | Tablas sin RLS, vistas, almacenes de archivos | 0, 0, 0 |
-| Esquema y funciones frente al código | Idénticos (falta solo `import_routine`) |
+| Esquema y funciones frente al código | Idénticos |
 | Security Advisor | Solo contraseñas filtradas (plan de pago) |
 | Web publicada | Las rutas privadas llevan al acceso; CSP y HSTS presentes |
 
-### En el navegador (versión local, sin guardar nada)
+### Escritura en el Supabase real (autorizada)
+| Paso | Resultado |
+|---|---|
+| Aplicar `import_routine` | Aplicada (`20261210150028`); idéntica a la del código, sin acceso anónimo; Security Advisor sin avisos nuevos |
+| Importar desde la app una rutina de 2 días y 4 ejercicios escritos en inglés | Los 4 reconocidos y guardada |
+| Revisar en la base de datos | Orden, series, rangos, 62,5 kg, descanso, RIR, RPE y nota exactos |
+| Borrar la rutina de prueba desde la app | Las 10 tablas quedan idénticas a antes (mismas filas y misma huella) |
+
+### En el navegador (versión local)
 - Vista previa con ejercicios reconocidos y dudosos, elección y creación de ejercicio propio, error al faltar un dato, borrador que sobrevive a recargar y descarte.
 - axe 4.14.1 sin fallos en móvil y PC, en oscuro y claro. Teclado: ningún control tapado, sin nombre o menor de 24 px.
 
@@ -88,7 +96,7 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 ### 1. Problemas imprescindibles resueltos
 | Problema | Estado |
 |---|---|
-| No se podían importar rutinas de una IA | Programado y probado; **falta activar la migración** |
+| No se podían importar rutinas de una IA | Resuelto y probado en el Supabase real; falta publicarlo |
 | Un cambio rechazado se reintentaba sin fin | Resuelto |
 | Eliminar la cuenta dejaba datos en el dispositivo | Resuelto; sin probar borrando una cuenta real |
 | No había forma de reconstruir un proyecto perdido | Resuelto; sin probar en un Supabase real |
@@ -117,8 +125,7 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 ### 4. Pruebas pendientes
 | Prueba | Necesita |
 |---|---|
-| Guardar una importación en el Supabase real, y su captura | Autorizar la migración |
-| Recorrido completo con Gemini | La migración y al propietario |
+| Recorrido completo con Gemini, viendo las marcas anteriores al entrenar | Al propietario |
 | Eliminar una cuenta temporal y ver que se limpia el dispositivo | Autorizar crear y borrar la cuenta |
 | Escenario sin conexión de 12 pasos, en los dos móviles | Publicar y al propietario |
 | Subir un archivo desde el navegador; aviso «He dejado de reintentarlo» | Probados solo en la lógica |
@@ -136,7 +143,7 @@ Las pruebas de base de datos usan un PostgreSQL local con una imitación de Supa
 Paso a paso en [docs/tareas-manuales.md](docs/tareas-manuales.md).
 
 ## Pasos siguientes
-1. Autorizar la migración `import_routine` y probar el guardado.
-2. Verificación en dos pasos.
+1. Verificación en dos pasos.
+2. Prueba con Gemini.
 3. Revisión independiente.
 4. Con autorización: publicar siguiendo [docs/publicar.md](docs/publicar.md).
