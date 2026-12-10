@@ -1,6 +1,6 @@
 # Fase 6: auditoría (6.1), copias (6.2), protecciones (6.3) y cuentas (6.4, a medias)
 
-2026-12-10 · rama `fase-6` (parte de `fase-5`) · sin subir a GitHub · **no se ha cambiado nada en Supabase ni en Vercel** · pendiente de revisión y aprobación del propietario.
+2026-12-10 · rama `fase-6` (parte de `fase-5`) · sin subir a GitHub · único cambio remoto: la migración `delete_account` en Supabase, con autorización (6.4); nada en Vercel · pendiente de revisión y aprobación del propietario.
 
 El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW.md`.
 
@@ -14,18 +14,32 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 
 | Parte | Estado |
 |---|---|
-| Eliminar cuenta | Programado y probado en local. **Falta aplicar la migración en Supabase**; hasta entonces el botón responde «No se pudo completar». |
+| Eliminar cuenta | **Hecho.** Migración aplicada en Supabase con autorización y probada allí. Falta verlo en pantalla. |
 | Contraseña actual al cambiarla | La app ya la pide y la envía. Falta que el propietario active «Require current password when updating» en Supabase. |
 | Recuperación por correo | Sin hacer: falta elegir el servicio de correo. |
 
 **Cambios:**
 - Perfil → «Eliminar cuenta»: explica qué se borra, ofrece exportar antes y pide la contraseña y una casilla de confirmación.
-- Migración `20261210120000_delete_account.sql`: función `SECURITY DEFINER` en el esquema privado (segunda del proyecto) que solo borra a quien la llama y exige la contraseña escrita en los últimos 5 minutos, comprobado en la propia base de datos. La función pública que usa la API no tiene privilegios. Añade a `authenticated` permiso de uso del esquema `private`; el resto de sus funciones siguen sin poder ejecutarse.
+- Migración `20261210124143_delete_account.sql`: función `SECURITY DEFINER` en el esquema privado (segunda del proyecto) que solo borra a quien la llama y exige la contraseña escrita en los últimos 5 minutos, comprobado en la propia base de datos. La función pública que usa la API no tiene privilegios. Añade a `authenticated` permiso de uso del esquema `private`; el resto de sus funciones siguen sin poder ejecutarse.
 - Archivos: `src/features/auth/actions.ts` y `delete-account-form.tsx`, `src/app/(privado)/perfil/`, página de acceso (aviso), `supabase/tests/account.test.ts`, `tests/delete-account.test.ts`; `database.test.ts` y `supabase-stub.sql` (`auth.jwt()`).
 
-**Resultados:** `npm run typecheck`, `lint` y `build` sin errores; `npm test` 291/291 (9 nuevas). Comprobado en Supabase, solo leyendo, que la migración tiene los permisos que necesita.
+**Resultados:** `npm run typecheck`, `lint` y `build` sin errores; `npm test` 291/291 (9 nuevas).
 
-**No probado:** la pantalla en el navegador (la sesión había caducado) ni la función en Supabase real.
+**En Supabase real**, con dos cuentas temporales dentro de una transacción que se deshace entera:
+
+| Comprobación | Resultado |
+|---|---|
+| La cuenta temporal A elimina su cuenta | Cuenta, perfil, sesiones y datos: 0 filas |
+| Datos de la cuenta temporal B | Intactos (8 filas antes y después) |
+| Contraseña escrita hace más de 5 minutos | Rechazado (`reauthentication_required`) |
+| Sesión abierta con un enlace de correo | Rechazado (`reauthentication_required`) |
+| Sin sesión | Rechazado (`permission denied`) |
+| Borrar otra cuenta directamente | Rechazado (`permission denied for table users`) |
+| Funciones privadas que un usuario puede ejecutar | Solo `delete_account` |
+
+Después: las 2 cuentas reales y las 10 tablas son idénticas a como estaban antes; la huella del esquema coincide con la local en los 8 apartados; el Security Advisor solo mantiene el aviso ya conocido (contraseñas filtradas, de pago).
+
+**No probado:** la pantalla en el navegador (la sesión había caducado) ni el borrado completo desde la aplicación con una cuenta real, que no se puede deshacer.
 
 **Limitación:** los cambios sin enviar guardados en un dispositivo no se borran al eliminar la cuenta.
 
@@ -100,7 +114,7 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 | # | Requisito | Gravedad si se vende | Probabilidad de que haga falta | Medida | Coste | Estado |
 |---|---|---|---|---|---|---|
 | C1 | El plan gratuito de Vercel (Hobby) solo permite uso personal, no comercial. | Alta | Segura | Pasar a un plan de pago | De pago | No necesario ahora |
-| C2 | No se puede eliminar la cuenta desde la aplicación (también era parte de la primera versión prevista). | Alta | Segura | Programarlo | 0 € | Programado (6.4); falta aplicarlo en Supabase |
+| C2 | No se puede eliminar la cuenta desde la aplicación (también era parte de la primera versión prevista). | Alta | Segura | Programarlo | 0 € | Resuelto (6.4) |
 | C3 | Faltan política de privacidad y condiciones de uso. | Alta | Segura | Redactarlas y que las revise un profesional | Asesoría | Pendiente (6.7) |
 | C4 | No hay límite de cuánto puede guardar cada usuario: una sola cuenta podría llenar la base de datos. Hoy solo hay dos cuentas y el registro está cerrado. | Media | Segura si se abre el registro | Cuotas por usuario | 0 € | No necesario ahora |
 
@@ -142,6 +156,6 @@ Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro interm
 
 ## Siguiente
 Terminar la 6.4:
-1. Con autorización, aplicar la migración y probarla en Supabase con una cuenta temporal que se deshace sola.
+1. Ver la pantalla de eliminar cuenta (hace falta que el propietario inicie sesión), sin pulsar el botón final.
 2. El propietario activa «Require current password when updating» (Authentication → Sign In / Providers → Email) y la verificación en dos pasos.
 3. Elegir el correo. Opciones: **Gmail con contraseña de aplicación** (0 €, requiere verificación en dos pasos en Google; recomendada para dos personas), un dominio propio con Resend (el dominio es de pago) o seguir recuperando a mano (README). Los enlaces apuntarán a `localhost` hasta publicar (6.8).

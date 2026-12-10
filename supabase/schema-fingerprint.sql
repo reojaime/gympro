@@ -26,7 +26,7 @@ with t as (
   select 'functions', n.nspname || '.' || p.proname || ' ' || p.prosecdef || ' '
          || coalesce(p.proconfig::text, '') || ' ' || regexp_replace(p.prosrc, '\s+', '', 'g')
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'private' or (n.nspname = 'public' and p.proname = 'start_workout')
+  where n.nspname = 'private' or (n.nspname = 'public' and p.proname in ('start_workout', 'delete_my_account'))
   union all
   select 'triggers', c.relname || ' ' || g.tgname
   from pg_trigger g join pg_class c on c.oid = g.tgrelid
