@@ -9,7 +9,8 @@ export function DeleteAccountForm() {
   const [state, action, pending] = useActionState(deleteAccount, {});
 
   return (
-    // La copia sin conexión se retira antes: tras borrar la cuenta no queda quién lo haga.
+    // La copia sin conexión no debe sobrevivir. Lo pendiente se borra solo si el
+    // servidor confirma la eliminación (en la pantalla de acceso).
     <form action={action} onSubmit={() => clearSnapshot()} className="flex flex-col gap-4">
       <Field
         label="Contraseña actual"

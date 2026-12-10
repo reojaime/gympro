@@ -62,7 +62,8 @@ export type SaveResult =
   | { result: "ok"; version?: number }
   | { result: "conflict"; reason: string }
   | { result: "wrong_user" }
-  | { result: "error" };
+  /** permanent: reintentar daría el mismo error. */
+  | { result: "error"; permanent: boolean };
 
 /**
  * Guarda un cambio pendiente. `userId` es el dueño de la cola: si la sesión
@@ -76,7 +77,9 @@ export async function saveChange(
   const { supabase, user } = await userDb();
   if (user.id !== userId) return { result: "wrong_user" };
   const parsed = changeSchema.safeParse(change);
-  if (!parsed.success || !id.safeParse(sessionId).success) return { result: "error" };
+  if (!parsed.success || !id.safeParse(sessionId).success) {
+    return { result: "error", permanent: true };
+  }
   const { data, error } = await supabase.rpc("apply_workout_change", {
     p_session_id: sessionId,
     p_change: parsed.data,
@@ -86,7 +89,8 @@ export async function saveChange(
   if (error.message.includes("weight_required")) {
     return { result: "conflict", reason: "weight_required" };
   }
-  return { result: "error" };
+  // 22 y 23: datos que la base de datos no admite. 42: sin permiso. P0: no existe.
+  return { result: "error", permanent: /^(22|23|42|P0)/.test(error.code ?? "") };
 }
 
 export async function loadWorkout(sessionId: string) {

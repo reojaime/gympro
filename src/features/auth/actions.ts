@@ -2,10 +2,12 @@
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSupabaseEnv, type SupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { EMAIL_RECOVERY_ENABLED } from "./recovery";
+import { DELETED_COOKIE } from "./deleted";
 import { requireRecovery, requireUser } from "./session";
 import { loginSchema, newPasswordSchema, recoverySchema } from "./validation";
 
@@ -149,6 +151,14 @@ export async function deleteAccount(_state: FormState, formData: FormData): Prom
 
   const supabase = await createClient(env);
   await supabase.auth.signOut({ scope: "local" });
+  // La pantalla de acceso borrará lo que quede de esta cuenta en este dispositivo.
+  (await cookies()).set(DELETED_COOKIE, user.id, {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+    path: "/login",
+    maxAge: 300,
+  });
   revalidatePath("/", "layout");
   redirect("/login?aviso=eliminada");
 }

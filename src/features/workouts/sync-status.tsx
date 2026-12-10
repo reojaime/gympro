@@ -57,7 +57,7 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
           {view.text}
         </p>
         {(state === "error" || state === "offline") && pending > 0 && (
-          <button type="button" onClick={() => void store.flush()} className="text-sm underline">
+          <button type="button" onClick={store.retryNow} className="text-sm underline">
             Reintentar ahora
           </button>
         )}
@@ -80,6 +80,12 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
         <p className="text-sm text-muted">
           Sigue entrenando: queda guardado en este dispositivo y se enviará al volver la conexión.
           No cierres sesión ni borres los datos del navegador.
+        </p>
+      )}
+      {state === "error" && store.gaveUp && pending > 0 && (
+        <p className="text-sm text-muted">
+          He dejado de reintentarlo solo. Tus cambios siguen guardados en este dispositivo: pulsa
+          «Reintentar ahora» cuando quieras.
         </p>
       )}
       {state === "wrong_user" && (

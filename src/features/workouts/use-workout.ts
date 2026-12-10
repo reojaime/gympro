@@ -64,6 +64,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
   const [sending, setSending] = useState(false);
   const [storageOk, setStorageOk] = useState(true);
   const [damaged, setDamaged] = useState(false);
+  const [gaveUp, setGaveUp] = useState(false);
   const running = useRef<Promise<boolean> | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const confirmed = useRef(0);
@@ -97,19 +98,23 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       try {
         result = await saveChange(userId, sessionId, change);
       } catch (error) {
-        retry.failed();
-        setProblem(failureKind(error, navigator.onLine));
+        const kind = failureKind(error, navigator.onLine);
+        retry.failed(kind);
+        setGaveUp(retry.stopped);
+        setProblem(kind);
         return false;
       }
       // Otra pestaña tomó el relevo mientras se esperaba: la respuesta ya no es
       // cosa nuestra. La otra reenvía el cambio y el servidor no lo duplica.
       if (!mine.current) return false;
       if (result.result === "wrong_user" || result.result === "error") {
-        retry.failed();
+        retry.failed(result.result === "error" && !result.permanent ? "error" : "permanent");
+        setGaveUp(retry.stopped);
         setProblem(result.result);
         return false;
       }
       retry.reset();
+      setGaveUp(false);
       setProblem(null);
       confirmed.current++;
       if (result.result === "conflict") {
@@ -171,6 +176,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     }, 0);
     const online = () => {
       retry.reset();
+      setGaveUp(false);
       setProblem(null);
       void sync();
     };
@@ -240,6 +246,13 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     },
     state: (problem ?? (sending ? "saving" : queue.length ? "pending" : "saved")) as SaveState,
     flush,
+    /** Ha dejado de reintentar solo; lo pendiente sigue guardado. */
+    gaveUp,
+    retryNow: () => {
+      retry.reset();
+      setGaveUp(false);
+      void flush();
+    },
     refresh,
     /** Cambios que el servidor aún no ha confirmado. */
     pending: () => read().length,

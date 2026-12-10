@@ -248,6 +248,15 @@ export function discardDamaged(userId: string, sessionId: string, storage?: Stor
   }
 }
 
+/** Borra todo lo que esta cuenta tenga en el dispositivo. Solo al eliminarla. */
+export function forgetQueues(userId: string, storage?: Storage) {
+  for (const key of storedKeys(storage)) {
+    if (key.startsWith(`${PREFIX}${userId}:`) || key.startsWith(`${DAMAGED}${userId}:`)) {
+      (storage ?? localStorage).removeItem(key);
+    }
+  }
+}
+
 /** ¿Deja este navegador guardar datos? Se prueba escribiendo y borrando. */
 export function canStore(storage?: Storage) {
   try {

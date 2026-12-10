@@ -1,7 +1,10 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { DELETED_COOKIE } from "@/features/auth/deleted";
 import { LoginForm } from "@/features/auth/login-form";
 import { getUser } from "@/features/auth/session";
+import { ForgetAccount } from "@/features/offline/forget-account";
 import { getSupabaseEnv } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +28,8 @@ export default async function LoginPage({
   if (await getUser()) redirect("/inicio");
   const { error, aviso } = await searchParams;
   const notice = aviso && Object.hasOwn(NOTICES, aviso) ? NOTICES[aviso] : null;
+  // Solo la pone el servidor después de eliminar una cuenta.
+  const deleted = (await cookies()).get(DELETED_COOKIE)?.value;
 
   return (
     <>
@@ -39,6 +44,7 @@ export default async function LoginPage({
           Falta conectar Supabase. Sigue los pasos del archivo README.md.
         </p>
       )}
+      {deleted && <ForgetAccount userId={deleted} />}
       {notice && (
         <p role="status" className="text-sm text-accent">
           {notice}

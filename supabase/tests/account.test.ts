@@ -119,6 +119,31 @@ describe("eliminar la propia cuenta", () => {
     expect((await rowsOf(A))["auth.users"]).toBe(1);
   });
 
+  it("otro dispositivo que aún tenga su sesión ya no puede escribir nada", async () => {
+    await remove(A, NOW);
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [A]);
+    await db.exec("set role authenticated");
+    const routine = JSON.stringify({
+      routine_id: randomUUID(),
+      name: "Tarde",
+      days: [{ name: "D", exercises: [] }],
+    });
+    const change = JSON.stringify({ op: randomUUID(), kind: "notes", id: randomUUID(), data: { notes: "x" } });
+    try {
+      await expect(db.query("select start_workout($1, null)", [randomUUID()])).rejects.toThrow();
+      await expect(db.query("select import_routine($1::jsonb)", [routine])).rejects.toThrow();
+      const { rows } = await db.query<{ r: { result: string } }>(
+        "select apply_workout_change($1, $2::jsonb) as r",
+        [randomUUID(), change],
+      ).catch(() => ({ rows: [{ r: { result: "rechazado" } }] }));
+      expect(rows[0].r.result).not.toBe("ok");
+    } finally {
+      await db.exec("reset role");
+      await db.query("select set_config('request.jwt.claim.sub', '', false)");
+    }
+    expect(Object.values(await rowsOf(A)).every((n) => n === 0)).toBe(true);
+  });
+
   it("no deja ninguna función con privilegios en la parte expuesta", async () => {
     const { rows } = await db.query(
       `select proname from pg_proc

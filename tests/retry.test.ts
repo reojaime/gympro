@@ -1,6 +1,6 @@
 // Fase 6.3: los reintentos automáticos de guardado no pueden repetirse sin freno.
 import { describe, expect, it } from "vitest";
-import { createRetry, failureKind, RETRY_TICK_MS } from "../src/features/workouts/retry";
+import { createRetry, failureKind, MAX_ERRORS, RETRY_TICK_MS } from "../src/features/workouts/retry";
 
 // Fase 6.5: sin red no se debe ofrecer «Descartar», porque el cambio es bueno.
 describe("por qué ha fallado un envío", () => {
@@ -54,6 +54,43 @@ describe("reintentos de guardado", () => {
     retry.reset();
     expect(retry.tick()).toBe(true);
     retry.failed();
+    expect(retry.tick()).toBe(true);
+  });
+});
+
+describe("cuándo deja de insistir solo", () => {
+  const stillTrying = (retry: ReturnType<typeof createRetry>) => {
+    for (let tick = 0; tick < 100; tick++) if (retry.tick()) return true;
+    return false;
+  };
+
+  it("un error que no se arregla solo no se reintenta", () => {
+    const retry = createRetry();
+    retry.failed("permanent");
+    expect(retry.stopped).toBe(true);
+    expect(stillTrying(retry)).toBe(false);
+  });
+
+  it(`tras ${MAX_ERRORS} errores seguidos del servidor se para`, () => {
+    const retry = createRetry();
+    for (let i = 1; i < MAX_ERRORS; i++) retry.failed("error");
+    expect(stillTrying(retry)).toBe(true);
+    retry.failed("error");
+    expect(stillTrying(retry)).toBe(false);
+  });
+
+  it("sin conexión no se rinde: no gasta nada y acabará llegando", () => {
+    const retry = createRetry();
+    for (let i = 0; i < 500; i++) retry.failed("offline");
+    expect(retry.stopped).toBe(false);
+    expect(stillTrying(retry)).toBe(true);
+  });
+
+  it("al pedirlo a mano o al volver la conexión se vuelve a intentar", () => {
+    const retry = createRetry();
+    retry.failed("permanent");
+    retry.reset();
+    expect(retry.stopped).toBe(false);
     expect(retry.tick()).toBe(true);
   });
 });

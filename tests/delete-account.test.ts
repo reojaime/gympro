@@ -8,6 +8,8 @@ const probe = vi.hoisted(() => ({
 }));
 const cookieClient = vi.hoisted(() => ({ auth: { signOut: vi.fn() } }));
 const redirect = vi.hoisted(() => vi.fn());
+const setCookie = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: setCookie }) }));
 
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => probe }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => cookieClient }));
@@ -59,6 +61,12 @@ describe("eliminar la cuenta", () => {
     expect(probe.rpc).toHaveBeenCalledWith("delete_my_account");
     expect(cookieClient.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(redirect).toHaveBeenCalledWith("/login?aviso=eliminada");
+    // Para que la pantalla de acceso borre lo que quede de esa cuenta en el dispositivo.
+    expect(setCookie).toHaveBeenCalledWith(
+      "gympro-eliminada",
+      "luis",
+      expect.objectContaining({ httpOnly: true, sameSite: "strict", maxAge: 300 }),
+    );
   });
 
   it("si la base de datos falla, lo dice y no cierra la sesión", async () => {
@@ -67,5 +75,6 @@ describe("eliminar la cuenta", () => {
     expect(result.error).toContain("No se pudo completar");
     expect(cookieClient.auth.signOut).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
+    expect(setCookie).not.toHaveBeenCalled();
   });
 });

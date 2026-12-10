@@ -35,8 +35,26 @@ describe("guardar un cambio pendiente", () => {
     });
   });
 
-  it("cualquier otro fallo se queda pendiente para reintentar", async () => {
+  it("un fallo pasajero se queda pendiente para reintentar", async () => {
     rpc.mockResolvedValue({ data: null, error: { message: "fetch failed" } });
-    expect(await saveChange("luis", session, change)).toEqual({ result: "error" });
+    expect(await saveChange("luis", session, change)).toEqual({ result: "error", permanent: false });
+  });
+
+  it.each([
+    ["datos que la base de datos rechaza", "23514"],
+    ["un valor imposible", "22003"],
+    ["falta de permiso", "42501"],
+    ["algo que ya no existe", "P0002"],
+  ])("%s no se arregla reintentando", async (_, code) => {
+    rpc.mockResolvedValue({ data: null, error: { message: "rechazado", code } });
+    expect(await saveChange("luis", session, change)).toEqual({ result: "error", permanent: true });
+  });
+
+  it("un cambio mal formado tampoco, y no llega a la base de datos", async () => {
+    expect(await saveChange("luis", session, { ...change, op: "x" })).toEqual({
+      result: "error",
+      permanent: true,
+    });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

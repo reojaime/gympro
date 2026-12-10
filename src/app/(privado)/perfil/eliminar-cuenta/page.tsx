@@ -25,6 +25,11 @@ export default async function DeleteAccountPage() {
             La cuenta de otra persona no se toca. Las copias de seguridad hechas antes conservan
             los datos hasta que se borren.
           </p>
+          <p className="text-sm text-muted">
+            También se borra lo guardado en este dispositivo. Si usas GYMPRO en otro, lo que
+            tenga sin enviar se queda allí, aunque ya no podrá enviarse: borra los datos del
+            sitio en su navegador.
+          </p>
         </div>
         <Link href="/historial/exportar" className="btn">
           Descargar antes mis datos

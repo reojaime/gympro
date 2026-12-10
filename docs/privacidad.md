@@ -16,7 +16,7 @@ Dos personas, uso privado, gratis. El Reglamento General de Protección de Datos
 | Copias de seguridad cifradas (incluyen correos, no contraseñas) | Tu PC y donde guardes la segunda copia | Propuesta: 12 meses como máximo |
 | Cookie de sesión y entrenamiento abierto | El móvil o PC de cada persona | Hasta cerrar sesión (el entrenamiento, también al terminarlo) |
 | Cookies de tema y zona horaria | El móvil o PC de cada persona | 1 año |
-| Cambios aún sin enviar | El móvil o PC de cada persona | Hasta que se envían; no se borran al cerrar sesión ni al eliminar la cuenta |
+| Cambios aún sin enviar | El móvil o PC de cada persona | Hasta que se envían. No se borran al cerrar sesión. Al eliminar la cuenta se borran en el dispositivo usado; en otros se quedan hasta borrar los datos del navegador |
 | Registros técnicos | Supabase (1 día en el plan gratuito) y Vercel (1 hora en el plan gratuito) | Plazo visible en el panel; el proveedor puede conservar algo más |
 
 No hay publicidad, analítica ni servicios de terceros dentro de la aplicación. El código en GitHub no contiene datos de usuarios.
@@ -24,7 +24,7 @@ No hay publicidad, analítica ni servicios de terceros dentro de la aplicación.
 ## Exportar y borrar
 - **Exportar:** el historial de entrenamientos, en CSV o JSON. **No incluye** rutinas, ejercicios propios, favoritos ni perfil.
 - **Borrar:** *Perfil → Eliminar cuenta* borra la cuenta y todos sus datos en Supabase, sin tocar la otra. Probado allí con cuentas temporales; con una real no, porque no se puede deshacer.
-- Las copias antiguas conservan lo borrado. Si restauras una, vuelve a borrar lo que se hubiera eliminado a propósito.
+- Las copias antiguas conservan lo borrado hasta 12 meses (cuando se borra la última copia que lo contiene, siguiendo la norma de [copias](copias-de-seguridad.md)). Si restauras una, vuelve a borrar lo que se hubiera eliminado a propósito.
 
 ## Proveedores y sus responsabilidades
 Ellos guardan los datos y protegen sus servidores. Tú respondes de qué se guarda, quién entra y de tener copias.

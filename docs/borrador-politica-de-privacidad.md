@@ -44,7 +44,7 @@ Cuando algún dato sale del Espacio Económico Europeo, se hace con las garantí
 - Cookies para mantener la sesión abierta.
 - Una cookie con tu zona horaria, para mostrar bien las fechas, y otra con el tema claro u oscuro que elijas. Duran un año.
 - El entrenamiento abierto, para que puedas seguir sin Internet. Se borra al terminarlo, al cerrar sesión o al eliminar la cuenta.
-- Los cambios que aún no se han podido enviar. Se quedan en ese dispositivo hasta que se envían, **aunque cierres sesión o elimines la cuenta**. Se quitan borrando los datos del navegador.
+- Los cambios que aún no se han podido enviar. Se quedan en ese dispositivo hasta que se envían, **aunque cierres sesión**. Al eliminar la cuenta se borran en el dispositivo desde el que la eliminas; en cualquier otro se quitan borrando los datos del navegador.
 
 Todo es necesario para que la aplicación funcione o lo eliges tú; no usamos cookies de publicidad ni de seguimiento.
 
