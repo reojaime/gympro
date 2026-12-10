@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { listRoutines, type RoutineSummary } from "@/features/routines/data";
@@ -38,6 +38,10 @@ export default async function RoutinesPage() {
   return (
     <>
       <PageHeader title="Rutinas" />
+      <Link href="/rutinas/importar" className="btn btn-primary self-start">
+        <Sparkles aria-hidden size={18} />
+        Importar rutina desde IA
+      </Link>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex min-w-0 flex-col gap-5">
       {active.length === 0 ? (
