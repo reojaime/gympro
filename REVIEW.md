@@ -1,4 +1,4 @@
-# Fase 6: auditoría (6.1), copias (6.2), protecciones (6.3), cuentas (6.4, a medias) y sin Internet (6.5)
+# Fase 6: auditoría (6.1), copias (6.2), protecciones (6.3), cuentas (6.4) y sin Internet (6.5)
 
 2026-12-10 · rama `fase-6` (parte de `fase-5`) · sin subir a GitHub · único cambio remoto: la migración `delete_account` en Supabase, con autorización (6.4); nada en Vercel · pendiente de revisión y aprobación del propietario.
 
@@ -30,13 +30,13 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 
 **Riesgos:** quien tenga el dispositivo desbloqueado y sin Internet puede ver el entrenamiento abierto sin escribir la contraseña (igual que con la sesión iniciada). La pantalla guardada reutiliza el mismo código de seguridad (nonce) hasta que se actualiza; no contiene datos ni texto de terceros.
 
-## Etapa 6.4: cuentas (a medias)
+## Etapa 6.4: cuentas
 **Objetivo:** eliminar cuenta, pedir la contraseña actual al cambiarla y recuperar la contraseña por correo.
 
 | Parte | Estado |
 |---|---|
 | Eliminar cuenta | **Hecho.** Migración aplicada en Supabase con autorización y probada allí; pantalla revisada sin pulsar el botón final. |
-| Contraseña actual al cambiarla | La app ya la pide y la envía. Falta que el propietario active «Require current password when updating» en Supabase. |
+| Contraseña actual al cambiarla | La app la pide y la envía. El propietario activó «Require current password when updating» en Supabase (2026-12-10). No lo he podido comprobar: ese ajuste no se puede leer ni probar sin una contraseña real. |
 | Recuperación de contraseña | **Se queda manual** (decisión del propietario, 2026-12-10): el administrador pone una temporal, según el README. Instrucciones ensayadas en Supabase con una cuenta temporal: la contraseña nueva vale y las sesiones se cierran. Sin servicio de correo. |
 
 **Cambios:**
@@ -126,7 +126,7 @@ Después: las 2 cuentas reales y las 10 tablas son idénticas a como estaban ant
 | M1 | Quien entre en tu cuenta de Supabase, GitHub o Vercel lo controla todo. No he podido comprobar si tienen verificación en dos pasos. | Alta | Baja | Activarla en las tres | 0 € | **Pendiente: lo haces tú** |
 | M2 | El inicio de sesión pasa por el servidor, así que Supabase ve todos los intentos desde la misma dirección. Alguien insistiendo podría bloquearos el acceso un rato. (Adivinar una contraseña de 12 caracteres sigue siendo impracticable.) | Media | Baja | Regla de límite de intentos en el cortafuegos de Vercel (una incluida gratis) | 0 € | Pendiente (6.8) |
 | M3 | La política de contenido del navegador (CSP) no limita qué scripts pueden ejecutarse. No se ha encontrado ninguna vía para inyectarlos. | Media | Baja | Completar la CSP | 0 € | **Resuelto (6.3)** |
-| M4 | «Require current password when updating» sin activar (según el registro del proyecto): con una sesión robada se podría cambiar la contraseña saltándose la aplicación. | Media | Baja | Activarlo y probarlo | 0 € | Pendiente (6.4) |
+| M4 | «Require current password when updating» sin activar (según el registro del proyecto): con una sesión robada se podría cambiar la contraseña saltándose la aplicación. | Media | Baja | Activarlo y probarlo | 0 € | Activado por el propietario (6.4); sin probar |
 | M5 | Supabase puede pausar un proyecto gratuito con poca actividad durante 7 días; la aplicación deja de funcionar hasta reactivarlo. | Baja | Baja si entrenáis cada semana | Reactivarlo desde el panel | 0 € | Se propone aceptarlo |
 | M6 | Protección contra contraseñas filtradas desactivada (**único aviso del Security Advisor**). | Baja | Baja | Contraseñas largas y no repetidas | Activarla exige plan Pro (25 US$/mes) | Se propone aceptarlo |
 | M7 | 9 claves foráneas sin índice y 4 índices sin usar (avisos **informativos** de rendimiento, no de seguridad). | Baja | Muy baja con 2 usuarios | Revisar si crecen los datos | 0 € | Sin acción |
@@ -176,5 +176,5 @@ Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro interm
 [Límites de Supabase](https://supabase.com/docs/guides/platform/billing-faq) · [tamaño de la base de datos](https://supabase.com/docs/guides/platform/database-size) · [control de costes](https://supabase.com/docs/guides/platform/cost-control) · [copias de seguridad](https://supabase.com/docs/guides/platform/backups) · [límites de acceso](https://supabase.com/docs/guides/auth/rate-limits) · [pausa de proyectos](https://supabase.com/docs/guides/deployment/going-into-prod) · [plan Hobby](https://vercel.com/docs/plans/hobby) · [condiciones de Vercel](https://vercel.com/legal/terms) · [Spend Management](https://vercel.com/docs/spend-management) · [límite de peticiones](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) · [DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation)
 
 ## Siguiente
-Para cerrar la 6.4 falta una cosa:
-1. El propietario activa «Require current password when updating» (Authentication → Sign In / Providers → Email) y la verificación en dos pasos.
+- Etapa 6.6 (accesibilidad), cuando el propietario la autorice.
+- Pendiente del propietario: verificación en dos pasos en Supabase, GitHub y Vercel (M1).
