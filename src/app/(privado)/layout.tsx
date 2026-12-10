@@ -3,6 +3,7 @@ import { ActiveWorkout } from "@/components/active-workout";
 import { AppNav } from "@/components/app-nav";
 import { ConflictNotice } from "@/components/notice";
 import { TimeZoneSync } from "@/components/time-zone";
+import { OfflineCopy } from "@/features/offline/offline-copy";
 import { getTimeZone } from "@/lib/time-zone";
 import { userDb } from "@/lib/user-db";
 
@@ -11,9 +12,9 @@ import { userDb } from "@/lib/user-db";
 export const dynamic = "force-dynamic";
 
 export default async function PrivateLayout({ children }: { children: ReactNode }) {
-  const { supabase } = await userDb();
+  const { supabase, user } = await userDb();
   // Si esta consulta falla solo se pierde el aviso, no la pantalla.
-  const { data: open } = await supabase
+  const { data: open, error } = await supabase
     .from("workout_sessions")
     .select("id, name, status")
     .in("status", ["active", "paused"])
@@ -28,6 +29,7 @@ export default async function PrivateLayout({ children }: { children: ReactNode 
         Saltar al contenido
       </a>
       <AppNav />
+      <OfflineCopy userId={user.id} openSessionId={error ? undefined : (open?.id ?? null)} />
       <TimeZoneSync current={await getTimeZone()} />
       <div className="md:pl-24 lg:pl-60">
         <main

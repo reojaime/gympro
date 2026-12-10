@@ -1,6 +1,18 @@
 // Fase 6.3: los reintentos automáticos de guardado no pueden repetirse sin freno.
 import { describe, expect, it } from "vitest";
-import { createRetry, RETRY_TICK_MS } from "../src/features/workouts/retry";
+import { createRetry, failureKind, RETRY_TICK_MS } from "../src/features/workouts/retry";
+
+// Fase 6.5: sin red no se debe ofrecer «Descartar», porque el cambio es bueno.
+describe("por qué ha fallado un envío", () => {
+  it("si la petición no llega a salir, es falta de conexión (aunque haya wifi)", () => {
+    expect(failureKind(new TypeError("Failed to fetch"), true)).toBe("offline");
+    expect(failureKind(new Error("lo que sea"), false)).toBe("offline");
+  });
+
+  it("si el servidor responde mal, es un error", () => {
+    expect(failureKind(new Error("An unexpected response was received"), true)).toBe("error");
+  });
+});
 
 /** Revisiones (una cada 5 s) en las que toca reintentar, si todos los intentos fallan. */
 function attempts(ticks: number) {

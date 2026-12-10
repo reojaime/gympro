@@ -4,6 +4,7 @@ import { Pause, Play, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { filterExercises, MUSCLES, type Exercise } from "@/features/exercises/catalog";
+import { clearSnapshot, saveSnapshot } from "@/features/offline/snapshot";
 import { loadExerciseHistory, setWorkoutStatus } from "./actions";
 import { ExerciseCard } from "./exercise-card";
 import { clock, elapsedSeconds, historyOf, setsOfExercise, totals } from "./records";
@@ -38,6 +39,13 @@ export function Logger({
   const exercises = [...store.workout.exercises].sort((a, b) => a.position - b.position);
   const paused = session.status === "paused";
   const summary = totals(exercises, sets);
+
+  // Copia en el dispositivo para poder seguir este entrenamiento sin Internet.
+  const { workout, tab } = store;
+  useEffect(() => {
+    if (historyMode || tab !== "mine") return;
+    saveSnapshot({ userId, workout, history: past, library });
+  }, [historyMode, tab, userId, workout, past, library]);
 
   // El descanso vigente es el de la última serie completada.
   const resting = sets
@@ -141,6 +149,7 @@ export function Logger({
       if (status === "cancelled") store.clearPending();
       if (closes) {
         left = true;
+        clearSnapshot();
         router.replace(`/entrenar/${session.id}?fin=1`);
         router.refresh();
       } else {

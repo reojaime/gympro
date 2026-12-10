@@ -2,13 +2,15 @@
 
 import { useActionState } from "react";
 import { Feedback, Field } from "@/components/form";
+import { clearSnapshot } from "@/features/offline/snapshot";
 import { deleteAccount } from "./actions";
 
 export function DeleteAccountForm() {
   const [state, action, pending] = useActionState(deleteAccount, {});
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    // La copia sin conexión se retira antes: tras borrar la cuenta no queda quién lo haga.
+    <form action={action} onSubmit={() => clearSnapshot()} className="flex flex-col gap-4">
       <Field
         label="Contraseña actual"
         name="password"

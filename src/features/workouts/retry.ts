@@ -1,3 +1,11 @@
+/**
+ * `fetch` lanza TypeError cuando la petición no llega al servidor: es falta de
+ * conexión aunque el aparato diga estar conectado (wifi sin Internet).
+ */
+export function failureKind(error: unknown, online: boolean): "offline" | "error" {
+  return !online || error instanceof TypeError ? "offline" : "error";
+}
+
 /** Cada cuánto se revisa si hay algo pendiente que reintentar. */
 export const RETRY_TICK_MS = 5000;
 /** Espera máxima entre intentos: 60 revisiones, 5 minutos. */

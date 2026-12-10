@@ -1,4 +1,4 @@
-# Fase 6: auditoría (6.1), copias (6.2), protecciones (6.3) y cuentas (6.4, a medias)
+# Fase 6: auditoría (6.1), copias (6.2), protecciones (6.3), cuentas (6.4, a medias) y sin Internet (6.5)
 
 2026-12-10 · rama `fase-6` (parte de `fase-5`) · sin subir a GitHub · único cambio remoto: la migración `delete_account` en Supabase, con autorización (6.4); nada en Vercel · pendiente de revisión y aprobación del propietario.
 
@@ -8,6 +8,25 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 - **No se ha encontrado ninguna forma de que una cuenta, o alguien sin cuenta, lea o cambie datos ajenos.**
 - Lo más urgente era que no había copias de seguridad: **ya hay una, y se ha comprobado que se restaura.**
 - Con los planes gratuitos actuales no puede llegar una factura inesperada; si se superan los límites, el servicio se pausa o se restringe.
+
+## Etapa 6.5: sin Internet
+**Objetivo:** abrir y recargar la aplicación sin conexión y recuperar el entrenamiento. Uso y límites en [docs/sin-conexion.md](docs/sin-conexion.md).
+
+**Cambios** (sin migraciones, sin dependencias nuevas, nada remoto):
+- La aplicación se puede instalar (`manifest` e iconos).
+- `public/sw.js`: solo guarda la pantalla `/sin-conexion`, pedida sin cookies, y sus archivos. Las páginas con datos salen siempre del servidor y no se guardan; los envíos no se tocan.
+- La pantalla del entrenamiento deja una copia en el dispositivo; `/sin-conexion` la muestra con la misma pantalla y la misma cola de cambios de siempre. La copia se borra al cerrar el entrenamiento o la sesión, o si entra otra cuenta.
+- Un envío que no llega al servidor se muestra ahora como «Sin conexión», aunque haya wifi; antes salía «Error de sincronización» con la opción de descartar un cambio que era válido.
+- La política de contenido añade `worker-src 'self'`; `/sin-conexion` es pública.
+
+**Resultados:**
+- `npm run typecheck`, `lint` y `build` sin errores; `npm test` 318/318 (27 nuevas).
+- Versión de producción en el navegador, **con el servidor apagado** y un entrenamiento inventado en el dispositivo: abrir `/inicio` o el entrenamiento lleva a la pantalla de reserva; se completa una serie, sigue tras recargar, y finalizar se rechaza sin perder nada. Con el servidor encendido y sin sesión, lleva al acceso y el cambio sigue pendiente.
+- En la copia del navegador solo hay la pantalla de reserva y archivos del programa; se actualiza sola con una versión nueva.
+
+**No probado:** el recorrido con una cuenta real (la sesión había caducado): que la copia se cree al entrenar y que lo apuntado sin conexión llegue a Supabase al volver. Tampoco en móviles, ni instalada, ni los avisos con la pantalla apagada (6.8).
+
+**Riesgos:** quien tenga el dispositivo desbloqueado y sin Internet puede ver el entrenamiento abierto sin escribir la contraseña (igual que con la sesión iniciada). La pantalla guardada reutiliza el mismo código de seguridad (nonce) hasta que se actualiza; no contiene datos ni texto de terceros.
 
 ## Etapa 6.4: cuentas (a medias)
 **Objetivo:** eliminar cuenta, pedir la contraseña actual al cambiarla y recuperar la contraseña por correo.
@@ -155,6 +174,7 @@ Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro interm
 [Límites de Supabase](https://supabase.com/docs/guides/platform/billing-faq) · [tamaño de la base de datos](https://supabase.com/docs/guides/platform/database-size) · [control de costes](https://supabase.com/docs/guides/platform/cost-control) · [copias de seguridad](https://supabase.com/docs/guides/platform/backups) · [límites de acceso](https://supabase.com/docs/guides/auth/rate-limits) · [pausa de proyectos](https://supabase.com/docs/guides/deployment/going-into-prod) · [plan Hobby](https://vercel.com/docs/plans/hobby) · [condiciones de Vercel](https://vercel.com/legal/terms) · [Spend Management](https://vercel.com/docs/spend-management) · [límite de peticiones](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) · [DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation)
 
 ## Siguiente
-Terminar la 6.4:
-1. Ver la pantalla de eliminar cuenta (hace falta que el propietario inicie sesión), sin pulsar el botón final.
-2. El propietario activa «Require current password when updating» (Authentication → Sign In / Providers → Email) y la verificación en dos pasos.
+Terminar la 6.4 y la 6.5 (necesitan que el propietario inicie sesión):
+1. Ver la pantalla de eliminar cuenta, sin pulsar el botón final.
+2. Con un entrenamiento de prueba: cortar la conexión, apuntar una serie, recuperarla y comprobar que llega a Supabase.
+3. El propietario activa «Require current password when updating» (Authentication → Sign In / Providers → Email) y la verificación en dos pasos.

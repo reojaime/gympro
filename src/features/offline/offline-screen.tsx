@@ -1,0 +1,56 @@
+"use client";
+
+import { CloudOff } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Logger } from "@/features/workouts/logger";
+import { loadSnapshot, type Snapshot } from "./snapshot";
+
+/** Lo que se ve al abrir la aplicación sin Internet: el entrenamiento guardado aquí. */
+export function OfflineScreen() {
+  const [saved, setSaved] = useState<Snapshot | null | undefined>(undefined);
+  const [online, setOnline] = useState(false);
+
+  useEffect(() => {
+    // Se lee una sola vez: después manda la pantalla del entrenamiento.
+    const first = window.setTimeout(() => setSaved(loadSnapshot()), 0);
+    const back = () => setOnline(true);
+    const lost = () => setOnline(false);
+    window.addEventListener("online", back);
+    window.addEventListener("offline", lost);
+    return () => {
+      window.clearTimeout(first);
+      window.removeEventListener("online", back);
+      window.removeEventListener("offline", lost);
+    };
+  }, []);
+
+  if (saved === undefined) return <p className="text-muted">Cargando…</p>;
+
+  return (
+    <>
+      <div className="card mx-auto flex w-full max-w-3xl flex-col gap-2 p-4">
+        <p role="status" className="flex items-center gap-2 font-semibold">
+          <CloudOff aria-hidden className="shrink-0 text-danger" size={20} />
+          {online ? "Parece que ya hay conexión." : "Sin conexión."}
+        </p>
+        <p className="text-sm text-muted">
+          {saved
+            ? "Puedes seguir apuntando series: se guardan en este dispositivo y se envían al volver Internet. Para finalizar el entrenamiento hace falta conexión."
+            : "No hay ningún entrenamiento abierto guardado en este dispositivo. Para ver lo demás hace falta Internet."}
+        </p>
+        {/* Navegación completa a propósito: pide la página al servidor. */}
+        <a href={saved ? `/entrenar/${saved.workout.session.id}` : "/inicio"} className="btn">
+          Volver a la aplicación
+        </a>
+      </div>
+      {saved && (
+        <Logger
+          userId={saved.userId}
+          initial={saved.workout}
+          history={saved.history}
+          library={saved.library}
+        />
+      )}
+    </>
+  );
+}

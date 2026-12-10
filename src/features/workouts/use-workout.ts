@@ -14,7 +14,7 @@ import {
   saveQueue,
   type Change,
 } from "./queue";
-import { createRetry, RETRY_TICK_MS } from "./retry";
+import { createRetry, failureKind, RETRY_TICK_MS } from "./retry";
 import { useTabLock } from "./tab-lock";
 import type { ExerciseRow, SetRow, Workout } from "./types";
 
@@ -96,9 +96,9 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       let result: SaveResult;
       try {
         result = await saveChange(userId, sessionId, change);
-      } catch {
+      } catch (error) {
         retry.failed();
-        setProblem(navigator.onLine ? "error" : "offline");
+        setProblem(failureKind(error, navigator.onLine));
         return false;
       }
       // Otra pestaña tomó el relevo mientras se esperaba: la respuesta ya no es
@@ -165,6 +165,8 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       setDamaged(damagedQueue(userId, sessionId) !== null);
       setQueue(saved);
       setWorkout((w) => applyQueue(w, saved));
+      // Abierto ya sin red: no habrá evento "offline" que lo avise.
+      if (!navigator.onLine) setProblem("offline");
       void sync();
     }, 0);
     const online = () => {
