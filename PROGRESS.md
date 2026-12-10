@@ -2,14 +2,15 @@
 - Fase 1: cerrada.
 - Fase 2: aprobada por el propietario el 2026-12-09.
 - Fase 3 (rama `fase-3`): correcciones de la revisión hechas (134/134, build, audit 0, 11/11 en Supabase real; detalle en REVIEW.md). Aislamiento comprobado también en pantalla con la segunda cuenta. **Aprobada** el 2026-12-09. Respaldada en GitHub.
-- Fase 4 (rama `fase-4`): registro de entrenamientos terminado y probado (175/175, build, audit 0, migración aplicada; detalle en REVIEW.md). Respaldada en GitHub (2026-12-09). Después, cinco correcciones de interfaz (`de96403`, 179/179), subidas a GitHub. Revisión independiente: aprobación funcional con correcciones de fiabilidad, hechas el 2026-12-10 (214/214). Cierre el 2026-12-10: migración `workout_reliability` aplicada, concurrencia real y cambio de cuenta comprobados (216/216, build, audit 0; detalle en REVIEW.md). Respaldada en GitHub (2026-12-10). **Pendiente:** aprobación del propietario.
-- Fases 5–6: pendientes.
+- Fase 4 (rama `fase-4`): registro de entrenamientos terminado y probado (175/175, build, audit 0, migración aplicada; detalle en REVIEW.md). Respaldada en GitHub (2026-12-09). Después, cinco correcciones de interfaz (`de96403`, 179/179), subidas a GitHub. Revisión independiente: aprobación funcional con correcciones de fiabilidad, hechas el 2026-12-10 (214/214). Cierre el 2026-12-10: migración `workout_reliability` aplicada, concurrencia real y cambio de cuenta comprobados (216/216, build, audit 0; detalle en REVIEW.md). Respaldada en GitHub (2026-12-10). **Aprobada** el 2026-12-10.
+- Fase 5 (rama `fase-5`): historial, calendario, ficha y gráficos por ejercicio, récords, inicio nuevo y exportación CSV/JSON. Migración `history_stats` aplicada; 255/255, build, audit 0; probada en la app (detalle en REVIEW.md). **Sin subir a GitHub. Pendiente:** aprobación del propietario.
+- Fase 6: pendiente. No empezar sin aprobación.
 - Preferencia permanente: **sin métricas de volumen** (kg × repeticiones) en ninguna fase.
 - Importar rutinas de Gemini u otra IA (JSON y CSV): requisito registrado el 2026-12-09, **sin programar**. **Obligatorio** antes de la publicación definitiva, como extensión de rutinas. Hecho: requisito, formato y prompt (`docs/importar-rutinas.md`). Pendiente: lectura y validación, alias de ejercicios (migración nueva), resolución manual, vista previa, guardado transaccional y pruebas.
 
 ## Supabase
 Proyecto de pruebas `gympro` (ref `pdxrlickzbayqmjyxjia`, eu-central-1, gratuito). Registro cerrado, contraseña mínima 12, 2 cuentas.
-Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`, `20261209200740_exercise_library`, `20261209200753_routine_functions`, `20261209203424_routine_reliability`, `20261209222403_workout_logging`, `20261209232619_workout_reliability`. No añadir a la segunda persona como miembro de la organización.
+Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`, `20261209200740_exercise_library`, `20261209200753_routine_functions`, `20261209203424_routine_reliability`, `20261209222403_workout_logging`, `20261209232619_workout_reliability`, `20261210000636_history_stats`. No añadir a la segunda persona como miembro de la organización.
 
 ## Antes de publicar
 - Envío de correo propio; poner `EMAIL_RECOVERY_ENABLED = true` y probar la recuperación (comprobar que el token trae `amr` = `recovery`).
@@ -33,3 +34,4 @@ Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`,
 - Perfil: nombre y modo claro/oscuro. La unidad lb no se ofrece todavía.
 - Entrenamientos: cola local por usuario y sesión; cada cambio lleva versión e identificador de operación (`apply_workout_change`). Récords calculados al consultar (`exercise_history`).
 - Un entrenamiento se edita en una sola pestaña (Web Locks). Una serie hecha exige peso salvo con peso corporal (trigger en la base de datos).
+- Historial y estadísticas: funciones SQL de solo lectura (`history_sessions`, `workout_records`, `exercise_marks`); nada precalculado. Zona horaria por cookie `tz`. Gráfico propio en SVG, sin librería.

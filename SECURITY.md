@@ -9,6 +9,12 @@
 - Solo una pestaña edita cada entrenamiento. Es una protección contra pérdida de datos, no un control de acceso.
 - Las reglas de datos no dependen de la interfaz: el peso obligatorio se comprueba con un trigger y los conflictos en `apply_workout_change` (migración `workout_reliability`).
 
+## Historial y exportación (fase 5)
+- Las consultas usan la sesión de la persona y funciones `security invoker`: RLS decide qué filas ven. Sin permiso para anónimos y sin claves administrativas.
+- La descarga exige sesión, no se guarda en cachés (`private, no-store`) y no incluye correo, contraseñas, tokens ni identificadores. Las notas se pueden excluir.
+- En CSV se neutraliza el texto que una hoja de cálculo interpretaría como fórmula.
+- La aplicación no envía datos a ningún servicio de IA: la persona descarga el archivo y decide qué hacer con él.
+
 ## Pendiente
 - Antes de publicar: correo propio y recuperación de contraseña, «Require current password when updating», 2FA.
 - Fase 6: CSP completa, límites de acceso, revisión de dependencias, copias de seguridad y restauración probada, pruebas en dispositivos físicos.

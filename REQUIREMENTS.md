@@ -33,6 +33,16 @@ Requisitos del propietario del 2026-12-09. Completan los puntos del MVP.
 - Los datos locales ilegibles no se descartan en silencio.
 - Ante un conflicto se muestran, cuando se puede, el valor local y el guardado. La primera sesión de un ejercicio fija la marca sin celebrar récord.
 
+## Historial, estadísticas y exportación (fase 5)
+Requisitos del propietario del 2026-12-10. Sin métricas de volumen (ver la preferencia de arriba).
+- Historial de todos los entrenamientos completados, con filtros por fechas, rutina, entrenamientos libres y ejercicio, y búsqueda. Se conserva aunque la rutina cambie o se borre.
+- Calendario mensual con días entrenados y frecuencia semanal, en la zona horaria de la persona. Los cancelados no cuentan.
+- Ficha por ejercicio (prioridad alta): primera y última vez, número de entrenamientos, récords, todas las series, notas y RIR/RPE. Ligada al ejercicio y al usuario; sigue disponible si se archiva.
+- Gráficos: peso máximo, repeticiones, repeticiones con un peso y 1RM estimado (solo donde tenga sentido y señalado como estimación). Periodos de 1, 3, 6 meses, 1 año y todo, con fechas reales y sin puntos inventados.
+- Récords por ejercicio y recientes, sin mezclar tipos de carga y con las reglas de la fase 4.
+- Inicio: entrenamiento en curso o botón de entrenar, último entrenamiento, rutinas, cuenta semanal y mensual, últimos récords.
+- Exportar en CSV y JSON solo los datos propios (un ejercicio, un periodo, un entrenamiento o todo), con opción de excluir notas. Sin correos, contraseñas ni identificadores. No se envía nada a servicios externos.
+
 ## Aplazado a la fase 6
 - Abrir y recargar la aplicación sin Internet, y recuperar el entrenamiento offline mediante la PWA.
 - Sonido, vibración y notificaciones con la pantalla apagada: limitados por el navegador.
@@ -54,7 +64,7 @@ Requisito añadido por el propietario el 2026-12-09. Extensión de la gestión d
 - Se ejecuta con los permisos del usuario (RLS); nada importado es visible para otra cuenta.
 
 ## Futuro, no programar aún
-Importar rutinas desde texto libre, 1RM, progresión inteligente, superseries/dropsets avanzados, calculadora de discos, calendario, cardio, medidas y fotografías, nutrición, offline integral, PDF, panel admin comercial, registro público, planes y suscripciones.
+Importar rutinas desde texto libre, progresión inteligente, superseries/dropsets avanzados, calculadora de discos, cardio, medidas y fotografías, nutrición, offline integral, PDF, panel admin comercial, registro público, planes y suscripciones.
 
 ## Aceptación final MVP
 Dos cuentas reales de prueba sin acceso cruzado; crear rutina en PC, entrenar en móvil, recuperar tras cierre y desconexión, comprobar en PC las mismas series sin duplicados; historial no alterado por cambios de rutina; exportación y borrado controlado; instalación y pruebas en dispositivos reales; backup/restauración documentados.

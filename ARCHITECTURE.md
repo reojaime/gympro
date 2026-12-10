@@ -1,5 +1,5 @@
 # Arquitectura — propuesta aprobada en dirección, pendiente de validación técnica
-Next.js App Router + TypeScript + Tailwind CSS + shadcn/ui (si aporta valor), Zod, Recharts y Lucide. Supabase PostgreSQL/Auth con cliente SSR compatible; GitHub privado; Vercel; PWA. No microservicios ni Redux por defecto. Verificar versiones estables y Node LTS compatible antes de instalar. Región Supabase Frankfurt (eu-central-1) y funciones Vercel Frankfurt (fra1), verificando opciones actuales y residencia de servicios auxiliares. No equivale por sí solo a cumplir RGPD.
+Next.js App Router + TypeScript + Tailwind CSS + shadcn/ui (si aporta valor), Zod y Lucide (los gráficos son SVG propio; Recharts no se ha necesitado). Supabase PostgreSQL/Auth con cliente SSR compatible; GitHub privado; Vercel; PWA. No microservicios ni Redux por defecto. Verificar versiones estables y Node LTS compatible antes de instalar. Región Supabase Frankfurt (eu-central-1) y funciones Vercel Frankfurt (fra1), verificando opciones actuales y residencia de servicios auxiliares. No equivale por sí solo a cumplir RGPD.
 
 ## Modelo inicial
 - profiles (id = auth.users.id, nombre, unidades, fechas)

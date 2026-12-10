@@ -1,6 +1,6 @@
 # GYMPRO
 
-Registro de entrenamientos (PWA en construcción). Estado: **Fase 4** — acceso, inicio, biblioteca de ejercicios, rutinas, perfil y registro de entrenamientos en directo con historial y récords por ejercicio, adaptado a móvil, tableta y PC. La importación de rutinas está definida en [docs/importar-rutinas.md](docs/importar-rutinas.md), sin programar.
+Registro de entrenamientos (PWA en construcción). Estado: **Fase 5** — acceso, inicio, biblioteca de ejercicios, rutinas, perfil, registro de entrenamientos en directo, historial, calendario, evolución y récords por ejercicio y exportación de tus datos en CSV o JSON, adaptado a móvil, tableta y PC. La importación de rutinas está definida en [docs/importar-rutinas.md](docs/importar-rutinas.md), sin programar.
 
 ## Requisitos
 - Node.js 22.12 o superior (probado con 24.15) y Git.
@@ -92,7 +92,7 @@ No borres y vuelvas a crear el usuario: **se perderían todos sus datos**.
 
 ```
 src/app/            páginas
-src/features/       acceso, ejercicios, rutinas, entrenamientos y perfil
+src/features/       acceso, ejercicios, rutinas, entrenamientos, estadísticas y perfil
 src/components/     piezas de interfaz compartidas
 src/lib/            configuración y cliente de Supabase
 src/proxy.ts        protege las rutas privadas y renueva la sesión
