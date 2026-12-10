@@ -1,50 +1,68 @@
-# Fase 5: última corrección
+# Fase 5: última corrección, verificada en Supabase real
 
-2026-12-10 · rama `fase-5` · corrección en `bcaa732` · diff solo de esta corrección (desde `c016216`): `revision-fase-5-correccion.diff` · **pendiente de revisión independiente y aprobación del propietario**. Sin subir a GitHub.
+2026-12-10 · rama `fase-5` · corrección en `bcaa732` · diff de la corrección desde `c016216`: `revision-fase-5-correccion.diff` · **pendiente de revisión independiente y aprobación del propietario**. Sin subir a GitHub.
 
 El informe completo de la fase 5 está en Git: `git show c016216:REVIEW.md`.
 
-## Estado
-| | |
+## Qué se corrigió
+1. **Récords del mismo peso en un entrenamiento.** Con 70 kg × 8 antes y después 75 × 8 y 75 × 10, `per_weight` agrupaba sin `kind` y se perdía el récord de peso. Ahora `kind` entra en el `distinct on`: como mucho un récord de cada tipo por peso y entrenamiento.
+2. **El mismo fallo en TypeScript** (`achievedRecords`, resumen del entrenamiento). Corregido.
+3. Sin «·» suelto cuando un récord no tiene marca anterior; con el mismo peso se lista primero el de peso.
+4. **Exportación:** `desde` o `hasta` no válidas devuelven 400 en vez de exportarlo todo.
+
+`previous`: en el récord de peso es el peso anterior; en el de repeticiones, las repeticiones anteriores con ese peso, o `NULL` (sin comparación) si ese peso no se había usado.
+
+## Migración en Supabase (autorizada)
+| Paso | Resultado |
 |---|---|
-| Corrección en código y pruebas locales | Hecho |
-| Migración `20261210090000_records_per_kind` en Supabase | **Sin aplicar: falta autorización** |
-| Comprobación de la función en Supabase real y de las pantallas | Pendiente de lo anterior |
+| Proyecto | `gympro` (`pdxrlickzbayqmjyxjia`), activo; la aplicación local apunta a él |
+| Historial antes | 8 migraciones, hasta `history_stats` |
+| Aplicada | Solo `records_per_kind`; historial después: 9 |
+| Nombre | Supabase le asignó `20261210090754` (antes `20261210090000`); se renombró el archivo local, sin cambiar su contenido |
+| Función remota frente a local | Idéntica (mismo hash de la definición completa). `exercise_marks` e `history_sessions`, sin cambios |
+| `SECURITY INVOKER` y `search_path` | Sí; `search_path` vacío |
+| Permisos de ejecución | `authenticated`: sí. `anon` y `PUBLIC`: no |
+| Asesor de seguridad | Solo el aviso ya conocido de contraseñas filtradas (función de pago) |
 
-Hasta aplicar la migración, inicio, récords, historial y ficha de ejercicio siguen usando la función antigua.
+## Aislamiento entre las dos cuentas (base de datos real)
+Datos temporales en ambas cuentas dentro de una transacción que se deshace, actuando como cada una con su rol y RLS.
 
-## 1. Récords del mismo peso en un entrenamiento
-**Fallo confirmado.** Con 70 kg × 8 antes y hoy 75 × 8 y 75 × 10, `per_weight` agrupaba sin `kind` y dejaba solo el de repeticiones: el récord de peso se perdía.
+| Comprobación | Cuenta 1 | Cuenta 2 |
+|---|---|---|
+| Sus récords de sentadilla | 75 × 8 (peso, antes 70) y 75 × 10 (repeticiones, sin anterior) | 210 × 5 (peso, antes 200) y 210 × 7 (repeticiones, sin anterior) |
+| Récords, historial, entrenamientos, series y rutinas de la otra | 0 | 0 |
+| Intentar modificar series o borrar entrenamientos de la otra | 0 filas | 0 filas |
 
-- Migración nueva con `create or replace function`. Único cambio en la consulta: `kind` entra en el `distinct on` y en su `order by`. Sigue habiendo como mucho un récord de cada tipo por peso y entrenamiento. Conserva `security invoker`, `search_path = ''`, RLS y ejecución solo para `authenticated`.
-- **El mismo fallo estaba en TypeScript** (`achievedRecords`, resumen de cada entrenamiento). Corregido igual.
-- `previous`: en el récord de peso es el peso anterior (70). En el de repeticiones son las repeticiones anteriores **con ese peso** en entrenamientos previos; si ese peso no se había usado nunca, es `NULL` y no se muestra comparación. Las pantallas dejaban un «·» suelto en ese caso; corregido.
-- Con el mismo peso, las listas muestran primero el de peso y después el de repeticiones.
+Sin sesión (`anon`): permiso denegado.
 
-## 2. Fechas no válidas al exportar
-`desde` o `hasta` mal escritas se ignoraban y se exportaba todo. Ahora devuelven **400**, como ya hacían ejercicio y entrenamiento. Vacías, válidas e invertidas funcionan como antes.
+## Pantallas
+Con dos entrenamientos temporales (70 × 8; una semana después 75 × 8 y 75 × 10), a 390 px.
 
-## Pruebas nuevas (8)
-Las de récords se ejecutaron antes de corregir y fallaban solo con el récord de repeticiones.
+| Pantalla | Resultado |
+|---|---|
+| Inicio | Los dos récords |
+| Historial | Los dos en el entrenamiento, primero el de peso |
+| Récords | Los dos; «antes 70 kg» solo en el de peso |
+| Ficha del ejercicio | Los dos en «Cómo has ido mejorando»; marca 75 × 10 |
+| Resumen del entrenamiento | Los dos, etiquetados «más peso» y «más repeticiones con ese peso» |
 
-- Base de datos (4): aparecen los dos, uno de cada tipo y sin duplicados con cuatro series; `previous` correcto y `NULL` sin referencia; la segunda cuenta no los ve ni los altera; se recalculan al corregir y al borrar.
-- Resumen del entrenamiento (1): enseña los dos.
-- Exportación (3): fechas no válidas, otros filtros no válidos, y vacías, válidas e invertidas.
+Capturas: `capturas/capturas-fase-5-correccion.zip` (nombre sustituido y datos personales desenfocados).
+
+## Datos
+Los registros temporales se borraron. Las 10 tablas tienen el mismo número de filas y la misma huella que antes de empezar, incluidos el entrenamiento y las rutinas personales creados por el propietario. No queda ninguna fila temporal.
 
 ## Resultados locales
 - `npm run check` (lint, tipos, pruebas, build): correcto, **263/263**.
 - Pruebas SQL (`supabase/tests`): **145/145**.
 - `npm audit`: 0 vulnerabilidades. Sin dependencias nuevas.
 - Migraciones anteriores sin modificar.
-- Exportación en la app: 400 con fecha, ejercicio o entrenamiento no válidos; 200 con fechas vacías, válidas e invertidas.
+- 8 pruebas nuevas: 4 de base de datos (los dos récords sin duplicados, `previous`, aislamiento, recálculo al corregir y borrar), 1 del resumen y 3 de la exportación.
+- Exportación en la aplicación: 400 con fecha, ejercicio o entrenamiento no válidos; 200 con fechas vacías, válidas e invertidas.
 
 ## No probado
-- La función corregida en Supabase real.
-- Inicio, récords, historial y ficha con dos récords del mismo peso (se ha revisado el código; falta verlo en pantalla).
-- Lo ya indicado en el informe anterior: móvil físico, sin Internet, interfaz con la segunda cuenta.
+Móvil físico, uso sin Internet y la interfaz iniciando sesión con la segunda cuenta (su aislamiento sí se probó en la base de datos).
 
 ## Siguiente
-1. Con autorización: aplicar la migración, renombrar el archivo al número que asigne Supabase, comparar la función y sus permisos con la local, probar el aislamiento y ver las pantallas con datos de prueba que se borran después.
-2. Revisión independiente y aprobación. La fase 6 no se empieza antes.
+Revisión independiente y aprobación del propietario. Después, subir `fase-5` solo con autorización. La fase 6 no se ha empezado.
 
-Sigue pendiente y es obligatorio antes de publicar: importar rutinas de Gemini u otra IA.
+Obligatorio antes de publicar: importar rutinas de Gemini u otra IA.
