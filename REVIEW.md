@@ -1,4 +1,4 @@
-# Fase 6: auditoría (6.1) y copias de seguridad (6.2)
+# Fase 6: auditoría (6.1), copias de seguridad (6.2) y protecciones (6.3)
 
 2026-12-10 · rama `fase-6` (parte de `fase-5`) · sin subir a GitHub · **no se ha cambiado nada en Supabase ni en Vercel** · pendiente de revisión y aprobación del propietario.
 
@@ -8,6 +8,30 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 - **No se ha encontrado ninguna forma de que una cuenta, o alguien sin cuenta, lea o cambie datos ajenos.**
 - Lo más urgente era que no había copias de seguridad: **ya hay una, y se ha comprobado que se restaura.**
 - Con los planes gratuitos actuales no puede llegar una factura inesperada; si se superan los límites, el servicio se pausa o se restringe.
+
+## Etapa 6.3: protecciones
+**Objetivo:** corregir los reintentos sin límite (P2) y la política de contenido incompleta (M3), y revisar los límites de peticiones.
+
+**Cambios:**
+- Un guardado que falla se reintenta a los 5, 10, 20, 40 segundos… hasta un máximo de 5 minutos (menos de 300 intentos al día por pestaña; antes unas 17.000). No se rinde, y empieza de nuevo al guardar algo o al volver la conexión. «Reintentar ahora» sigue siendo inmediato.
+- Política de contenido completa: solo se ejecutan los scripts marcados con un código distinto en cada visita, y el navegador solo puede hablar con la propia aplicación.
+- Archivos: `src/features/workouts/retry.ts` y `use-workout.ts`, `src/lib/csp.ts`, `src/proxy.ts`, `next.config.ts`, `tests/retry.test.ts`, `tests/csp.test.ts`. Sin migraciones ni cambios en Supabase.
+
+**Resultados:**
+- `npm run typecheck`, `lint` y `build` sin errores; `npm test` 282/282 (10 nuevas).
+- Versión de producción en el navegador: inicio, récords, rutinas, resumen de entrenamiento y gráfico funcionan sin errores. Un script inyectado a propósito y un envío a otra web quedaron **bloqueados**. La versión de desarrollo también funciona.
+- Reintentos medidos con un cambio de prueba que el servidor rechaza antes de guardar nada: intentos a los 1, 6, 16, 36 y 76 segundos (antes habrían sido unos 20). Los entrenamientos en Supabase siguen idénticos a la copia.
+
+**Límites revisados (sin cambios):**
+| Qué | Cómo está |
+|---|---|
+| Tamaño de las peticiones | Máximo de 1 MB (Next.js); textos con longitud máxima en la app y en la base de datos |
+| Listas largas | Historial de 15 en 15; la exportación lee por bloques de 500 |
+| Peticiones repetidas | Cada cambio lleva un identificador: no se duplica |
+| Consultas lentas | La base de datos las corta a los 8 segundos |
+| Intentos de acceso | Límite propio de Supabase; el adicional (M2) se configura en Vercel, en la 6.8 |
+
+**No probado:** inicio de sesión y formularios con la política nueva en producción, y navegadores de móvil (6.8).
 
 ## Etapa 6.2: copias de seguridad
 **Objetivo:** una copia sin coste, que no se dé por válida hasta restaurarla.
@@ -38,15 +62,15 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 | # | Riesgo | Gravedad | Probabilidad | Medida correctora | Coste | Estado |
 |---|---|---|---|---|---|---|
 | P1 | Sin copias de seguridad: el plan gratuito de Supabase no ofrece copias descargables. Un borrado accidental no se puede deshacer. | Alta | Baja | Copia propia periódica y restauración probada | 0 € | **Resuelto (6.2)**; hay que repetirla cada semana |
-| P2 | Un guardado que falla se reintenta cada 5 s sin límite (`src/features/workouts/use-workout.ts:176`). Una pestaña olvidada haría unas 17.000 peticiones al día: en un mes, la mitad de las invocaciones incluidas en Vercel. | Media | Baja | Esperas cada vez más largas y un tope | 0 € | Pendiente (6.3) |
+| P2 | Un guardado que falla se reintenta cada 5 s sin límite (`src/features/workouts/use-workout.ts:176`). Una pestaña olvidada haría unas 17.000 peticiones al día: en un mes, la mitad de las invocaciones incluidas en Vercel. | Media | Baja | Esperas cada vez más largas y un tope | 0 € | **Resuelto (6.3)** |
 | P3 | Quien olvide su contraseña no puede recuperarla solo (no hay envío de correo). | Media | Media | Correo propio y activar la recuperación | 0 € o un dominio | Pendiente (6.4) |
 
 ### Mejoras preventivas
 | # | Riesgo | Gravedad | Probabilidad | Medida correctora | Coste | Estado |
 |---|---|---|---|---|---|---|
 | M1 | Quien entre en tu cuenta de Supabase, GitHub o Vercel lo controla todo. No he podido comprobar si tienen verificación en dos pasos. | Alta | Baja | Activarla en las tres | 0 € | **Pendiente: lo haces tú** |
-| M2 | El inicio de sesión pasa por el servidor, así que Supabase ve todos los intentos desde la misma dirección. Alguien insistiendo podría bloquearos el acceso un rato. (Adivinar una contraseña de 12 caracteres sigue siendo impracticable.) | Media | Baja | Regla de límite de intentos en el cortafuegos de Vercel (una incluida gratis) | 0 € | Pendiente (6.3 y 6.8) |
-| M3 | La política de contenido del navegador (CSP) no limita qué scripts pueden ejecutarse. No se ha encontrado ninguna vía para inyectarlos. | Media | Baja | Completar la CSP | 0 € | Pendiente (6.3) |
+| M2 | El inicio de sesión pasa por el servidor, así que Supabase ve todos los intentos desde la misma dirección. Alguien insistiendo podría bloquearos el acceso un rato. (Adivinar una contraseña de 12 caracteres sigue siendo impracticable.) | Media | Baja | Regla de límite de intentos en el cortafuegos de Vercel (una incluida gratis) | 0 € | Pendiente (6.8) |
+| M3 | La política de contenido del navegador (CSP) no limita qué scripts pueden ejecutarse. No se ha encontrado ninguna vía para inyectarlos. | Media | Baja | Completar la CSP | 0 € | **Resuelto (6.3)** |
 | M4 | «Require current password when updating» sin activar (según el registro del proyecto): con una sesión robada se podría cambiar la contraseña saltándose la aplicación. | Media | Baja | Activarlo y probarlo | 0 € | Pendiente (6.4) |
 | M5 | Supabase puede pausar un proyecto gratuito con poca actividad durante 7 días; la aplicación deja de funcionar hasta reactivarlo. | Baja | Baja si entrenáis cada semana | Reactivarlo desde el panel | 0 € | Se propone aceptarlo |
 | M6 | Protección contra contraseñas filtradas desactivada (**único aviso del Security Advisor**). | Baja | Baja | Contraseñas largas y no repetidas | Activarla exige plan Pro (25 US$/mes) | Se propone aceptarlo |
@@ -93,10 +117,8 @@ Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro interm
 - La cuenta de Vercel y la verificación en dos pasos de las tres plataformas.
 - La aplicación desplegada (todavía no existe).
 - No se han hecho pruebas de carga ni de ataques de volumen.
-- P2 se ha detectado leyendo el código; no se ha reproducido.
-
 ## Fuentes
 [Límites de Supabase](https://supabase.com/docs/guides/platform/billing-faq) · [tamaño de la base de datos](https://supabase.com/docs/guides/platform/database-size) · [control de costes](https://supabase.com/docs/guides/platform/cost-control) · [copias de seguridad](https://supabase.com/docs/guides/platform/backups) · [límites de acceso](https://supabase.com/docs/guides/auth/rate-limits) · [pausa de proyectos](https://supabase.com/docs/guides/deployment/going-into-prod) · [plan Hobby](https://vercel.com/docs/plans/hobby) · [condiciones de Vercel](https://vercel.com/legal/terms) · [Spend Management](https://vercel.com/docs/spend-management) · [límite de peticiones](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) · [DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation)
 
 ## Siguiente
-Etapa 6.3: protecciones (limitar los reintentos, completar la CSP, límites de peticiones). No se empieza sin autorización.
+Etapa 6.4: cuentas (correo propio y recuperación de contraseña, pedir la contraseña actual al cambiarla, eliminar cuenta). Toca ajustes de Supabase y puede necesitar un dominio de pago: no se empieza sin autorización.

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { contentSecurityPolicy } from "@/lib/csp";
 import { getSupabaseEnv } from "@/lib/env";
 import { isPublicPath } from "@/lib/routes";
 import { cookieOptions } from "@/lib/supabase/cookies";
@@ -9,8 +10,14 @@ import { cookieOptions } from "@/lib/supabase/cookies";
  * comprobación de cada página privada ni a RLS en la base de datos.
  */
 export async function proxy(request: NextRequest) {
-  // Ninguna respuesta dependiente de la sesión debe quedar en caché.
+  // Next lee la política de la petición para marcar sus propios scripts.
+  const nonce = btoa(crypto.randomUUID());
+  const policy = contentSecurityPolicy(nonce, process.env.NODE_ENV === "development");
+  request.headers.set("Content-Security-Policy", policy);
+
   const response = await handle(request);
+  response.headers.set("Content-Security-Policy", policy);
+  // Ninguna respuesta dependiente de la sesión debe quedar en caché.
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }

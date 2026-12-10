@@ -14,6 +14,7 @@ import {
   saveQueue,
   type Change,
 } from "./queue";
+import { createRetry, RETRY_TICK_MS } from "./retry";
 import { useTabLock } from "./tab-lock";
 import type { ExerciseRow, SetRow, Workout } from "./types";
 
@@ -67,6 +68,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
   const timer = useRef<number | undefined>(undefined);
   const confirmed = useRef(0);
   const locked = useRef(false);
+  const [retry] = useState(createRetry);
   const { state: tab, mine, take: takeOver } = useTabLock(`gympro:entreno:${sessionId}`);
   const owner = tab === "mine";
 
@@ -95,6 +97,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       try {
         result = await saveChange(userId, sessionId, change);
       } catch {
+        retry.failed();
         setProblem(navigator.onLine ? "error" : "offline");
         return false;
       }
@@ -102,9 +105,11 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       // cosa nuestra. La otra reenvía el cambio y el servidor no lo duplica.
       if (!mine.current) return false;
       if (result.result === "wrong_user" || result.result === "error") {
+        retry.failed();
         setProblem(result.result);
         return false;
       }
+      retry.reset();
       setProblem(null);
       confirmed.current++;
       if (result.result === "conflict") {
@@ -116,7 +121,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
         if (version) setWorkout((w) => withVersion(w, change, version));
       }
     }
-  }, [read, update, userId, sessionId, mine]);
+  }, [read, update, userId, sessionId, mine, retry]);
 
   /** Envía lo pendiente. Devuelve true solo si no queda nada sin guardar. */
   const flush = useCallback((): Promise<boolean> => {
@@ -163,6 +168,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       void sync();
     }, 0);
     const online = () => {
+      retry.reset();
       setProblem(null);
       void sync();
     };
@@ -173,17 +179,17 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     window.addEventListener("online", online);
     window.addEventListener("offline", offline);
     document.addEventListener("visibilitychange", visible);
-    const retry = window.setInterval(() => {
-      if (read().some((c) => !c.conflict)) void flush();
-    }, 5000);
+    const pending = window.setInterval(() => {
+      if (read().some((c) => !c.conflict) && retry.tick()) void flush();
+    }, RETRY_TICK_MS);
     return () => {
       window.clearTimeout(start);
-      window.clearInterval(retry);
+      window.clearInterval(pending);
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [owner, flush, read, refresh, userId, sessionId]);
+  }, [owner, flush, read, refresh, userId, sessionId, retry]);
 
   // Sin copia local, salir de la página perdería los cambios: que el navegador pregunte.
   const unsafe = !storageOk && queue.length > 0;
