@@ -3,6 +3,8 @@ import { PageHeader } from "@/components/ui";
 import { DeleteAccountForm } from "@/features/auth/delete-account-form";
 import { requireUser } from "@/features/auth/session";
 
+export const metadata = { title: "Eliminar cuenta" };
+
 export default async function DeleteAccountPage() {
   const user = await requireUser();
 

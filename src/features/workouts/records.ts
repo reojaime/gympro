@@ -98,6 +98,18 @@ export function shortSet(set: PastSet, loadType: LoadType) {
   return `${sign}${formatNumber(weight)}×${set.reps}`;
 }
 
+/** Nombre del botón «Anterior»: empieza por lo que se ve, para poder decirlo en voz alta. */
+export function copyPreviousLabel(previous: PastSet, loadType: LoadType, name: string) {
+  return `${shortSet(previous, loadType)}: copiar en ${name} la marca anterior`;
+}
+
+/** Qué se ha mejorado en un récord. */
+export function recordReason(kind: "weight" | "reps", loadType: LoadType) {
+  if (kind === "reps") return "más repeticiones con ese peso";
+  if (loadType === "assisted") return "menos ayuda";
+  return loadType === "bodyweight" ? "más lastre" : "más peso";
+}
+
 /**
  * Récords que se enseñan de un ejercicio. En asistidos gana la MENOR ayuda; con
  * peso corporal, sin lastre mandan las repeticiones.

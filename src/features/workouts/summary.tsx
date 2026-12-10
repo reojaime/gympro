@@ -9,6 +9,7 @@ import {
   elapsedSeconds,
   formatNumber,
   historyOf,
+  recordReason,
   setsOfExercise,
   totals,
 } from "./records";
@@ -100,13 +101,7 @@ export function Summary({
                   <li key={index}>
                     <strong>{exercise.name}</strong>: {describeSet(record, exercise.loadType)}{" "}
                     <span className="text-sm text-muted">
-                      (
-                      {record.kind === "reps"
-                        ? "más repeticiones con ese peso"
-                        : exercise.loadType === "assisted"
-                          ? "menos ayuda"
-                          : "más peso"}
-                      )
+                      ({recordReason(record.kind, exercise.loadType)})
                     </span>
                   </li>
                 ))}
@@ -123,7 +118,7 @@ export function Summary({
             <h2 className="font-bold">
               <Link
                 href={`/ejercicios/${exercise.exerciseId}/evolucion`}
-                className="underline decoration-accent underline-offset-4"
+                className="flex min-h-11 items-center underline decoration-accent underline-offset-4"
               >
                 {exercise.name}
               </Link>

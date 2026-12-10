@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { confirmEmailLink } from "@/features/auth/actions";
 import { EMAIL_RECOVERY_ENABLED } from "@/features/auth/recovery";
 
+export const metadata = { title: "Confirmar acceso" };
+
 /**
  * Destino de los enlaces de correo. Mostrar la página no consume el enlace (los
  * antivirus y filtros de correo los abren solos): hace falta pulsar el botón.

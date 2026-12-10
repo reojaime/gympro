@@ -14,6 +14,8 @@ const ERRORS: Record<string, string> = {
   vacio: "Ese día no tiene ejercicios. Añade alguno a la rutina antes de empezar.",
 };
 
+export const metadata = { title: "Entrenar" };
+
 export default async function TrainPage({
   searchParams,
 }: {

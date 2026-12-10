@@ -5,6 +5,8 @@ import { isId, param, type SearchParams } from "@/features/stats/filters";
 import { listCompleted } from "@/features/workouts/data";
 import { getTimeZone } from "@/lib/time-zone";
 
+export const metadata = { title: "Exportar mis datos" };
+
 export default async function ExportPage({
   searchParams,
 }: {

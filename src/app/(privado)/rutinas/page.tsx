@@ -27,6 +27,8 @@ function RoutineLink({ routine }: { routine: RoutineSummary }) {
   );
 }
 
+export const metadata = { title: "Rutinas" };
+
 export default async function RoutinesPage() {
   const routines = await listRoutines();
   const active = routines.filter((routine) => !routine.is_archived);

@@ -1,4 +1,4 @@
-# Fase 6: auditoría (6.1), copias (6.2), protecciones (6.3), cuentas (6.4) y sin Internet (6.5)
+# Fase 6: auditoría (6.1), copias (6.2), protecciones (6.3), cuentas (6.4), sin Internet (6.5) y accesibilidad (6.6)
 
 2026-12-10 · rama `fase-6` (parte de `fase-5`) · sin subir a GitHub · único cambio remoto: la migración `delete_account` en Supabase, con autorización (6.4); nada en Vercel · pendiente de revisión y aprobación del propietario.
 
@@ -8,6 +8,24 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 - **No se ha encontrado ninguna forma de que una cuenta, o alguien sin cuenta, lea o cambie datos ajenos.**
 - Lo más urgente era que no había copias de seguridad: **ya hay una, y se ha comprobado que se restaura.**
 - Con los planes gratuitos actuales no puede llegar una factura inesperada; si se superan los límites, el servicio se pausa o se restringe.
+
+## Etapa 6.6: accesibilidad
+**Objetivo:** que se pueda usar con teclado, lector de pantalla y poca vista, sin rediseñar. Detalle y obligaciones legales en [docs/accesibilidad.md](docs/accesibilidad.md).
+
+**Cambios** (sin migraciones, sin dependencias nuevas, nada remoto):
+- Un título propio en cada pantalla.
+- El elemento con el foco ya no queda tapado por la barra inferior ni por el descanso.
+- Corregidos: contraste del calendario, nombre del botón «Anterior», aviso de fin de descanso, foco al confirmar el final, enlaces pequeños, alto contraste de Windows y «reducir movimiento».
+- Los récords se explican igual en el resumen, la ficha del ejercicio y la pantalla de récords (detalle pendiente de la revisión de la fase 5).
+
+**Resultados:**
+- `npm run typecheck`, `lint` y `build` sin errores; `npm test` 347/347 (29 nuevas, que fallaban antes del cambio).
+- axe-core en el navegador, con la cuenta real y solo leyendo: tenía avisos en el calendario y en el botón «Anterior»; tras corregirlos, ninguno en las pantallas vueltas a revisar. La pantalla de entrenar se revisó con datos inventados.
+- Foco tapado: 30 de 186 controles en Ejercicios y 11 de 62 entrenando; ahora ninguno.
+
+**No probado:** con un lector de pantalla real, en móviles ni con Lighthouse.
+
+**Obligaciones:** hoy, uso privado, a mi entender no hay ninguna. Si se vende, la Ley 11/2023 exime a las microempresas que prestan servicios. No es asesoramiento legal.
 
 ## Etapa 6.5: sin Internet
 **Objetivo:** abrir y recargar la aplicación sin conexión y recuperar el entrenamiento. Uso y límites en [docs/sin-conexion.md](docs/sin-conexion.md).
@@ -176,5 +194,5 @@ Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro interm
 [Límites de Supabase](https://supabase.com/docs/guides/platform/billing-faq) · [tamaño de la base de datos](https://supabase.com/docs/guides/platform/database-size) · [control de costes](https://supabase.com/docs/guides/platform/cost-control) · [copias de seguridad](https://supabase.com/docs/guides/platform/backups) · [límites de acceso](https://supabase.com/docs/guides/auth/rate-limits) · [pausa de proyectos](https://supabase.com/docs/guides/deployment/going-into-prod) · [plan Hobby](https://vercel.com/docs/plans/hobby) · [condiciones de Vercel](https://vercel.com/legal/terms) · [Spend Management](https://vercel.com/docs/spend-management) · [límite de peticiones](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) · [DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation)
 
 ## Siguiente
-- Etapa 6.6 (accesibilidad), cuando el propietario la autorice.
+- Etapa 6.7 (privacidad), cuando el propietario la autorice.
 - Pendiente del propietario: verificación en dos pasos en Supabase, GitHub y Vercel (M1).

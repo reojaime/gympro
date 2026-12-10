@@ -3,6 +3,8 @@ import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/features/auth/session";
 import { ExerciseForm } from "@/features/exercises/exercise-form";
 
+export const metadata = { title: "Nuevo ejercicio" };
+
 export default async function NewExercisePage() {
   await requireUser();
   return (

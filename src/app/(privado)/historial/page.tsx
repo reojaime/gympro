@@ -18,6 +18,8 @@ import { getTimeZone } from "@/lib/time-zone";
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
+export const metadata = { title: "Historial" };
+
 export default async function HistoryPage({
   searchParams,
 }: {
@@ -234,7 +236,7 @@ function WorkoutCard({
               <div key={exercise.rowId} className="min-w-0">
                 <Link
                   href={`/ejercicios/${exercise.exerciseId}/evolucion`}
-                  className="font-semibold break-words underline decoration-accent underline-offset-4"
+                  className="inline-block py-1 font-semibold break-words underline decoration-accent underline-offset-4"
                 >
                   {exercise.name}
                 </Link>

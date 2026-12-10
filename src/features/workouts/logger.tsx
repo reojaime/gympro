@@ -300,10 +300,10 @@ export function Logger({
           Terminar de corregir
         </button>
       ) : confirm ? (
-        <div className="card flex flex-col gap-3 p-4">
+        <div role="group" aria-labelledby="confirmar" className="card flex flex-col gap-3 p-4">
           {confirm === "completed" ? (
             <>
-              <p className="text-lg font-bold">¿Finalizar el entrenamiento?</p>
+              <p id="confirmar" className="text-lg font-bold">¿Finalizar el entrenamiento?</p>
               <p className="text-sm text-muted">
                 {summary.sets} {summary.sets === 1 ? "serie hecha" : "series hechas"}.
                 {summary.pending > 0 &&
@@ -317,7 +317,7 @@ export function Logger({
             </>
           ) : (
             <>
-              <p className="text-lg font-bold">¿Cancelar el entrenamiento?</p>
+              <p id="confirmar" className="text-lg font-bold">¿Cancelar el entrenamiento?</p>
               <p className="text-sm text-muted">
                 No contará en el historial ni en los récords.
               </p>
@@ -338,7 +338,8 @@ export function Logger({
           >
             {busy ? "Guardando…" : confirm === "completed" ? "Sí, finalizar" : "Sí, cancelarlo"}
           </button>
-          <button type="button" disabled={busy} onClick={() => setConfirm(null)} className="btn">
+          {/* El foco entra en la pregunta, sobre la opción que no cambia nada. */}
+          <button type="button" autoFocus disabled={busy} onClick={() => setConfirm(null)} className="btn">
             Seguir entrenando
           </button>
         </div>

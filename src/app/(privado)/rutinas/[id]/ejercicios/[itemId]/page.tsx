@@ -4,6 +4,8 @@ import { removeExercise } from "@/features/routines/actions";
 import { exerciseName, getRoutine } from "@/features/routines/data";
 import { TargetForm } from "@/features/routines/forms";
 
+export const metadata = { title: "Ejercicio de la rutina" };
+
 export default async function RoutineExercisePage({
   params,
 }: {

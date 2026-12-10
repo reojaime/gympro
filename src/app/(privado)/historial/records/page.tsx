@@ -5,10 +5,12 @@ import { listMarks, listRecords } from "@/features/stats/data";
 import { previousText } from "@/features/stats/evolution";
 import { HistoryHeader } from "@/features/stats/history-header";
 import { RecordBrowser, type ExerciseRecords } from "@/features/stats/record-browser";
-import { describeSet, headlineRecords } from "@/features/workouts/records";
+import { describeSet, headlineRecords, recordReason } from "@/features/workouts/records";
 import { getTimeZone } from "@/lib/time-zone";
 
 const LOAD_NOTES = { external: "con peso", bodyweight: "peso corporal", assisted: "asistido" };
+
+export const metadata = { title: "Récords" };
 
 export default async function RecordsPage() {
   const [recent, marks, timeZone] = await Promise.all([
@@ -83,7 +85,9 @@ export default async function RecordsPage() {
                         <span className="block font-semibold break-words">{record.exerciseName}</span>
                         <strong className="tabular-nums">{describeSet(record, record.loadType)}</strong>
                         <span className="block text-sm text-muted">
-                          {[day(record.at), previousText(record)].filter(Boolean).join(" · ")}
+                          {[day(record.at), recordReason(record.kind, record.loadType), previousText(record)]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </span>
                       </span>
                     </Link>

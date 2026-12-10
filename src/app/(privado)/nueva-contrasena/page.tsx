@@ -1,6 +1,8 @@
 import { NewPasswordForm } from "@/features/auth/new-password-form";
 import { requireRecovery } from "@/features/auth/session";
 
+export const metadata = { title: "Nueva contraseña" };
+
 export default async function NewPasswordPage() {
   await requireRecovery();
 

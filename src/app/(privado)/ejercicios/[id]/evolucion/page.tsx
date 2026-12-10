@@ -13,10 +13,12 @@ import { previousText, supportsOneRm } from "@/features/stats/evolution";
 import { EvolutionChart } from "@/features/stats/evolution-chart";
 import { param, type SearchParams } from "@/features/stats/filters";
 import { SetList } from "@/features/stats/set-list";
-import { describeSet, formatNumber, headlineRecords } from "@/features/workouts/records";
+import { describeSet, formatNumber, headlineRecords, recordReason } from "@/features/workouts/records";
 import { getTimeZone } from "@/lib/time-zone";
 
 const STEP = 10;
+
+export const metadata = { title: "Evolución del ejercicio" };
 
 export default async function ExerciseEvolutionPage({
   params,
@@ -146,7 +148,7 @@ export default async function ExerciseEvolutionPage({
                     <p key={label}>
                       <span className="block text-sm text-muted">{label}</span>
                       <strong className="text-2xl tabular-nums">{describeSet(mark, loadType)}</strong>
-                      <Link href={`/entrenar/${mark.sessionId}`} className="block text-sm underline">
+                      <Link href={`/entrenar/${mark.sessionId}`} className="flex min-h-11 items-center text-sm underline">
                         {day(mark.at)}
                       </Link>
                     </p>
@@ -170,7 +172,7 @@ export default async function ExerciseEvolutionPage({
                           <td className="py-2 pr-2">{weightName(mark.weight)}</td>
                           <td className="py-2 pr-2 font-bold">{mark.reps}</td>
                           <td className="py-2">
-                            <Link href={`/entrenar/${mark.sessionId}`} className="underline">
+                            <Link href={`/entrenar/${mark.sessionId}`} className="inline-block py-1 underline">
                               {day(mark.at)}
                             </Link>
                           </td>
@@ -193,7 +195,9 @@ export default async function ExerciseEvolutionPage({
                       <Link href={`/entrenar/${record.sessionId}`} className="block py-2">
                         <strong className="tabular-nums">{describeSet(record, loadType)}</strong>
                         <span className="block text-sm text-muted">
-                          {[day(record.at), previousText(record)].filter(Boolean).join(" · ")}
+                          {[day(record.at), recordReason(record.kind, loadType), previousText(record)]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </span>
                       </Link>
                     </li>
@@ -215,7 +219,7 @@ export default async function ExerciseEvolutionPage({
             <ul className="flex flex-col gap-3">
               {sessions.slice(0, shown).map((session) => (
                 <li key={session.sessionId} className="card flex flex-col gap-1 p-4">
-                  <Link href={`/entrenar/${session.sessionId}`} className="underline decoration-accent underline-offset-4">
+                  <Link href={`/entrenar/${session.sessionId}`} className="block py-1 underline decoration-accent underline-offset-4">
                     <strong>{day(session.at)}</strong> · {session.sessionName}
                   </Link>
                   <SetList sets={session.sets} loadType={loadType} />

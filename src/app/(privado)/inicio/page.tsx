@@ -9,6 +9,8 @@ import { addDays, dayKey, startOfDay, weekStart } from "@/lib/dates";
 import { getTimeZone } from "@/lib/time-zone";
 import { must, userDb } from "@/lib/user-db";
 
+export const metadata = { title: "Inicio" };
+
 export default async function HomePage() {
   const { supabase, user } = await userDb();
   const timeZone = await getTimeZone();

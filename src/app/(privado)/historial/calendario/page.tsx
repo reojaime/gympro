@@ -26,6 +26,8 @@ const format = (day: string, options: Intl.DateTimeFormatOptions) =>
 
 const trainings = (count: number) => `${count} ${count === 1 ? "entrenamiento" : "entrenamientos"}`;
 
+export const metadata = { title: "Calendario" };
+
 export default async function CalendarPage({
   searchParams,
 }: {
@@ -106,7 +108,7 @@ export default async function CalendarPage({
                   {week.days.map(({ day, inMonth, sessions: trained }) => (
                     <td key={day} className="py-0.5">
                       {!inMonth ? (
-                        <span aria-hidden className="text-sm text-muted opacity-40">
+                        <span aria-hidden className="text-xs text-muted">
                           {Number(day.slice(8))}
                         </span>
                       ) : trained.length > 0 ? (

@@ -72,7 +72,14 @@ export function RestTimer({
   const over = left <= 0;
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 px-3 pb-2 md:bottom-0 md:left-24 md:pb-4 lg:left-60">
+    <div
+      data-descanso
+      className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 px-3 pb-2 md:bottom-0 md:left-24 md:pb-4 lg:left-60"
+    >
+      {/* Existe desde antes de terminar: así el lector de pantalla anuncia el final. */}
+      <p className="sr-only" aria-live="assertive">
+        {over ? "Descanso terminado" : ""}
+      </p>
       <div
         className={`mx-auto flex max-w-md items-center gap-1 rounded-2xl border p-2 shadow-lg min-[360px]:gap-2 ${
           over ? "border-accent bg-accent text-accent-text" : "border-accent bg-raised"
@@ -83,7 +90,7 @@ export function RestTimer({
         ) : (
           <Timer aria-hidden className="hidden text-accent min-[360px]:block" />
         )}
-        <p className="min-w-0 flex-1" aria-live={over ? "assertive" : "off"}>
+        <p className="min-w-0 flex-1">
           <span className="block text-xs font-semibold">{over ? "¡A por la siguiente!" : "Descanso"}</span>
           <span role="timer" className="block text-2xl leading-tight font-black tabular-nums">
             {over ? "Terminado" : clock(left)}
@@ -99,8 +106,13 @@ export function RestTimer({
             </button>
           </>
         )}
-        <button type="button" onClick={onClose} className="btn px-2 min-[360px]:px-3">
-          {over ? <X aria-label="Cerrar aviso" /> : "Saltar"}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={over ? "Cerrar aviso" : undefined}
+          className="btn px-2 min-[360px]:px-3"
+        >
+          {over ? <X aria-hidden /> : "Saltar"}
         </button>
       </div>
     </div>

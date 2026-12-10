@@ -6,7 +6,7 @@ import { THEME_COOKIE } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "GYMPRO",
+  title: { default: "GYMPRO", template: "%s · GYMPRO" },
   description: "Registro de entrenamientos",
   robots: { index: false, follow: false },
   icons: { icon: "/iconos/icono-192.png", apple: "/iconos/icono-180.png" },

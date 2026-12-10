@@ -2,6 +2,8 @@ import Link from "next/link";
 import { EMAIL_RECOVERY_ENABLED } from "@/features/auth/recovery";
 import { RecoveryForm } from "@/features/auth/recovery-form";
 
+export const metadata = { title: "Recuperar contraseña" };
+
 export default function RecoveryPage() {
   return (
     <>

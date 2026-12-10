@@ -5,6 +5,8 @@ import { ExerciseBrowser } from "@/features/exercises/exercise-browser";
 import { listExercises } from "@/features/exercises/data";
 import { getRoutine } from "@/features/routines/data";
 
+export const metadata = { title: "Añadir ejercicio a la rutina" };
+
 export default async function AddExercisePage({
   params,
 }: {

@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/ui";
 import { ExerciseBrowser } from "@/features/exercises/exercise-browser";
 import { listArchivedExercises, listExercises } from "@/features/exercises/data";
 
+export const metadata = { title: "Ejercicios" };
+
 export default async function ExercisesPage() {
   const [exercises, archived] = await Promise.all([listExercises(), listArchivedExercises()]);
 

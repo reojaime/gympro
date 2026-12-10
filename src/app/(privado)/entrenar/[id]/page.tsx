@@ -6,6 +6,8 @@ import { Summary } from "@/features/workouts/summary";
 import { getTimeZone } from "@/lib/time-zone";
 import { userDb } from "@/lib/user-db";
 
+export const metadata = { title: "Entrenamiento" };
+
 export default async function WorkoutPage({
   params,
   searchParams,

@@ -7,6 +7,8 @@ import { LogoutForm } from "@/features/workouts/pending";
 import { THEME_COOKIE } from "@/lib/theme";
 import { must, userDb } from "@/lib/user-db";
 
+export const metadata = { title: "Perfil" };
+
 export default async function ProfilePage() {
   const { supabase, user } = await userDb();
   const profile = must(

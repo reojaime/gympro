@@ -2,6 +2,8 @@ import Link from "next/link";
 import { NewPasswordForm } from "@/features/auth/new-password-form";
 import { requireUser } from "@/features/auth/session";
 
+export const metadata = { title: "Cambiar contraseña" };
+
 export default async function ChangePasswordPage() {
   await requireUser();
 

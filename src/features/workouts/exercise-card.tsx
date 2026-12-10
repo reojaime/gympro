@@ -17,6 +17,7 @@ import {
   afterEdit,
   canBeDone,
   compareSets,
+  copyPreviousLabel,
   describeSet,
   formatNumber,
   headlineRecords,
@@ -266,7 +267,7 @@ export function ExerciseCard({
                   onClick={() => previous && edit(set, { weight: previous.weight, reps: previous.reps })}
                   aria-label={
                     previous
-                      ? `Copiar anterior en ${name}: ${describeSet(previous, loadType)}`
+                      ? copyPreviousLabel(previous, loadType, name)
                       : `Sin dato anterior para ${name}`
                   }
                   className="h-12 min-w-0 rounded-lg text-sm whitespace-nowrap text-muted tabular-nums enabled:underline enabled:decoration-dotted enabled:underline-offset-4"

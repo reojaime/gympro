@@ -5,6 +5,8 @@ import { setExerciseArchived } from "@/features/exercises/actions";
 import { getCustomExercise } from "@/features/exercises/data";
 import { ExerciseForm } from "@/features/exercises/exercise-form";
 
+export const metadata = { title: "Editar ejercicio" };
+
 export default async function EditExercisePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const exercise = z.guid().safeParse(id).success ? await getCustomExercise(id) : null;

@@ -57,6 +57,8 @@ function MoveButtons({
   );
 }
 
+export const metadata = { title: "Rutina" };
+
 export default async function RoutinePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const routine = await getRoutine(id);

@@ -15,6 +15,8 @@ const NOTICES: Record<string, string> = {
     "Sesión cerrada en este dispositivo. No se pudo confirmar con el servidor.",
 };
 
+export const metadata = { title: "Entrar" };
+
 export default async function LoginPage({
   searchParams,
 }: {
