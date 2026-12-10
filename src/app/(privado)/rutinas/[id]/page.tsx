@@ -12,22 +12,11 @@ import {
   renameDay,
   setRoutineArchived,
 } from "@/features/routines/actions";
-import { exerciseName, getRoutine, type RoutineExercise } from "@/features/routines/data";
+import { exerciseName, getRoutine } from "@/features/routines/data";
 import { RoutineForm } from "@/features/routines/forms";
+import { targetSummary } from "@/features/routines/summary";
 
 const ICON_BUTTON = "flex size-11 items-center justify-center text-muted disabled:opacity-25";
-
-function summary(item: RoutineExercise) {
-  const reps =
-    item.target_reps_min === item.target_reps_max
-      ? item.target_reps_min
-      : `${item.target_reps_min}–${item.target_reps_max}`;
-  const weight =
-    item.target_weight_kg === null
-      ? ""
-      : ` · ${item.target_weight_kg.toLocaleString("es-ES")} kg`;
-  return `${item.target_sets} × ${reps}${weight} · ${item.rest_seconds} s`;
-}
 
 function MoveButtons({
   action,
@@ -67,7 +56,11 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageHeader title={routine.name} back={{ href: "/rutinas", label: "Rutinas" }}>
-        {routine.is_archived ? "Archivada" : routine.notes || undefined}
+        {routine.is_archived ? (
+          "Archivada"
+        ) : routine.notes ? (
+          <span className="whitespace-pre-line">{routine.notes}</span>
+        ) : undefined}
       </PageHeader>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -93,18 +86,23 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
           ) : (
             <ol className="divide-y divide-line">
               {day.routine_exercises.map((item, index) => (
-                <li key={item.id} className="flex items-center gap-1 pr-1">
-                  <Link href={`/rutinas/${id}/ejercicios/${item.id}`} className="min-w-0 flex-1 py-3 pl-4">
-                    <span className="block font-semibold">{exerciseName(item)}</span>
-                    <span className="text-sm text-muted">{summary(item)}</span>
-                  </Link>
-                  <MoveButtons
-                    action={moveExercise}
-                    fields={{ routine_id: id, day_id: day.id, id: item.id }}
-                    label={exerciseName(item)}
-                    first={index === 0}
-                    last={index === day.routine_exercises.length - 1}
-                  />
+                <li key={item.id}>
+                  <div className="flex items-center gap-1 pr-1">
+                    <Link href={`/rutinas/${id}/ejercicios/${item.id}`} className="min-w-0 flex-1 py-3 pl-4">
+                      <span className="block font-semibold">{exerciseName(item)}</span>
+                      <span className="text-sm text-muted">{targetSummary(item)}</span>
+                    </Link>
+                    <MoveButtons
+                      action={moveExercise}
+                      fields={{ routine_id: id, day_id: day.id, id: item.id }}
+                      label={exerciseName(item)}
+                      first={index === 0}
+                      last={index === day.routine_exercises.length - 1}
+                    />
+                  </div>
+                  {item.notes && (
+                    <p className="px-4 pb-3 text-sm break-words whitespace-pre-line">{item.notes}</p>
+                  )}
                 </li>
               ))}
             </ol>

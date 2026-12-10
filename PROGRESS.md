@@ -9,7 +9,7 @@
 - Etapa 6.9 (informe final) hecha el 2026-12-10. Revisión independiente: **fase 6 aprobada con correcciones**.
 - Cierre (rama `fase-7`, 2026-12-10, sin subir): importación de rutinas, reintentos que se detienen, limpieza del dispositivo al eliminar la cuenta, reconstrucción desde una copia y documentos de costes y publicación; 426/426, build, audit 0 ([REVIEW.md](REVIEW.md)). Migración `import_routine` aplicada con autorización y probada con una rutina de prueba (borrada; datos idénticos). **Pendiente:** tareas del propietario ([lista](docs/tareas-manuales.md)) y la última revisión.
 - Preferencia permanente: **sin métricas de volumen** (kg × repeticiones) en ninguna fase.
-- Importar rutinas de Gemini u otra IA (JSON y CSV): programado el 2026-12-10 ([guía](docs/importar-rutinas.md)). Activado en Supabase el 2026-12-10; sin publicar.
+- Importar rutinas de Gemini u otra IA (JSON y CSV): programado el 2026-12-10 ([guía](docs/importar-rutinas.md)). Activado en Supabase el 2026-12-10; sin publicar. Probado por el propietario con una rutina real de Gemini: se guardó completa, pero la pantalla de la rutina no mostraba RIR/RPE ni notas; corregido.
 
 ## Supabase
 Proyecto de pruebas `gympro` (ref `pdxrlickzbayqmjyxjia`, eu-central-1, gratuito). Registro cerrado, contraseña mínima 12, 2 cuentas.
