@@ -5,11 +5,10 @@ import { ALIASES, GENERIC } from "../src/features/routines/import/aliases";
 import { exerciseKey, matchExercise } from "../src/features/routines/import/match";
 import { parseImport } from "../src/features/routines/import/parse";
 
-// La biblioteca real, leída de la migración que la crea.
-const sql = readFileSync(
-  new URL("../supabase/migrations/20261209200740_exercise_library.sql", import.meta.url),
-  "utf8",
-);
+// La biblioteca real, leída de las migraciones que la crean.
+const sql = ["20261209200740_exercise_library", "20261210202826_more_exercises"]
+  .map((name) => readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), "utf8"))
+  .join("\n");
 const library = [
   ...sql.matchAll(/\('([a-z0-9-]+)', '([^']+)', '(\w+)', '\{[^}]*\}', '(\w+)', '(\w+)'\)/g),
 ].map(
@@ -32,7 +31,23 @@ const exact = (id: string) => ({ status: "exact", id, candidates: [id] });
 
 describe("reconocer ejercicios", () => {
   it("parte de la biblioteca completa", () => {
-    expect(library).toHaveLength(89);
+    expect(library).toHaveLength(158);
+  });
+
+  it("no repite ningún ejercicio ni pisa el nombre o alias de otro", () => {
+    expect(new Set(library.map((e) => e.id)).size).toBe(library.length);
+    const owners = new Map<string, string>();
+    const clashes: string[] = [];
+    for (const { name } of library) {
+      for (const other of [name, ...(Object.hasOwn(ALIASES, name) ? ALIASES[name] : [])]) {
+        const key = exerciseKey(other);
+        const owner = owners.get(key);
+        if (owner && owner !== name) clashes.push(`${other}: ${owner} / ${name}`);
+        owners.set(key, name);
+      }
+    }
+    const generic = Object.keys(GENERIC).filter((name) => owners.has(exerciseKey(name)));
+    expect({ clashes, generic }).toEqual({ clashes: [], generic: [] });
   });
 
   it("reconoce el nombre sin distinguir mayúsculas, tildes ni signos", () => {
