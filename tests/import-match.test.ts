@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Exercise } from "../src/features/exercises/catalog";
-import { ALIASES } from "../src/features/routines/import/aliases";
+import { ALIASES, GENERIC } from "../src/features/routines/import/aliases";
 import { exerciseKey, matchExercise } from "../src/features/routines/import/match";
 import { parseImport } from "../src/features/routines/import/parse";
 
@@ -51,7 +51,9 @@ describe("reconocer ejercicios", () => {
     ["Pull-ups", "dominadas"],
     ["Assisted Pull-Up", "dominadas-asistidas"],
     ["Smith Machine Squat", "sentadilla-multipower"],
-    ["Hip Thrust", "hip-thrust"],
+    ["Barbell Hip Thrust", "hip-thrust"],
+    ["Cable Lateral Raise", "elevaciones-laterales-polea"],
+    ["Barbell Overhead Press", "press-militar-barra"],
     ["Press banca", "press-banca-barra"],
     ["Dumbbell Romanian Deadlift", "peso-muerto-rumano-mancuernas"],
   ])("reconoce el alias «%s»", (name, id) => {
@@ -66,6 +68,41 @@ describe("reconocer ejercicios", () => {
       expect(result.candidates.length).toBeGreaterThan(1);
     },
   );
+
+  it.each([
+    ["Hip Thrust", ["hip-thrust", "hip-thrust-maquina"]],
+    ["Lateral Raise", ["elevaciones-laterales", "elevaciones-laterales-polea"]],
+    ["Lateral Raises", ["elevaciones-laterales", "elevaciones-laterales-polea"]],
+    ["Elevaciones laterales", ["elevaciones-laterales", "elevaciones-laterales-polea"]],
+    ["Overhead Press", ["press-militar-barra", "press-hombro-mancuernas", "press-hombro-maquina"]],
+    ["Military Press", ["press-militar-barra", "press-hombro-mancuernas", "press-hombro-maquina"]],
+    ["Press militar", ["press-militar-barra", "press-hombro-mancuernas", "press-hombro-maquina"]],
+    ["Dips", ["fondos-paralelas", "fondos-banco"]],
+    ["Cable Kickback", ["patada-gluteo-polea", "patada-triceps"]],
+    ["Rear Delt Fly", ["pajaros-mancuernas", "reverse-pec-deck"]],
+    ["Pájaros", ["pajaros-mancuernas", "reverse-pec-deck"]],
+    ["Crunch", ["crunch", "crunch-polea", "crunch-maquina"]],
+    ["Crunches", ["crunch", "crunch-polea", "crunch-maquina"]],
+    ["Incline Bench Press", ["press-inclinado-barra", "press-inclinado-mancuernas"]],
+    ["Bent Over Row", ["remo-barra", "remo-mancuerna"]],
+  ])("«%s» vale para varios ejercicios: pregunta y los ofrece todos", (name, ids) => {
+    const result = match(name);
+    expect(result.status).toBe("doubtful");
+    expect(result.candidates.slice(0, ids.length).sort()).toEqual([...ids].sort());
+  });
+
+  it("si la IA dice el material, ese se ofrece el primero, pero sigue decidiendo la persona", () => {
+    const result = match("Hip Thrust", { equipment: "machine" });
+    expect(result.status).toBe("doubtful");
+    expect(result.candidates[0]).toBe("hip-thrust-maquina");
+  });
+
+  it("un ejercicio propio con ese nombre exacto sí se reconoce", () => {
+    const own = { ...library[0], id: "propio", name: "Hip thrust", custom: true };
+    expect(
+      matchExercise({ name: "Hip Thrust", load_type: null, equipment: null }, [...library, own]),
+    ).toEqual(exact("propio"));
+  });
 
   it("pide confirmación si el material o el tipo de carga no cuadran", () => {
     const dumbbell = match("Bench Press", { equipment: "dumbbell" });
@@ -111,6 +148,12 @@ describe("reconocer ejercicios", () => {
         expect([alias, seen.get(key) ?? name]).toEqual([alias, name]);
         seen.set(key, name);
       }
+    }
+    // Un nombre genérico no puede ser a la vez el alias de un ejercicio concreto.
+    for (const [generic, variants] of Object.entries(GENERIC)) {
+      expect([generic, seen.get(exerciseKey(generic))]).toEqual([generic, undefined]);
+      expect(variants.length).toBeGreaterThan(1);
+      for (const variant of variants) expect(names).toContain(variant);
     }
   });
 });

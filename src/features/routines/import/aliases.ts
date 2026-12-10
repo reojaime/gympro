@@ -1,12 +1,40 @@
+const SHOULDER_PRESSES = ["Press militar con barra", "Press de hombro con mancuernas", "Press de hombro en máquina"];
+const LATERAL_RAISES = ["Elevaciones laterales con mancuernas", "Elevaciones laterales en polea"];
+const REAR_DELT = ["Pájaros con mancuernas", "Aperturas invertidas en máquina"];
+const CRUNCHES = ["Crunch abdominal", "Crunch en polea", "Crunch en máquina"];
+
+/**
+ * Nombres que valen para varios ejercicios de la biblioteca (cambia el material o el
+ * ejercicio). Nunca se decide solo: se proponen todos y elige la persona.
+ */
+export const GENERIC: Record<string, string[]> = {
+  "hip thrust": ["Hip thrust con barra", "Hip thrust en máquina"],
+  "lateral raise": LATERAL_RAISES,
+  "lateral raises": LATERAL_RAISES,
+  "elevaciones laterales": LATERAL_RAISES,
+  "overhead press": SHOULDER_PRESSES,
+  "military press": SHOULDER_PRESSES,
+  "press militar": SHOULDER_PRESSES,
+  dips: ["Fondos en paralelas", "Fondos en banco"],
+  "cable kickback": ["Patada de glúteo en polea", "Patada de tríceps"],
+  "rear delt fly": REAR_DELT,
+  "pájaros": REAR_DELT,
+  crunch: CRUNCHES,
+  crunches: CRUNCHES,
+  "incline bench press": ["Press inclinado con barra", "Press inclinado con mancuernas"],
+  "bent over row": ["Remo con barra", "Remo con mancuerna a una mano"],
+};
+
 /**
  * Otros nombres (inglés y español) de los ejercicios de la biblioteca, para reconocer
- * rutinas escritas por una IA. Solo van aquí los que no admiten duda: "squat", "curl" o
- * "shoulder press" pueden ser varios ejercicios y por eso se preguntan.
+ * rutinas escritas por una IA. Solo van aquí los que no admiten duda; los que pueden ser
+ * varios van arriba, en GENERIC. "Bench Press" y "Romanian Deadlift" se toman como la
+ * versión con barra porque así lo pidió el propietario.
  */
 export const ALIASES: Record<string, string[]> = {
   "Press de banca con barra": ["bench press", "barbell bench press", "flat bench press", "press banca", "press de banca", "press banca con barra", "press de banca plano con barra"],
   "Press de banca con mancuernas": ["dumbbell bench press", "flat dumbbell press", "press banca con mancuernas", "press plano con mancuernas"],
-  "Press inclinado con barra": ["incline bench press", "incline barbell bench press", "press banca inclinado con barra"],
+  "Press inclinado con barra": ["incline barbell bench press", "press banca inclinado con barra"],
   "Press inclinado con mancuernas": ["incline dumbbell press", "incline dumbbell bench press", "press banca inclinado con mancuernas"],
   "Press declinado con barra": ["decline bench press", "decline barbell bench press"],
   "Press de pecho en máquina": ["chest press machine", "machine chest press", "press de pecho máquina"],
@@ -14,12 +42,12 @@ export const ALIASES: Record<string, string[]> = {
   "Aperturas en máquina (contractora)": ["pec deck", "pec deck fly", "machine chest fly", "contractora", "aperturas en máquina"],
   "Cruce de poleas": ["cable crossover", "cable fly", "cruces en polea"],
   Flexiones: ["push up", "push ups", "pushups", "fondos de brazos en el suelo"],
-  "Fondos en paralelas": ["dips", "parallel bar dips", "chest dips"],
+  "Fondos en paralelas": ["parallel bar dips", "chest dips"],
   Dominadas: ["pull up", "pull ups", "pullups", "dominada"],
   "Dominadas asistidas en máquina": ["assisted pull up", "assisted pull ups", "assisted pull up machine", "dominadas asistidas"],
   "Jalón al pecho": ["lat pulldown", "lat pull down", "jalón en polea al pecho", "jalón al pecho en polea"],
   "Jalón con agarre cerrado": ["close grip lat pulldown", "close grip pulldown", "jalón agarre cerrado"],
-  "Remo con barra": ["barbell row", "bent over row", "bent over barbell row"],
+  "Remo con barra": ["barbell row", "bent over barbell row"],
   "Remo con mancuerna a una mano": ["one arm dumbbell row", "single arm dumbbell row", "remo con mancuerna"],
   "Remo en polea baja": ["seated cable row", "cable row", "remo sentado en polea", "remo en polea"],
   "Remo en máquina": ["machine row", "seated machine row"],
@@ -28,14 +56,14 @@ export const ALIASES: Record<string, string[]> = {
   "Peso muerto": ["deadlift", "conventional deadlift", "barbell deadlift", "peso muerto convencional", "peso muerto con barra"],
   "Hiperextensiones lumbares": ["back extension", "hyperextension", "hyperextensions", "hiperextensiones"],
   "Encogimientos con mancuernas": ["dumbbell shrug", "dumbbell shrugs"],
-  "Press militar con barra": ["military press", "overhead press", "barbell overhead press", "press militar"],
+  "Press militar con barra": ["barbell overhead press", "barbell military press"],
   "Press de hombro con mancuernas": ["dumbbell shoulder press", "seated dumbbell shoulder press", "press de hombros con mancuernas"],
   "Press de hombro en máquina": ["machine shoulder press", "shoulder press machine", "press de hombros en máquina"],
   "Press Arnold": ["arnold press"],
-  "Elevaciones laterales con mancuernas": ["lateral raise", "dumbbell lateral raise", "lateral raises", "elevaciones laterales"],
+  "Elevaciones laterales con mancuernas": ["dumbbell lateral raise"],
   "Elevaciones laterales en polea": ["cable lateral raise"],
   "Elevaciones frontales": ["front raise", "front raises", "dumbbell front raise"],
-  "Pájaros con mancuernas": ["rear delt fly", "dumbbell rear delt fly", "dumbbell reverse fly", "pájaros"],
+  "Pájaros con mancuernas": ["dumbbell rear delt fly", "dumbbell reverse fly"],
   "Aperturas invertidas en máquina": ["reverse pec deck", "reverse pec deck fly", "machine reverse fly"],
   "Face pull": ["face pulls", "face pull en polea"],
   "Remo al mentón": ["upright row", "barbell upright row"],
@@ -55,7 +83,6 @@ export const ALIASES: Record<string, string[]> = {
   "Patada de tríceps": ["triceps kickback", "tricep kickback"],
   "Curl de muñeca": ["wrist curl"],
   "Paseo del granjero": ["farmer walk", "farmers walk", "farmer s walk", "farmer carry"],
-  "Crunch abdominal": ["crunch", "crunches"],
   "Crunch en polea": ["cable crunch"],
   "Crunch en máquina": ["machine crunch"],
   "Elevación de piernas colgado": ["hanging leg raise", "hanging leg raises", "elevaciones de piernas colgado"],
@@ -78,10 +105,10 @@ export const ALIASES: Record<string, string[]> = {
   "Curl femoral sentado": ["seated leg curl"],
   "Buenos días": ["good morning", "good mornings"],
   "Curl nórdico": ["nordic curl", "nordic hamstring curl"],
-  "Hip thrust con barra": ["hip thrust", "barbell hip thrust"],
+  "Hip thrust con barra": ["barbell hip thrust"],
   "Hip thrust en máquina": ["machine hip thrust"],
   "Puente de glúteos": ["glute bridge"],
-  "Patada de glúteo en polea": ["cable glute kickback", "cable kickback"],
+  "Patada de glúteo en polea": ["cable glute kickback"],
   "Abducción de cadera en máquina": ["hip abduction machine", "machine hip abduction", "abductores en máquina"],
   "Aducción de cadera en máquina": ["hip adduction machine", "machine hip adduction", "aductores en máquina"],
   "Peso muerto sumo": ["sumo deadlift"],

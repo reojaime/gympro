@@ -4,7 +4,7 @@
  * Así el historial y los récords siguen unidos al mismo ejercicio.
  */
 import { normalize, type Equipment, type Exercise, type LoadType } from "../../exercises/catalog.ts";
-import { ALIASES } from "./aliases.ts";
+import { ALIASES, GENERIC } from "./aliases.ts";
 
 export type Match = {
   status: "exact" | "doubtful" | "unknown";
@@ -31,6 +31,10 @@ function similarity(a: Set<string>, b: Set<string>) {
   const shared = [...a].filter((word) => b.has(word)).length;
   return shared ? shared / (a.size + b.size - shared) : 0;
 }
+
+const GENERIC_KEYS = new Map(
+  Object.entries(GENERIC).map(([name, variants]) => [exerciseKey(name), variants]),
+);
 
 const namesOf = (exercise: Exercise) => [
   exercise.name,
@@ -69,6 +73,12 @@ export function matchExercise(
     )
     .map(({ exercise }) => exercise);
 
-  const candidates = [...new Set([...same, ...similar].map((e) => e.id))].slice(0, 6);
+  // Si el nombre vale para varios, esos van delante: que ninguno se quede fuera.
+  const variants = GENERIC_KEYS.get(key) ?? [];
+  const generic = exercises
+    .filter((e) => !e.custom && variants.includes(e.name))
+    .sort((a, b) => Number(fits(b)) - Number(fits(a)));
+
+  const candidates = [...new Set([...same, ...generic, ...similar].map((e) => e.id))].slice(0, 6);
   return { status: candidates.length ? "doubtful" : "unknown", candidates };
 }

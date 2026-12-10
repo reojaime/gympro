@@ -248,11 +248,16 @@ export function discardDamaged(userId: string, sessionId: string, storage?: Stor
   }
 }
 
-/** Borra todo lo que esta cuenta tenga en el dispositivo. Solo al eliminarla. */
+/**
+ * Borra todo lo que esta cuenta tenga en el dispositivo. Solo al eliminarla. Si el
+ * almacenamiento falla, lanza el error: no puede parecer que se ha borrado.
+ */
 export function forgetQueues(userId: string, storage?: Storage) {
-  for (const key of storedKeys(storage)) {
+  const box = storage ?? localStorage;
+  const keys = Array.from({ length: box.length }, (_, i) => box.key(i) ?? "");
+  for (const key of keys) {
     if (key.startsWith(`${PREFIX}${userId}:`) || key.startsWith(`${DAMAGED}${userId}:`)) {
-      (storage ?? localStorage).removeItem(key);
+      box.removeItem(key);
     }
   }
 }

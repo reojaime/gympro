@@ -11,7 +11,7 @@ export type Snapshot = {
   library: Exercise[];
 };
 
-const KEY = "gympro:sin-conexion";
+export const SNAPSHOT_KEY = "gympro:sin-conexion";
 
 const isOpen = (workout: Workout) =>
   workout.session.status === "active" || workout.session.status === "paused";
@@ -19,7 +19,7 @@ const isOpen = (workout: Workout) =>
 export function saveSnapshot(snapshot: Snapshot, storage?: Storage) {
   if (!isOpen(snapshot.workout)) return clearSnapshot(storage);
   try {
-    (storage ?? localStorage).setItem(KEY, JSON.stringify(snapshot));
+    (storage ?? localStorage).setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
   } catch {
     // Sin almacenamiento no hay modo sin conexión; la aplicación sigue igual.
   }
@@ -27,7 +27,7 @@ export function saveSnapshot(snapshot: Snapshot, storage?: Storage) {
 
 export function loadSnapshot(storage?: Storage): Snapshot | null {
   try {
-    const saved = JSON.parse((storage ?? localStorage).getItem(KEY) ?? "null") as Snapshot | null;
+    const saved = JSON.parse((storage ?? localStorage).getItem(SNAPSHOT_KEY) ?? "null") as Snapshot | null;
     const complete =
       typeof saved?.userId === "string" &&
       typeof saved.workout?.session?.id === "string" &&
@@ -45,7 +45,7 @@ export function loadSnapshot(storage?: Storage): Snapshot | null {
 
 export function clearSnapshot(storage?: Storage) {
   try {
-    (storage ?? localStorage).removeItem(KEY);
+    (storage ?? localStorage).removeItem(SNAPSHOT_KEY);
   } catch {
     // Sin acceso al almacenamiento no hay nada que borrar.
   }

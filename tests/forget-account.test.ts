@@ -50,12 +50,44 @@ describe("olvidar una cuenta eliminada", () => {
     expect(keys(session)).toEqual(["gympro:importar"]);
   });
 
-  it("con el almacenamiento bloqueado no falla", () => {
+  it("dice que ha terminado cuando lo ha borrado todo", () => {
+    const local = memory({ "gympro:pendiente:ana:s1": "[]" });
+    expect(forgetAccount("ana", local, memory({}))).toBe(true);
+  });
+
+  it("con el almacenamiento bloqueado no se rompe, pero avisa de que no ha podido", () => {
     const blocked = new Proxy({} as Storage, {
       get: () => {
         throw new Error("bloqueado");
       },
     });
-    expect(() => forgetAccount("ana", blocked, blocked)).not.toThrow();
+    expect(forgetAccount("ana", blocked, blocked)).toBe(false);
+  });
+
+  it("si una parte falla, borra las demás y avisa", () => {
+    const local = memory({
+      "gympro:pendiente:ana:s1": "[]",
+      "gympro:sin-conexion": snapshot("ana"),
+    });
+    const failing: Storage = {
+      ...local,
+      get length() {
+        return local.length;
+      },
+      removeItem: (key) => {
+        if (key.startsWith("gympro:pendiente:")) throw new Error("no se puede");
+        local.removeItem(key);
+      },
+    };
+    const session = memory({ "gympro:importar": JSON.stringify({ userId: "ana" }) });
+    expect(forgetAccount("ana", failing, session)).toBe(false);
+    expect(keys(local)).toEqual(["gympro:pendiente:ana:s1"]);
+    expect(keys(session)).toEqual([]);
+  });
+
+  it("una copia que no se puede leer cuenta como no borrada: no se sabe de quién es", () => {
+    const local = memory({ "gympro:sin-conexion": "{roto" });
+    expect(forgetAccount("ana", local, memory({}))).toBe(false);
+    expect(keys(local)).toEqual(["gympro:sin-conexion"]);
   });
 });

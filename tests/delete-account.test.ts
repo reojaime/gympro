@@ -1,6 +1,14 @@
 // La acción de servidor que elimina la cuenta. Solo se sustituye la conexión a Supabase.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteAccount } from "@/features/auth/actions";
+import { DeleteAccountForm } from "@/features/auth/delete-account-form";
+
+// El formulario se llama como función para ejecutar lo que haga al enviarse.
+vi.mock("react", async (original) => ({
+  ...(await original<typeof import("react")>()),
+  useActionState: () => [{}, () => {}, false],
+}));
 
 const probe = vi.hoisted(() => ({
   auth: { signInWithPassword: vi.fn(), signOut: vi.fn() },
@@ -76,5 +84,41 @@ describe("eliminar la cuenta", () => {
     expect(cookieClient.auth.signOut).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
     expect(setCookie).not.toHaveBeenCalled();
+  });
+});
+
+describe("un intento fallido no borra nada del dispositivo", () => {
+  const saved: Record<string, string> = {
+    "gympro:sin-conexion": "entrenamiento a medias",
+    "gympro:pendiente:luis:s1": "series sin enviar",
+  };
+  let stored: Map<string, string>;
+  beforeEach(() => {
+    stored = new Map(Object.entries(saved));
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+      removeItem: (key: string) => void stored.delete(key),
+    });
+  });
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it.each([
+    [
+      "con la contraseña equivocada",
+      () => probe.auth.signInWithPassword.mockResolvedValue({ error: { code: "invalid_credentials" } }),
+    ],
+    ["si el servidor falla", () => probe.rpc.mockResolvedValue({ error: { message: "fetch failed" } })],
+  ])("%s se conservan el entrenamiento y lo pendiente", async (_, breakIt) => {
+    breakIt();
+    // Lo mismo que al pulsar el botón: primero el formulario y luego el servidor.
+    const view = DeleteAccountForm() as ReactElement<{ onSubmit?: (event: unknown) => void }>;
+    view.props.onSubmit?.({});
+    const result = await deleteAccount({}, form(good));
+
+    expect(result.error).toBeTruthy();
+    // Sin esta cookie, la pantalla de acceso no limpia nada.
+    expect(setCookie).not.toHaveBeenCalled();
+    expect(Object.fromEntries(stored)).toEqual(saved);
   });
 });

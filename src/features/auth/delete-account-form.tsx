@@ -2,16 +2,15 @@
 
 import { useActionState } from "react";
 import { Feedback, Field } from "@/components/form";
-import { clearSnapshot } from "@/features/offline/snapshot";
 import { deleteAccount } from "./actions";
 
 export function DeleteAccountForm() {
   const [state, action, pending] = useActionState(deleteAccount, {});
 
   return (
-    // La copia sin conexión no debe sobrevivir. Lo pendiente se borra solo si el
-    // servidor confirma la eliminación (en la pantalla de acceso).
-    <form action={action} onSubmit={() => clearSnapshot()} className="flex flex-col gap-4">
+    // Aquí no se borra nada del dispositivo: si el intento falla, no se pierde nada.
+    // Se limpia en la pantalla de acceso, cuando el servidor ya ha eliminado la cuenta.
+    <form action={action} className="flex flex-col gap-4">
       <Field
         label="Contraseña actual"
         name="password"
