@@ -24,6 +24,19 @@ Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`,
 - Copias de seguridad y restauración probada.
 - CSP completa, límites de acceso adicionales, revisión de dependencias.
 
+### Auditoría antes de publicar (pedida el 2026-12-10, sin empezar)
+Detalle en REQUIREMENTS.md y SECURITY.md. Sin gastos, cambios de plan ni cambios remotos sin autorización. **No publicar hasta revisar juntos el informe.**
+- [ ] Planes, cuotas, alertas y límites de gasto en Vercel y Supabase.
+- [ ] Evaluar Cloudflare (sin instalarlo).
+- [ ] Auditoría de seguridad de Supabase y de secretos.
+- [ ] Protección contra consumo descontrolado.
+- [ ] Accesibilidad (Lighthouse y axe) y obligaciones en España y la UE.
+- [ ] Privacidad y preparación legal.
+- [ ] Copias de seguridad con una restauración probada.
+- [ ] Informe final con la tabla de riesgos.
+
+Punto de partida: en el repositorio no hay configuración de Vercel ni consta ningún despliegue, así que su plan y ajustes se comprobarán con la cuenta del propietario. La eliminación de cuenta, que ya formaba parte del MVP, aún no está programada.
+
 ## Decisiones de diseño
 - Pesos en kg; `load_type` distingue carga externa, lastre y asistido.
 - Claves compuestas `(id, user_id)`. Ejercicios en uso se archivan; borrar una rutina conserva el historial.

@@ -50,6 +50,50 @@ Requisitos del propietario del 2026-12-10. Sin métricas de volumen (ver la pref
 - Copias de seguridad y restauración.
 - Seguridad pendiente de fases anteriores (ver SECURITY.md).
 
+## Auditoría antes de publicar: seguridad, costes, accesibilidad y privacidad (fase 6)
+Requisitos del propietario del 2026-12-10. Se mantiene la arquitectura (Next.js, Supabase, Vercel), para dos usuarios, sin contratar servicios innecesarios.
+
+**Límites:** sin compras, cambios de plan, contratación de servicios, migraciones de infraestructura ni modificaciones remotas sin autorización. No se publica GYMPRO hasta revisar conjuntamente los resultados. No se desarrollan funcionalidades comerciales: tampoco listas de espera, campañas publicitarias ni formularios de consentimiento comercial.
+
+### 1. Ataques y control de costes
+- Con la configuración real de Vercel y Supabase: plan de cada plataforma, cuotas incluidas y posibles costes adicionales.
+- Configurar alertas de consumo.
+- Si el plan lo incluye: estudiar en Vercel (Spend Management) un presupuesto mensual y la pausa automática de producción; comprobar en Supabase el Spend Cap y sus limitaciones.
+- Identificar lo que esos límites no cubren.
+- Evaluar Cloudflare (DDoS y CDN) y decidir si aporta una mejora real antes de instalar nada. Si se incorpora: proteger el dominio público, cachear archivos estáticos, **nunca** cachear respuestas privadas ni exponer entrenamientos por caché compartida, y comprobar cómo se comunican navegador, Vercel y Supabase.
+
+### 2. Seguridad de Supabase
+- RLS en todas las tablas expuestas, políticas CRUD, permisos de funciones SQL, vistas y procedimientos, `SECURITY DEFINER` y `SECURITY INVOKER`.
+- Storage y permisos de archivos.
+- Ninguna cuenta accede a los datos de la otra.
+- Las claves secretas nunca están en el frontend, GitHub, registros ni capturas.
+- Security Advisor, separando avisos informativos de vulnerabilidades reales.
+
+### 3. Consumo descontrolado
+Revisar todo el código que consuma recursos e implementar cuando corresponda, con mecanismos de Vercel y Supabase (no configuraciones de AWS, Firebase o Google Cloud):
+- Límite de frecuencia en operaciones sensibles y protección de inicio de sesión y recuperación de contraseña.
+- Protección contra peticiones repetidas, idempotencia y control de concurrencia cuando haga falta.
+- Límites de tamaño de solicitudes y archivos, paginación y tiempo máximo de ejecución.
+- Reintentos limitados y protección contra recursividad y bucles infinitos.
+
+### 4. Accesibilidad
+- Revisar con Lighthouse y axe cuando sea posible: teclado, foco visible, etiquetas de formularios, HTML semántico, textos alternativos, contraste, tamaño de botones, lectores de pantalla y legibilidad de gráficos.
+- Corregir lo relevante sin rediseñar.
+- Documentar las obligaciones de accesibilidad aplicables si se comercializa en España y la Unión Europea.
+
+### 5. Privacidad y preparación legal
+La aplicación empieza siendo privada; la arquitectura queda preparada para comercializarla.
+- Revisar: política de privacidad, condiciones de uso, exportación de datos, eliminación de cuenta y de datos personales, retención, región de alojamiento, responsabilidades de los proveedores y documentación de protección de datos.
+- Documentar las obligaciones nuevas si se abre el registro al público o se monetiza.
+
+### 6. Copias de seguridad y recuperación
+- Documentar frecuencia, retención, restauración, qué depende del plan, recuperación ante un borrado accidental y recuperación de cuentas.
+- Si lo disponible no basta, proponer una alternativa económica.
+- Una copia no es válida hasta comprobar que se puede restaurar.
+
+### 7. Informe final
+Tabla con: riesgo, gravedad, probabilidad, medida correctora, coste adicional y estado. Separando **problemas reales**, **mejoras preventivas** y **requisitos para una futura comercialización**.
+
 ## Importar rutinas (obligatorio antes de la publicación definitiva)
 Requisito añadido por el propietario el 2026-12-09. Extensión de la gestión de rutinas; no forma parte de las correcciones de la fase 3. Formato y prompt: [docs/importar-rutinas.md](docs/importar-rutinas.md).
 - Objetivo: crear una rutina con una IA externa (Gemini, ChatGPT, Claude) e importarla sin escribir cada ejercicio. La importación básica no usa APIs de IA ni servicios de pago.
