@@ -16,7 +16,7 @@ El informe anterior (cierre de la fase 5) está en Git: `git show a240690:REVIEW
 |---|---|
 | Eliminar cuenta | **Hecho.** Migración aplicada en Supabase con autorización y probada allí. Falta verlo en pantalla. |
 | Contraseña actual al cambiarla | La app ya la pide y la envía. Falta que el propietario active «Require current password when updating» en Supabase. |
-| Recuperación por correo | Sin hacer: falta elegir el servicio de correo. |
+| Recuperación de contraseña | **Se queda manual** (decisión del propietario, 2026-12-10): el administrador pone una temporal, según el README. Instrucciones ensayadas en Supabase con una cuenta temporal: la contraseña nueva vale y las sesiones se cierran. Sin servicio de correo. |
 
 **Cambios:**
 - Perfil → «Eliminar cuenta»: explica qué se borra, ofrece exportar antes y pide la contraseña y una casilla de confirmación.
@@ -97,7 +97,7 @@ Después: las 2 cuentas reales y las 10 tablas son idénticas a como estaban ant
 |---|---|---|---|---|---|---|
 | P1 | Sin copias de seguridad: el plan gratuito de Supabase no ofrece copias descargables. Un borrado accidental no se puede deshacer. | Alta | Baja | Copia propia periódica y restauración probada | 0 € | **Resuelto (6.2)**; hay que repetirla cada semana |
 | P2 | Un guardado que falla se reintenta cada 5 s sin límite (`src/features/workouts/use-workout.ts:176`). Una pestaña olvidada haría unas 17.000 peticiones al día: en un mes, la mitad de las invocaciones incluidas en Vercel. | Media | Baja | Esperas cada vez más largas y un tope | 0 € | **Resuelto (6.3)** |
-| P3 | Quien olvide su contraseña no puede recuperarla solo (no hay envío de correo). | Media | Media | Correo propio y activar la recuperación | 0 € o un dominio | Pendiente (6.4) |
+| P3 | Quien olvide su contraseña no puede recuperarla solo (no hay envío de correo). | Media | Media | Correo propio y activar la recuperación | 0 € o un dominio | Aceptado: recuperación manual (6.4) |
 
 ### Mejoras preventivas
 | # | Riesgo | Gravedad | Probabilidad | Medida correctora | Coste | Estado |
@@ -158,4 +158,3 @@ Vercel ya incluye protección DDoS y CDN, y [recomienda conectar sin otro interm
 Terminar la 6.4:
 1. Ver la pantalla de eliminar cuenta (hace falta que el propietario inicie sesión), sin pulsar el botón final.
 2. El propietario activa «Require current password when updating» (Authentication → Sign In / Providers → Email) y la verificación en dos pasos.
-3. Elegir el correo. Opciones: **Gmail con contraseña de aplicación** (0 €, requiere verificación en dos pasos en Google; recomendada para dos personas), un dominio propio con Resend (el dominio es de pago) o seguir recuperando a mano (README). Los enlaces apuntarán a `localhost` hasta publicar (6.8).
