@@ -5,13 +5,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { closeAccount } from "@/features/offline/snapshot";
-import { damagedSessions, onlyInMemory, pendingSessions, saveQueue } from "./queue";
+import { useElsewhere } from "@/features/offline/use-elsewhere";
+import { damagedSessions, discardPending, onlyInMemory, pendingSessions } from "./queue";
 import { SyncStatus } from "./sync-status";
 import type { Workout } from "./types";
 import { useWorkout } from "./use-workout";
 
 /** En el resumen: envía (o deja resolver) lo que quedó pendiente en este dispositivo. */
-export function PendingChanges({ userId, workout }: { userId: string; workout: Workout }) {
+export function PendingChanges(props: { userId: string; workout: Workout }) {
+  // Con otra cuenta abierta no se envía nada desde aquí.
+  return useElsewhere(props.userId) ? null : <PendingStatus {...props} />;
+}
+
+function PendingStatus({ userId, workout }: { userId: string; workout: Workout }) {
   const store = useWorkout(userId, workout);
   const router = useRouter();
   const had = useRef(false);
@@ -65,11 +71,10 @@ export function PendingList({ userId }: { userId: string }) {
       {/* Salida si ese entrenamiento ya no existe. */}
       <button
         type="button"
-        onClick={() => {
-          if (window.confirm("¿Descartar estos cambios? Se perderán.")) {
-            saveQueue(userId, sessionId, []);
-            setPending(pendingSessions(userId));
-          }
+        onClick={async () => {
+          if (!window.confirm("¿Descartar estos cambios? Se perderán.")) return;
+          if (await discardPending(userId, sessionId)) setPending(pendingSessions(userId));
+          else window.alert("Ese entrenamiento está abierto en otra pestaña. Resuélvelo allí.");
         }}
         className="self-start text-sm text-muted underline"
       >
@@ -89,6 +94,12 @@ export function LogoutForm({ userId }: { userId: string }) {
       method="post"
       className="flex flex-col"
       onSubmit={(event) => {
+        // Sin conexión la sesión no se cierra: no hay que borrar la copia del entrenamiento.
+        if (!navigator.onLine) {
+          event.preventDefault();
+          window.alert("Sin conexión no se puede cerrar sesión. Inténtalo cuando vuelva Internet.");
+          return;
+        }
         const changes = pendingSessions(userId).reduce((sum, item) => sum + item.changes, 0);
         const lost = onlyInMemory(userId);
         const count = (n: number) => `${n} ${n === 1 ? "cambio" : "cambios"} de entrenamiento`;

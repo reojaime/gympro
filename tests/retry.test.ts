@@ -96,7 +96,12 @@ describe("cuándo deja de insistir solo", () => {
 });
 
 describe("qué se dice del guardado", () => {
-  const quiet = { problem: null, sending: false, pending: 0, verified: true };
+  const quiet = { problem: null, sending: false, pending: 0, verified: true, damaged: false };
+
+  it("con cambios ilegibles sin revisar no hay confirmación en verde", () => {
+    expect(saveState({ ...quiet, damaged: true })).toBe("damaged");
+    expect(saveState({ ...quiet, damaged: true, pending: 1 })).toBe("pending");
+  });
 
   it("no dice «guardado» antes de haberlo comprobado", () => {
     expect(saveState({ ...quiet, verified: false })).toBe("checking");

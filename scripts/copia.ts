@@ -41,9 +41,7 @@ function supabaseSource(url: string, key: string): Source {
     },
     page: async (table, from, to) => {
       const { data, error } = await supabase.from(table).select("*").order("id").range(from, to);
-      if (error) {
-        throw Object.assign(new Error(`No se pudo leer ${table}: ${error.message}`), { code: error.code });
-      }
+      if (error) throw new Error(`No se pudo leer ${table}: ${error.message}`);
       return data;
     },
   };
@@ -61,9 +59,7 @@ async function main() {
   const passphrase = await askPassphrase();
 
   console.log("\nDescargando…");
-  const backup = await collect(supabaseSource(url, key), (table) =>
-    console.log(`Aviso: la tabla ${table} todavía no existe en el servidor; la copia va sin ella.`),
-  );
+  const backup = await collect(supabaseSource(url, key));
 
   const folder = join(homedir(), "Documents", "GYMPRO-copias");
   mkdirSync(folder, { recursive: true });

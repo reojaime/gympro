@@ -11,6 +11,7 @@ import {
   enqueue,
   keyOf,
   loadQueue,
+  lockName,
   saveQueue,
   type Change,
 } from "./queue";
@@ -59,7 +60,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
   const [workout, setWorkout] = useState(initial);
   const [queue, setQueue] = useState<Change[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
-  /** El servidor ha respondido al menos una vez desde que se abrió la pantalla. */
+  /** El servidor ha respondido desde que se abrió la pantalla o volvió la conexión. */
   const [verified, setVerified] = useState(false);
   const [sending, setSending] = useState(false);
   const [storageOk, setStorageOk] = useState(true);
@@ -70,7 +71,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
   const confirmed = useRef(0);
   const locked = useRef(false);
   const [retry] = useState(createRetry);
-  const { state: tab, mine, take: takeOver } = useTabLock(`gympro:entreno:${sessionId}`);
+  const { state: tab, mine, take: takeOver } = useTabLock(lockName(sessionId));
   const owner = tab === "mine";
 
   const read = useCallback(() => loadQueue(userId, sessionId), [userId, sessionId]);
@@ -174,6 +175,8 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     // Al abrir: recuperar lo pendiente de este dispositivo y enviarlo.
     const start = window.setTimeout(() => {
       const saved = read();
+      // Puede venir de otra pestaña: hasta que responda el servidor no se sabe.
+      setVerified(false);
       setStorageOk(canStore());
       setDamaged(damagedQueue(userId, sessionId) !== null);
       setQueue(saved);
@@ -186,6 +189,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       retry.reset();
       setGaveUp(false);
       setProblem(null);
+      setVerified(false);
       void sync();
     };
     const offline = () => setProblem("offline");
@@ -252,7 +256,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       discardDamaged(userId, sessionId);
       setDamaged(false);
     },
-    state: saveState({ problem, sending, pending: queue.length, verified }),
+    state: saveState({ problem, sending, pending: queue.length, verified, damaged }),
     flush,
     /** Ha dejado de reintentar solo; lo pendiente sigue guardado. */
     gaveUp,

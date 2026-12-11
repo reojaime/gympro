@@ -1,6 +1,8 @@
 // Fase 6.5: copia del entrenamiento abierto en el dispositivo.
 import { describe, expect, it } from "vitest";
+import { discardPending, loadQueue, lockName, saveQueue, type Change } from "@/features/workouts/queue";
 import {
+  applyServerRender,
   clearSnapshot,
   closeAccount,
   discardStale,
@@ -156,6 +158,55 @@ describe("una pestaña antigua no deja los datos de otra cuenta", () => {
   it("avisa si el dispositivo no deja guardar la copia", () => {
     expect(saveSnapshot(snapshot(), memory())).toBe(true);
     expect(saveSnapshot(snapshot(), blocked)).toBe(false);
+  });
+});
+
+describe("una pantalla recuperada del historial", () => {
+  it("no vuelve a poner su cuenta como la abierta", () => {
+    const box = memory();
+    applyServerRender("visita-1", "usuario-a", "sesion-1", box);
+    closeAccount(box);
+    applyServerRender("visita-2", "usuario-b", null, box);
+    // «Atrás» en la pestaña antigua vuelve a montar lo que el servidor envió entonces.
+    applyServerRender("visita-1", "usuario-a", "sesion-1", box);
+    expect(isElsewhere("usuario-a", box)).toBe(true);
+    expect(saveSnapshot(snapshot(), box)).toBe(false);
+  });
+
+  it("una visita nueva al servidor con la misma cuenta sí la pone", () => {
+    const box = memory();
+    applyServerRender("visita-3", "usuario-a", "sesion-1", box);
+    closeAccount(box);
+    applyServerRender("visita-4", "usuario-a", "sesion-1", box);
+    expect(isElsewhere("usuario-a", box)).toBe(false);
+  });
+});
+
+describe("descartar cambios pendientes desde la lista", () => {
+  const change: Change = { kind: "notes", id: "sesion-1", op: "op-1", base: 0, prior: [], data: { notes: "x" } };
+  const asked: string[] = [];
+  /** Los bloqueos del navegador: `busy` es que otra pestaña tiene el turno. */
+  const locks = (busy: boolean) =>
+    ({
+      request: async (name: string, _options: LockOptions, run: (lock: object | null) => unknown) => {
+        asked.push(name);
+        return run(busy ? null : {});
+      },
+    }) as unknown as LockManager;
+
+  it("los borra si nadie tiene abierto ese entrenamiento", async () => {
+    const box = memory();
+    saveQueue("usuario-a", "sesion-1", [change], box);
+    expect(await discardPending("usuario-a", "sesion-1", locks(false), box)).toBe(true);
+    expect(loadQueue("usuario-a", "sesion-1", box)).toEqual([]);
+    expect(asked.at(-1)).toBe(lockName("sesion-1"));
+  });
+
+  it("no los toca si otra pestaña lo tiene abierto", async () => {
+    const box = memory();
+    saveQueue("usuario-a", "sesion-1", [change], box);
+    expect(await discardPending("usuario-a", "sesion-1", locks(true), box)).toBe(false);
+    expect(loadQueue("usuario-a", "sesion-1", box)).toEqual([change]);
   });
 });
 

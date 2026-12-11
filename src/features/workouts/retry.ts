@@ -7,23 +7,29 @@ export function failureKind(error: unknown, online: boolean): "offline" | "error
 }
 
 export type Problem = "offline" | "error" | "wrong_user";
-export type SaveState = "checking" | "saved" | "saving" | "pending" | Problem;
+export type SaveState = "checking" | "saved" | "saving" | "pending" | "damaged" | Problem;
 
-/** Solo es «guardado» si no queda nada por enviar y el servidor ya ha respondido. */
+/**
+ * Solo es «guardado» si no queda nada por enviar, no hay cambios ilegibles sin revisar
+ * y el servidor ya ha respondido.
+ */
 export function saveState({
   problem,
   sending,
   pending,
   verified,
+  damaged,
 }: {
   problem: Problem | null;
   sending: boolean;
   pending: number;
   verified: boolean;
+  damaged: boolean;
 }): SaveState {
   if (problem) return problem;
   if (sending) return "saving";
   if (pending) return "pending";
+  if (damaged) return "damaged";
   return verified ? "saved" : "checking";
 }
 

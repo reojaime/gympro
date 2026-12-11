@@ -29,7 +29,11 @@ export default async function PrivateLayout({ children }: { children: ReactNode 
         Saltar al contenido
       </a>
       <AppNav />
-      <OfflineCopy userId={user.id} openSessionId={error ? undefined : (open?.id ?? null)} />
+      <OfflineCopy
+        renderId={crypto.randomUUID()}
+        userId={user.id}
+        openSessionId={error ? undefined : (open?.id ?? null)}
+      />
       <TimeZoneSync current={await getTimeZone()} />
       <div className="md:pl-24 lg:pl-60">
         <main

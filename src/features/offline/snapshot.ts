@@ -92,6 +92,24 @@ export function closeAccount(storage?: Storage) {
   clearSnapshot(storage);
 }
 
+const applied = new Set<string>();
+
+/**
+ * Aplica lo que el servidor sabía al pintar una pantalla, una sola vez por respuesta
+ * (`renderId`): «Atrás» puede volver a montar una pantalla antigua, y con ella no se
+ * puede recuperar una cuenta que ya salió.
+ */
+export function applyServerRender(
+  renderId: string,
+  userId: string,
+  openSessionId: string | null | undefined,
+  storage?: Storage,
+) {
+  if (applied.has(renderId)) return;
+  applied.add(renderId);
+  discardStale(userId, openSessionId, storage);
+}
+
 /**
  * Con sesión abierta: apunta de quién es y borra la copia si ya no corresponde: es de otra cuenta, o ese entrenamiento ya
  * no está abierto. `openSessionId` sin definir significa que no se ha podido saber.

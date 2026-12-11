@@ -262,6 +262,29 @@ export function forgetQueues(userId: string, storage?: Storage) {
   }
 }
 
+/** El turno que tiene la pestaña en la que se está apuntando ese entrenamiento. */
+export const lockName = (sessionId: string) => `gympro:entreno:${sessionId}`;
+
+/**
+ * Borra lo pendiente de un entrenamiento, salvo que alguna pestaña lo tenga abierto:
+ * entonces devuelve false. Sin bloqueos del navegador ninguna puede estar apuntando.
+ */
+export async function discardPending(
+  userId: string,
+  sessionId: string,
+  locks: LockManager | undefined = globalThis.navigator?.locks,
+  storage?: Storage,
+): Promise<boolean> {
+  const discard = () => {
+    saveQueue(userId, sessionId, [], storage);
+    return true;
+  };
+  if (!locks) return discard();
+  return locks.request(lockName(sessionId), { ifAvailable: true }, async (lock) =>
+    lock ? discard() : false,
+  );
+}
+
 /** ¿Deja este navegador guardar datos? Se prueba escribiendo y borrando. */
 export function canStore(storage?: Storage) {
   try {

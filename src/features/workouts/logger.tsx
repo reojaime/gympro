@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { loadSetups } from "@/features/exercises/actions";
 import { filterExercises, MUSCLES, type Exercise } from "@/features/exercises/catalog";
-import { clearSnapshot, saveSnapshot } from "@/features/offline/snapshot";
+import { clearSnapshot, isElsewhere, saveSnapshot } from "@/features/offline/snapshot";
 import { useElsewhere } from "@/features/offline/use-elsewhere";
 import { loadExerciseHistory, setWorkoutStatus } from "./actions";
 import { ExerciseCard } from "./exercise-card";
@@ -15,15 +15,7 @@ import { SyncStatus } from "./sync-status";
 import type { History, Session, Status, Workout } from "./types";
 import { useWorkout } from "./use-workout";
 
-export function Logger({
-  userId,
-  initial,
-  history,
-  library,
-  setups: initialSetups = {},
-  historyMode = false,
-  noNav = false,
-}: {
+type Props = {
   userId: string;
   initial: Workout;
   history: History;
@@ -34,7 +26,39 @@ export function Logger({
   historyMode?: boolean;
   /** La pantalla sin conexión no tiene barra de navegación. */
   noNav?: boolean;
-}) {
+};
+
+/**
+ * Si se cierra sesión o entra otra cuenta, la pantalla del entrenamiento se desmonta
+ * entera: suelta el turno de la pestaña y deja de enviar y de pedir datos. Lo
+ * pendiente sigue guardado en el dispositivo.
+ */
+export function Logger(props: Props) {
+  const elsewhere = useElsewhere(props.userId);
+  if (!elsewhere) return <OpenWorkout {...props} />;
+  return (
+    <div className="card mx-auto flex w-full max-w-md flex-col gap-3 p-6 text-center">
+      <h1 className="text-xl font-black">Esta sesión ya no está abierta</h1>
+      <p className="text-muted">
+        Se ha cerrado sesión o ha entrado otra cuenta en este dispositivo. Lo que no se hubiera
+        enviado sigue guardado y se enviará al volver a entrar con la cuenta de antes.
+      </p>
+      <a href="/inicio" className="btn btn-primary">
+        Continuar
+      </a>
+    </div>
+  );
+}
+
+function OpenWorkout({
+  userId,
+  initial,
+  history,
+  library,
+  setups: initialSetups = {},
+  historyMode = false,
+  noNav = false,
+}: Props) {
   const store = useWorkout(userId, initial, historyMode);
   const router = useRouter();
   const [past, setPast] = useState(history);
@@ -45,7 +69,6 @@ export function Logger({
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
   const [copyFailed, setCopyFailed] = useState(false);
-  const elsewhere = useElsewhere(userId);
   const { session, sets } = store.workout;
   const exercises = [...store.workout.exercises].sort((a, b) => a.position - b.position);
   const paused = session.status === "paused";
@@ -71,7 +94,7 @@ export function Logger({
   // Copia en el dispositivo para poder seguir este entrenamiento sin Internet.
   const { workout, tab } = store;
   useEffect(() => {
-    if (historyMode || tab !== "mine" || elsewhere) return;
+    if (historyMode || tab !== "mine") return;
     const copied = saveSnapshot({
       userId,
       workout,
@@ -80,7 +103,7 @@ export function Logger({
       setups: setups ?? undefined,
     });
     queueMicrotask(() => setCopyFailed(!copied));
-  }, [historyMode, tab, elsewhere, userId, workout, past, library, setups]);
+  }, [historyMode, tab, userId, workout, past, library, setups]);
 
   // El descanso vigente es el de la última serie completada.
   const resting = sets
@@ -185,7 +208,8 @@ export function Logger({
       if (status === "cancelled") store.clearPending();
       if (closes) {
         left = true;
-        clearSnapshot();
+        // Si mientras tanto ha entrado otra cuenta, la copia ya es suya.
+        if (!isElsewhere(userId)) clearSnapshot();
         router.replace(`/entrenar/${session.id}?fin=1`);
         router.refresh();
       } else {
@@ -216,21 +240,6 @@ export function Logger({
     lockEditing(false);
     setBusy(false);
   };
-
-  if (elsewhere) {
-    return (
-      <div className="card mx-auto flex w-full max-w-md flex-col gap-3 p-6 text-center">
-        <h1 className="text-xl font-black">Esta sesión ya no está abierta</h1>
-        <p className="text-muted">
-          Se ha cerrado sesión o ha entrado otra cuenta en este dispositivo. Lo que no se hubiera
-          enviado sigue guardado y se enviará al volver a entrar con la cuenta de antes.
-        </p>
-        <a href="/inicio" className="btn btn-primary">
-          Continuar
-        </a>
-      </div>
-    );
-  }
 
   if (store.tab === "unsupported") {
     return (

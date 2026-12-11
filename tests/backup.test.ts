@@ -118,17 +118,10 @@ describe("recoger los datos", () => {
     },
   });
 
-  it("antes de aplicar la migración de los ajustes, copia todo lo demás y lo dice", async () => {
-    const missing: string[] = [];
-    const result = await collect(failing("exercise_setups", "PGRST205"), (t) => missing.push(t));
-    expect(result.tables.exercise_setups).toEqual([]);
-    expect(result.tables.workout_sets).toHaveLength(1);
-    expect(missing).toEqual(["exercise_setups"]);
-  });
-
-  it("si falta otra tabla, o el fallo es otro, no hay copia", async () => {
-    await expect(collect(failing("workout_sets", "PGRST205"))).rejects.toThrow("workout_sets");
-    await expect(collect(failing("exercise_setups", "57014"))).rejects.toThrow("exercise_setups");
+  it("si falta cualquier tabla, no hay copia", async () => {
+    for (const table of TABLES) {
+      await expect(collect(failing(table, "PGRST205"))).rejects.toThrow(table);
+    }
   });
 
   it("no da por buena una copia sin cuentas o sin biblioteca", async () => {

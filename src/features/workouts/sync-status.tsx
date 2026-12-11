@@ -32,6 +32,7 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
         saved: { Icon: Check, text: "Guardado en la nube", tone: "text-accent" },
         saving: { Icon: LoaderCircle, text: "Guardando…", tone: "text-muted" },
         pending: { Icon: CloudUpload, text: count, tone: "text-muted" },
+        damaged: { Icon: TriangleAlert, text: "Faltan cambios por revisar", tone: "text-danger" },
         offline: {
           Icon: CloudOff,
           text: pending ? `Sin conexión · ${count}` : "Sin conexión",
