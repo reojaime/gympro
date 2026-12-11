@@ -48,7 +48,7 @@ Proyecto gratuito creado para esto y borrado al terminar. El proyecto real no se
 No probado: reponer los ajustes de acceso en el proyecto nuevo ni apuntar Vercel a él.
 
 ## Resumen
-- La importación de rutinas desde Gemini, ChatGPT o Claude está programada, activada en Supabase y probada por el propietario con una rutina real de Gemini. Aún no está publicada.
+- La importación de rutinas desde Gemini, ChatGPT o Claude está programada, activada en Supabase y probada por el propietario con una rutina real de Gemini. Se publicó después, el 2026-12-10 ([informe](docs/informe-publicacion.md)).
 - De esa prueba salieron dos mejoras: la rutina muestra el esfuerzo y las notas, y se puede cambiar un ejercicio sin volver a escribir sus datos.
 - Corregido: reintentos sin fin ante errores permanentes, datos que quedaban en el dispositivo al eliminar la cuenta y la imposibilidad de reconstruir un proyecto perdido.
 - Coste actual de la infraestructura: **0 €** (Supabase Free, Vercel Hobby).

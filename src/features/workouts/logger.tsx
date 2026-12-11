@@ -2,10 +2,11 @@
 
 import { Pause, Play, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { loadSetups } from "@/features/exercises/actions";
 import { filterExercises, MUSCLES, type Exercise } from "@/features/exercises/catalog";
-import { clearSnapshot, isElsewhere, saveSnapshot } from "@/features/offline/snapshot";
+import { clearSnapshot, saveSnapshot } from "@/features/offline/snapshot";
+import { useElsewhere } from "@/features/offline/use-elsewhere";
 import { loadExerciseHistory, setWorkoutStatus } from "./actions";
 import { ExerciseCard } from "./exercise-card";
 import { clock, elapsedSeconds, historyOf, setsOfExercise, totals } from "./records";
@@ -13,19 +14,6 @@ import { RestTimer } from "./rest-timer";
 import { SyncStatus } from "./sync-status";
 import type { History, Session, Status, Workout } from "./types";
 import { useWorkout } from "./use-workout";
-
-/** Avisa cuando otra pestaña cierra la sesión o entra con otra cuenta. */
-function watchAccount(changed: () => void) {
-  // La propia pestaña no recibe "storage": al abrir se vuelve a mirar una vez.
-  const first = window.setTimeout(changed, 0);
-  window.addEventListener("storage", changed);
-  document.addEventListener("visibilitychange", changed);
-  return () => {
-    window.clearTimeout(first);
-    window.removeEventListener("storage", changed);
-    document.removeEventListener("visibilitychange", changed);
-  };
-}
 
 export function Logger({
   userId,
@@ -57,11 +45,7 @@ export function Logger({
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
   const [copyFailed, setCopyFailed] = useState(false);
-  const elsewhere = useSyncExternalStore(
-    watchAccount,
-    () => isElsewhere(userId),
-    () => false,
-  );
+  const elsewhere = useElsewhere(userId);
   const { session, sets } = store.workout;
   const exercises = [...store.workout.exercises].sort((a, b) => a.position - b.position);
   const paused = session.status === "paused";

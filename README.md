@@ -1,6 +1,6 @@
 # GYMPRO
 
-Registro privado de entrenamientos para dos personas (PWA). Acceso, ejercicios, rutinas, importación de rutinas desde una IA, entrenamiento en directo (también sin conexión), historial, récords, evolución y exportación. Publicada de prueba en https://gympro-livid.vercel.app (la importación aún no está publicada).
+Registro privado de entrenamientos para dos personas (PWA). Acceso, ejercicios, rutinas, importación de rutinas desde una IA, entrenamiento en directo (también sin conexión), historial, récords, evolución y exportación. Publicada de prueba en https://gympro-livid.vercel.app.
 
 ## Documentación
 - [Lo que tienes que hacer tú](docs/tareas-manuales.md)
