@@ -58,7 +58,12 @@ Cada fallo se comprobó en el código antes de tocarlo. **Publicado el 2026-12-1
 | Web publicada | `3a20c9b`. Páginas privadas cerradas sin sesión y cabeceras de seguridad presentes |
 | Sin red, en Edge de escritorio | Se instala y al abrir la app sale la pantalla sin conexión |
 
-Pendiente: guardar un ajuste con cada cuenta desde el móvil, repetir `npm run copia` y la prueba sin Internet en los dos móviles.
+En el móvil del propietario, el mismo día:
+
+- Guardar un ajuste de máquina: correcto, comprobado en la base de datos.
+- Sin Internet: 3 series visibles tras cerrar la app en modo avión; una cuarta añadida sin conexión; al volver Internet se finalizó y las 4 llegaron con sus pesos y repeticiones, sin faltar ni duplicarse.
+
+Pendiente: lo mismo en el segundo móvil y repetir `npm run copia`.
 
 ## No hecho a propósito
 
