@@ -25,6 +25,7 @@ import {
   previousSet,
   recordSets,
   shortSet,
+  stillCorrecting,
   targetsChanged,
 } from "./records";
 import { prepareSound } from "./rest-timer";
@@ -63,6 +64,7 @@ export function ExerciseCard({
   userId,
   setup,
   onSetup,
+  machine,
   store,
   historyMode,
   position,
@@ -76,9 +78,11 @@ export function ExerciseCard({
   exerciseSets: SetRow[];
   history: History;
   userId: string;
-  /** Ajustes de la máquina guardados para este ejercicio. */
-  setup: string;
+  /** Ajustes de la máquina guardados para este ejercicio. null: no se saben. */
+  setup: string | null;
   onSetup: (setup: string) => void;
+  /** Máquina o polea: se ofrece apuntar cómo ponerla. */
+  machine: boolean;
   store: WorkoutStore;
   historyMode: boolean;
   position: number;
@@ -88,6 +92,7 @@ export function ExerciseCard({
   const [panel, setPanel] = useState<"history" | "options" | null>(null);
   const [openSet, setOpenSet] = useState<string | null>(null);
   const [hint, setHint] = useState("");
+  const [editingSetup, setEditingSetup] = useState(false);
   // Lo escrito en las opciones, hasta que se guarda.
   const [draft, setDraft] = useState(exercise);
   const { session } = store.workout;
@@ -172,13 +177,7 @@ export function ExerciseCard({
     <section aria-label={exercise.name} className="card flex flex-col gap-2 p-3 sm:p-4">
       <div className="flex items-start gap-1">
         <div className="min-w-0 flex-1">
-          <MachineSetup
-            userId={userId}
-            exerciseId={exercise.exerciseId}
-            name={exercise.name}
-            setup={setup}
-            onSaved={onSetup}
-          />
+          <h2 className="text-lg leading-tight font-bold break-words">{exercise.name}</h2>
           <p className="text-sm text-muted">{targetText(exercise)}</p>
         </div>
         <button
@@ -200,6 +199,19 @@ export function ExerciseCard({
           <Settings2 aria-hidden size={20} />
         </button>
       </div>
+
+      {setup !== null && (
+        <MachineSetup
+          userId={userId}
+          exerciseId={exercise.exerciseId}
+          name={exercise.name}
+          setup={setup}
+          offer={machine}
+          editing={editingSetup}
+          onEditing={setEditingSetup}
+          onSaved={onSetup}
+        />
+      )}
 
       <div className="flex flex-col gap-0.5 text-sm">
         <p className="text-muted">
@@ -239,6 +251,8 @@ export function ExerciseCard({
           }}
           onRemove={() => store.removeExercise(exercise)}
           onMove={onMove}
+          // En el resto de ejercicios, el acceso a la configuración está aquí.
+          onAddSetup={setup === "" && !machine ? () => setEditingSetup(true) : undefined}
           position={position}
           total={total}
         />
@@ -277,7 +291,8 @@ export function ExerciseCard({
                 </button>
                 <button
                   type="button"
-                  disabled={!previous}
+                  // En una serie hecha no copia: un roce borraría lo apuntado.
+                  disabled={!previous || set.completed}
                   onClick={() => previous && edit(set, { weight: previous.weight, reps: previous.reps })}
                   aria-label={
                     previous
@@ -292,12 +307,14 @@ export function ExerciseCard({
                   label={`${WEIGHT_LABEL[loadType]} de ${name}`}
                   value={set.weight}
                   onValue={(weight) => edit(set, { weight })}
+                  hold={(weight) => stillCorrecting(set, { weight }, loadType)}
                   placeholder="—"
                 />
                 <NumberInput
                   label={`Repeticiones de ${name}`}
                   value={set.reps}
                   onValue={(reps) => edit(set, { reps })}
+                  hold={(reps) => stillCorrecting(set, { reps }, loadType)}
                   whole
                   placeholder="—"
                 />
@@ -467,6 +484,7 @@ function Options({
   onSave,
   onRemove,
   onMove,
+  onAddSetup,
   position,
   total,
 }: {
@@ -476,6 +494,7 @@ function Options({
   onSave: (next: ExerciseRow) => void;
   onRemove: () => void;
   onMove: (step: -1 | 1) => void;
+  onAddSetup?: () => void;
   position: number;
   total: number;
 }) {
@@ -512,6 +531,11 @@ function Options({
           Bajar
         </button>
       </div>
+      {onAddSetup && (
+        <button type="button" onClick={onAddSetup} className="btn">
+          Añadir ajuste de la máquina
+        </button>
+      )}
       <p className="text-xs text-muted">Estos cambios solo afectan a este entrenamiento, no a tu rutina.</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {field("Series objetivo", "targetSets", { whole: true, min: 1, max: 20 })}

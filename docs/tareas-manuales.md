@@ -34,12 +34,12 @@ Se hace **después de publicar** la versión nueva. Usa una rutina de prueba y b
 | 1 | En el PC, crea una rutina de prueba | Se guarda | [ ] |
 | 2 | Ábrela en el móvil | Es la misma | [ ] |
 | 3 | Empieza el entrenamiento | Se abre | [ ] |
-| 4 | Apunta 2 series y anota pesos y repeticiones en un papel | Pone «Guardado» | [ ] |
+| 4 | Apunta 2 series y anota pesos y repeticiones en un papel | Pone «Guardado en la nube» | [ ] |
 | 5 | Activa el modo avión | — | [ ] |
 | 6 | Apunta 2 series más (y en el papel) | Pone que está sin conexión o pendiente | [ ] |
 | 7 | Cierra la aplicación del todo | — | [ ] |
 | 8 | Ábrela otra vez, aún en modo avión | Aparece el entrenamiento con las 4 series | [ ] |
-| 9 | Quita el modo avión y pulsa **Volver a la aplicación** | Se envía lo pendiente | [ ] |
+| 9 | Quita el modo avión y pulsa **Volver** | Se envía lo pendiente | [ ] |
 | 10 | Finaliza el entrenamiento | Sale el resumen | [ ] |
 | 11 | Míralo en el PC | Series, pesos y repeticiones iguales que en el papel | [ ] |
 | 12 | Cuéntalas | 4 series, ninguna repetida | [ ] |

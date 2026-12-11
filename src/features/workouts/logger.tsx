@@ -3,6 +3,7 @@
 import { Pause, Play, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { loadSetups } from "@/features/exercises/actions";
 import { filterExercises, MUSCLES, type Exercise } from "@/features/exercises/catalog";
 import { clearSnapshot, saveSnapshot } from "@/features/offline/snapshot";
 import { loadExerciseHistory, setWorkoutStatus } from "./actions";
@@ -25,8 +26,8 @@ export function Logger({
   initial: Workout;
   history: History;
   library: Exercise[];
-  /** Ajustes de máquina por ejercicio. */
-  setups?: Record<string, string>;
+  /** Ajustes de máquina por ejercicio. null: no se han podido leer. */
+  setups?: Record<string, string> | null;
   /** Corregir un entrenamiento ya terminado. */
   historyMode?: boolean;
 }) {
@@ -39,16 +40,41 @@ export function Logger({
   const [busy, setBusy] = useState(false);
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
+  const [copyFailed, setCopyFailed] = useState(false);
   const { session, sets } = store.workout;
   const exercises = [...store.workout.exercises].sort((a, b) => a.position - b.position);
   const paused = session.status === "paused";
   const summary = totals(exercises, sets);
 
+  // Al volver a la aplicación o recuperar Internet, los ajustes de máquina al día.
+  useEffect(() => {
+    const update = () => {
+      if (document.visibilityState !== "visible") return;
+      loadSetups().then(
+        (fresh) => fresh && setSetups(fresh),
+        () => {}, // Sin conexión: se queda con los que hay.
+      );
+    };
+    window.addEventListener("online", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.removeEventListener("online", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+
   // Copia en el dispositivo para poder seguir este entrenamiento sin Internet.
   const { workout, tab } = store;
   useEffect(() => {
     if (historyMode || tab !== "mine") return;
-    saveSnapshot({ userId, workout, history: past, library, setups });
+    const copied = saveSnapshot({
+      userId,
+      workout,
+      history: past,
+      library,
+      setups: setups ?? undefined,
+    });
+    queueMicrotask(() => setCopyFailed(!copied));
   }, [historyMode, tab, userId, workout, past, library, setups]);
 
   // El descanso vigente es el de la última serie completada.
@@ -252,6 +278,19 @@ export function Logger({
           </div>
         )}
 
+        {copyFailed && (
+          <p role="alert" className="text-sm text-danger">
+            Este dispositivo no ha podido guardar la copia para abrir el entrenamiento sin
+            Internet. No cierres la aplicación si te quedas sin conexión.
+          </p>
+        )}
+
+        {setups === null && (
+          <p role="status" className="text-sm text-muted">
+            No se han podido cargar tus ajustes de máquina. Puedes entrenar con normalidad.
+          </p>
+        )}
+
         {exercises.length === 0 && (
           <p className="card p-6 text-center text-muted">Añade el primer ejercicio para empezar.</p>
         )}
@@ -264,8 +303,11 @@ export function Logger({
             exerciseSets={setsOfExercise(exercises, sets, exercise.exerciseId)}
             history={historyOf(past, exercise)}
             userId={userId}
-            setup={setups[exercise.exerciseId] ?? ""}
+            setup={setups && (setups[exercise.exerciseId] ?? "")}
             onSetup={(setup) => setSetups((all) => ({ ...all, [exercise.exerciseId]: setup }))}
+            machine={library.some(
+              (e) => e.id === exercise.exerciseId && ["machine", "cable"].includes(e.equipment),
+            )}
             store={store}
             historyMode={historyMode}
             position={index}

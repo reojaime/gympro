@@ -7,6 +7,7 @@ import { formatNumber, parseNumber, typedNumber } from "./records";
 export function NumberInput({
   value,
   onValue,
+  hold,
   label,
   whole = false,
   min = 0,
@@ -16,6 +17,8 @@ export function NumberInput({
 }: {
   value: number | null;
   onValue: (value: number | null) => void;
+  /** Valores que no se mandan mientras se escribe, solo al salir del campo. */
+  hold?: (value: number | null) => boolean;
   label: string;
   whole?: boolean;
   min?: number;
@@ -64,9 +67,14 @@ export function NumberInput({
           setText(event.target.value);
           const next = typedNumber(event.target.value, before, { whole, min, max });
           setProblem(next.problem);
-          if (next.value !== value) onValue(next.value);
+          if (next.value !== value && !hold?.(next.value)) onValue(next.value);
         }}
-        onBlur={() => setText(format(value))}
+        onBlur={() => {
+          // Al salir se manda lo que se hubiera retenido; lo que no vale se deshace.
+          const typed = parse(text);
+          if (typed !== undefined && typed !== value) onValue(typed);
+          setText(format(typed === undefined ? value : typed));
+        }}
         className={`input min-w-0 px-1 text-center text-lg font-semibold tabular-nums aria-invalid:border-danger ${className}`}
       />
       {problem && (

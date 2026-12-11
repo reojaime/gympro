@@ -1,6 +1,6 @@
 // Tras eliminar una cuenta, se borra del dispositivo todo lo suyo y nada de otra.
 import { forgetQueues } from "@/features/workouts/queue";
-import { SNAPSHOT_KEY } from "./snapshot";
+import { ACCOUNT_KEY, SNAPSHOT_KEY } from "./snapshot";
 
 const IMPORT_DRAFT = "gympro:importar";
 
@@ -18,6 +18,10 @@ export function forgetAccount(userId: string, local?: Storage, session?: Storage
     () => forgetQueues(userId, local),
     () => removeIfOwned(local ?? localStorage, SNAPSHOT_KEY, userId),
     () => removeIfOwned(session ?? sessionStorage, IMPORT_DRAFT, userId),
+    () => {
+      const box = local ?? localStorage;
+      if (box.getItem(ACCOUNT_KEY) === userId) box.removeItem(ACCOUNT_KEY);
+    },
   ];
   let complete = true;
   for (const step of steps) {

@@ -76,6 +76,14 @@ export function afterEdit(set: SetRow, loadType: LoadType): SetRow {
   return { ...set, completed: false, completedAt: null, restEndsAt: null };
 }
 
+/**
+ * Una serie hecha a la que se le está vaciando un dato para escribir otro. Mientras
+ * no se salga del campo no se guarda: así no se desmarca ni se pierde el descanso.
+ */
+export function stillCorrecting(set: SetRow, values: Partial<SetRow>, loadType: LoadType) {
+  return set.completed && !afterEdit({ ...set, ...values }, loadType).completed;
+}
+
 /** Fuera del peso corporal, un peso vacío es un dato que falta, no 0 kg. */
 const unknownWeight = (weight: number | null, loadType: LoadType) =>
   weight === null && loadType !== "bodyweight";

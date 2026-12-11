@@ -26,15 +26,24 @@ export async function listExercises(): Promise<Exercise[]> {
   ];
 }
 
-/** Los ajustes de máquina guardados, por identificador de ejercicio. */
-export async function getSetups(): Promise<Record<string, string>> {
+/**
+ * Los ajustes de máquina guardados, por identificador de ejercicio. Son un añadido:
+ * si no se pueden leer se entrena igual. En ese caso devuelve null, que no es lo
+ * mismo que no tener ninguno.
+ */
+export async function getSetups(): Promise<Record<string, string> | null> {
   const { supabase } = await userDb();
-  const rows = must(
-    await supabase.from("exercise_setups").select("exercise_id, custom_exercise_id, setup"),
-  )!;
-  return Object.fromEntries(
-    rows.map((row) => [(row.exercise_id ?? row.custom_exercise_id) as string, row.setup as string]),
-  );
+  try {
+    const { data, error } = await supabase
+      .from("exercise_setups")
+      .select("exercise_id, custom_exercise_id, setup");
+    if (error) return null;
+    return Object.fromEntries(
+      data.map((row) => [(row.exercise_id ?? row.custom_exercise_id) as string, row.setup as string]),
+    );
+  } catch {
+    return null;
+  }
 }
 
 export async function listArchivedExercises() {

@@ -5,7 +5,7 @@ Si tenías un entrenamiento abierto y se va la conexión:
 
 - Abrir o recargar la aplicación: aparece el entrenamiento.
 - Apuntar series, repeticiones, peso y notas, y añadir ejercicios. Se guarda en el dispositivo.
-- Al volver Internet, pulsa **Volver a la aplicación**: lo pendiente se envía.
+- Al volver Internet, pulsa **Volver**: lo pendiente se envía.
 
 ## Qué necesita Internet
 - Iniciar sesión, **empezar**, pausar, finalizar o cancelar un entrenamiento.

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { must, userDb } from "@/lib/user-db";
 import { SETUP_MAX } from "./catalog";
+import { getSetups } from "./data";
 import { exerciseSchema } from "./validation";
 
 export type ExerciseFormState = { error?: string };
@@ -26,6 +27,11 @@ export async function toggleFavorite(formData: FormData) {
     if (error && error.code !== "23505") throw new Error(error.message);
   }
   revalidatePath("/", "layout");
+}
+
+/** Para ponerse al día sin recargar (por si se cambiaron en otro dispositivo). */
+export async function loadSetups() {
+  return getSetups();
 }
 
 export type SetupResult = { ok: true; setup: string } | { ok: false; message: string };

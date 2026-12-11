@@ -22,6 +22,7 @@ import {
   achievedRecords,
   afterEdit,
   beats,
+  stillCorrecting,
   compareSets,
   describeSet,
   elapsedSeconds,
@@ -135,6 +136,18 @@ describe("editar una serie ya hecha", () => {
 
   it("con peso corporal puede no haber lastre", () => {
     expect(afterEdit({ ...made, weight: null }, "bodyweight").completed).toBe(true);
+  });
+
+  it("vaciar un número para escribir otro espera a que se salga del campo", () => {
+    expect(stillCorrecting(made, { weight: null }, "external")).toBe(true);
+    expect(stillCorrecting(made, { reps: null }, "external")).toBe(true);
+    expect(stillCorrecting(made, { reps: 0 }, "bodyweight")).toBe(true);
+  });
+
+  it("lo que no la desmarcaría, y las series sin hacer, se guardan al momento", () => {
+    expect(stillCorrecting(made, { weight: 62.5 }, "external")).toBe(false);
+    expect(stillCorrecting(made, { weight: null }, "bodyweight")).toBe(false);
+    expect(stillCorrecting({ ...made, completed: false }, { weight: null }, "external")).toBe(false);
   });
 
   it("cambiar un valor por otro válido la deja hecha, también con 0 kg", () => {

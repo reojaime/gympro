@@ -1,11 +1,13 @@
 // La acción que guarda los ajustes de una máquina. Solo se sustituye la conexión.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { saveSetup } from "@/features/exercises/actions";
+import { getSetups } from "@/features/exercises/data";
 
 const db = vi.hoisted(() => ({
   custom: null as { id: string } | null,
   upsert: vi.fn(),
   remove: vi.fn(),
+  select: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/user-db", () => ({
@@ -17,6 +19,7 @@ vi.mock("@/lib/user-db", () => ({
         table === "custom_exercises"
           ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: db.custom, error: null }) }) }) }
           : {
+              select: db.select,
               upsert: db.upsert,
               delete: () => ({ eq: db.remove }),
             },
@@ -72,5 +75,28 @@ describe("guardar los ajustes de una máquina", () => {
   it("si la base de datos falla, no dice que se ha guardado", async () => {
     db.upsert.mockResolvedValue({ error: { message: "fetch failed" } });
     expect((await saveSetup("luis", exercise, "Polea 8")).ok).toBe(false);
+  });
+});
+
+describe("leer los ajustes de las máquinas", () => {
+  it("los da por ejercicio, sea de la biblioteca o propio", async () => {
+    db.select.mockResolvedValue({
+      data: [
+        { exercise_id: "a", custom_exercise_id: null, setup: "Polea 8" },
+        { exercise_id: null, custom_exercise_id: "b", setup: "Asiento 4" },
+      ],
+      error: null,
+    });
+    expect(await getSetups()).toEqual({ a: "Polea 8", b: "Asiento 4" });
+  });
+
+  it("si la tabla falla no rompe el entrenamiento, y no es lo mismo que no tener ninguno", async () => {
+    db.select.mockResolvedValue({ data: null, error: { message: "relation does not exist" } });
+    expect(await getSetups()).toBeNull();
+  });
+
+  it("tampoco si la petición no llega", async () => {
+    db.select.mockRejectedValue(new TypeError("fetch failed"));
+    expect(await getSetups()).toBeNull();
   });
 });

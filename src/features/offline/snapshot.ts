@@ -14,20 +14,40 @@ export type Snapshot = {
 };
 
 export const SNAPSHOT_KEY = "gympro:sin-conexion";
+/** Quién tiene la sesión abierta en este dispositivo; vacío si nadie. */
+export const ACCOUNT_KEY = "gympro:cuenta";
 
 const isOpen = (workout: Workout) =>
   workout.session.status === "active" || workout.session.status === "paused";
 
+/** Una pestaña que se quedó abierta con una cuenta que ya no es la de ahora. */
+function otherAccount(userId: string, storage?: Storage) {
+  const active = (storage ?? localStorage).getItem(ACCOUNT_KEY);
+  return active !== null && active !== userId;
+}
+
+/** Devuelve false si el dispositivo no ha dejado guardar la copia. */
 export function saveSnapshot(snapshot: Snapshot, storage?: Storage) {
-  if (!isOpen(snapshot.workout)) return clearSnapshot(storage);
   try {
-    (storage ?? localStorage).setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+    if (otherAccount(snapshot.userId, storage)) return true;
+    if (!isOpen(snapshot.workout)) clearSnapshot(storage);
+    else (storage ?? localStorage).setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+    return true;
   } catch {
-    // Sin almacenamiento no hay modo sin conexión; la aplicación sigue igual.
+    return false;
   }
 }
 
 export function loadSnapshot(storage?: Storage): Snapshot | null {
+  const saved = readSnapshot(storage);
+  try {
+    return saved && !otherAccount(saved.userId, storage) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function readSnapshot(storage?: Storage): Snapshot | null {
   try {
     const saved = JSON.parse((storage ?? localStorage).getItem(SNAPSHOT_KEY) ?? "null") as Snapshot | null;
     const complete =
@@ -53,8 +73,18 @@ export function clearSnapshot(storage?: Storage) {
   }
 }
 
+/** Al cerrar sesión: fuera la copia, y que ninguna pestaña la vuelva a crear. */
+export function closeAccount(storage?: Storage) {
+  try {
+    (storage ?? localStorage).setItem(ACCOUNT_KEY, "");
+  } catch {
+    // Sin almacenamiento tampoco hay copia que proteger.
+  }
+  clearSnapshot(storage);
+}
+
 /**
- * Borra la copia si ya no corresponde: es de otra cuenta, o ese entrenamiento ya
+ * Con sesión abierta: apunta de quién es y borra la copia si ya no corresponde: es de otra cuenta, o ese entrenamiento ya
  * no está abierto. `openSessionId` sin definir significa que no se ha podido saber.
  */
 export function discardStale(
@@ -62,7 +92,12 @@ export function discardStale(
   openSessionId: string | null | undefined,
   storage?: Storage,
 ) {
-  const saved = loadSnapshot(storage);
+  try {
+    (storage ?? localStorage).setItem(ACCOUNT_KEY, userId);
+  } catch {
+    // Sin almacenamiento tampoco hay copia que proteger.
+  }
+  const saved = readSnapshot(storage);
   if (!saved) return;
   const closed = openSessionId !== undefined && saved.workout.session.id !== openSessionId;
   if (saved.userId !== userId || closed) clearSnapshot(storage);

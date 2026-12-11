@@ -146,14 +146,19 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     const before = confirmed.current;
     try {
       const fresh = await loadWorkout(sessionId);
+      // El servidor ha respondido: ya hay conexión.
+      setProblem((current) => (current === "offline" ? null : current));
       const stale = before !== confirmed.current || running.current !== null;
       setWorkout((w) =>
         stale
           ? { ...w, session: { ...fresh.session, notes: w.session.notes } }
           : applyQueue(fresh, read()),
       );
-    } catch {
-      // Sin conexión: se sigue con lo que hay en pantalla.
+    } catch (error) {
+      // Sin conexión se sigue con lo que hay, pero sin dar a entender que está al día.
+      if (failureKind(error, navigator.onLine) === "offline") {
+        setProblem((current) => current ?? "offline");
+      }
     }
   }, [read, sessionId]);
 

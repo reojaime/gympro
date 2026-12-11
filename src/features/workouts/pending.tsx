@@ -4,7 +4,7 @@ import { CloudUpload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { clearSnapshot } from "@/features/offline/snapshot";
+import { closeAccount } from "@/features/offline/snapshot";
 import { damagedSessions, onlyInMemory, pendingSessions, saveQueue } from "./queue";
 import { SyncStatus } from "./sync-status";
 import type { Workout } from "./types";
@@ -97,7 +97,7 @@ export function LogoutForm({ userId }: { userId: string }) {
           : `Hay ${count(changes)} sin enviar. No se borra nada: se queda en este dispositivo y se enviará cuando vuelvas a entrar con esta cuenta. ¿Cerrar sesión?`;
         if (changes && !window.confirm(message)) event.preventDefault();
         // Sin sesión no debe quedar el entrenamiento a la vista en el modo sin conexión.
-        else clearSnapshot();
+        else closeAccount();
       }}
     >
       <button type="submit" className="btn">

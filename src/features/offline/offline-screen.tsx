@@ -28,20 +28,22 @@ export function OfflineScreen() {
 
   return (
     <>
-      <div className="card mx-auto flex w-full max-w-3xl flex-col gap-2 p-4">
-        <p role="status" className="flex items-center gap-2 font-semibold">
-          <CloudOff aria-hidden className="shrink-0 text-danger" size={20} />
-          {online ? "Parece que ya hay conexión." : "Sin conexión."}
-        </p>
+      <div className="card mx-auto flex w-full max-w-3xl flex-col gap-1 p-3">
+        <div className="flex items-center gap-2">
+          <p role="status" className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+            <CloudOff aria-hidden className="shrink-0 text-danger" size={20} />
+            {online ? "Parece que ya hay conexión." : "Sin conexión."}
+          </p>
+          {/* Navegación completa a propósito: pide la página al servidor. */}
+          <a href={saved ? `/entrenar/${saved.workout.session.id}` : "/inicio"} className="btn shrink-0">
+            Volver
+          </a>
+        </div>
         <p className="text-sm text-muted">
           {saved
-            ? "Puedes seguir apuntando series: se guardan en este dispositivo y se envían al volver Internet. Para finalizar el entrenamiento hace falta conexión."
+            ? "Sigue apuntando: se guarda aquí y se envía al volver Internet. Para finalizar hace falta conexión."
             : "No hay ningún entrenamiento abierto guardado en este dispositivo. Para ver lo demás hace falta Internet."}
         </p>
-        {/* Navegación completa a propósito: pide la página al servidor. */}
-        <a href={saved ? `/entrenar/${saved.workout.session.id}` : "/inicio"} className="btn">
-          Volver a la aplicación
-        </a>
       </div>
       {saved && (
         <Logger

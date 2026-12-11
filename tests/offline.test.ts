@@ -1,6 +1,13 @@
 // Fase 6.5: copia del entrenamiento abierto en el dispositivo.
 import { describe, expect, it } from "vitest";
-import { clearSnapshot, discardStale, loadSnapshot, saveSnapshot } from "@/features/offline/snapshot";
+import {
+  clearSnapshot,
+  closeAccount,
+  discardStale,
+  loadSnapshot,
+  saveSnapshot,
+} from "@/features/offline/snapshot";
+import { claimTab } from "@/features/workouts/tab-lock";
 import manifest from "@/app/manifest";
 import { contentSecurityPolicy } from "@/lib/csp";
 import { isPublicPath } from "@/lib/routes";
@@ -99,6 +106,64 @@ describe("copia del entrenamiento abierto", () => {
       expect(loadSnapshot(box)).not.toBeNull();
     },
   );
+});
+
+describe("una pestaña antigua no deja los datos de otra cuenta", () => {
+  it("después de cerrar sesión ya no vuelve a guardar su copia", () => {
+    const box = memory();
+    saveSnapshot(snapshot(), box);
+    closeAccount(box);
+    saveSnapshot(snapshot(), box);
+    expect(loadSnapshot(box)).toBeNull();
+  });
+
+  it("ni cuando ya ha entrado otra persona", () => {
+    const box = memory();
+    discardStale("usuario-b", null, box);
+    saveSnapshot(snapshot(), box);
+    expect(loadSnapshot(box)).toBeNull();
+  });
+
+  it("al volver a entrar con la misma cuenta se guarda como siempre", () => {
+    const box = memory();
+    closeAccount(box);
+    discardStale("usuario-a", "sesion-1", box);
+    saveSnapshot(snapshot(), box);
+    expect(loadSnapshot(box)).toEqual(snapshot());
+  });
+
+  it("avisa si el dispositivo no deja guardar la copia", () => {
+    expect(saveSnapshot(snapshot(), memory())).toBe(true);
+    expect(saveSnapshot(snapshot(), blocked)).toBe(false);
+  });
+});
+
+describe("dos pestañas en un navegador sin bloqueos", () => {
+  it("solo escribe la última, y la otra puede recuperar el turno", () => {
+    const tabs = [new EventTarget(), new EventTarget()];
+    // Como en el navegador: el aviso de cambio llega a las demás pestañas, no a la propia.
+    const storageOf = (own: EventTarget) =>
+      ({
+        setItem: (key: string, newValue: string) => {
+          for (const tab of tabs.filter((other) => other !== own)) {
+            tab.dispatchEvent(Object.assign(new Event("storage"), { key, newValue }));
+          }
+        },
+      }) as Storage;
+    const mine = [false, false];
+    const first = claimTab("entreno", storageOf(tabs[0]), tabs[0], (own) => (mine[0] = own));
+    expect(mine).toEqual([true, false]);
+    claimTab("entreno", storageOf(tabs[1]), tabs[1], (own) => (mine[1] = own));
+    expect(mine).toEqual([false, true]);
+    first.take();
+    expect(mine).toEqual([true, false]);
+  });
+
+  it("si no hay almacenamiento, se puede entrenar igual", () => {
+    let mine = false;
+    claimTab("entreno", blocked, new EventTarget(), (own) => (mine = own));
+    expect(mine).toBe(true);
+  });
 });
 
 describe("aplicación instalable", () => {

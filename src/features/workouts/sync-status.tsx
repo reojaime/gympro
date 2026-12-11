@@ -28,7 +28,7 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
   const view = conflicts.length
     ? { Icon: TriangleAlert, text: "Necesita tu decisión", tone: "text-danger" }
     : {
-        saved: { Icon: Check, text: "Guardado", tone: "text-accent" },
+        saved: { Icon: Check, text: "Guardado en la nube", tone: "text-accent" },
         saving: { Icon: LoaderCircle, text: "Guardando…", tone: "text-muted" },
         pending: { Icon: CloudUpload, text: count, tone: "text-muted" },
         offline: {
@@ -84,8 +84,9 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
       )}
       {state === "error" && store.gaveUp && pending > 0 && (
         <p className="text-sm text-muted">
-          He dejado de reintentarlo solo. Tus cambios siguen guardados en este dispositivo: pulsa
-          «Reintentar ahora» cuando quieras.
+          He dejado de reintentarlo solo.{" "}
+          {storageOk && "Tus cambios siguen guardados en este dispositivo. "}Pulsa «Reintentar
+          ahora» cuando quieras.
         </p>
       )}
       {state === "wrong_user" && (
@@ -99,7 +100,7 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
       {!storageOk && (
         <p role="alert" className="text-sm text-danger">
           Este navegador no deja guardar una copia en el dispositivo. Lo pendiente solo está en
-          esta pestaña: no la cierres ni la recargues hasta ver «Guardado».
+          esta pestaña: no la cierres ni la recargues hasta ver «Guardado en la nube».
         </p>
       )}
       {store.damaged && (
