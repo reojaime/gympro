@@ -29,6 +29,18 @@ const match = (name: string, hints: Partial<Parameters<typeof matchExercise>[0]>
   matchExercise({ name, load_type: null, equipment: null, ...hints }, library);
 const exact = (id: string) => ({ status: "exact", id, candidates: [id] });
 
+const LATERAL = [
+  "elevaciones-laterales",
+  "elevaciones-laterales-polea",
+  "elevaciones-laterales-maquina",
+];
+const SHOULDER = [
+  "press-militar-barra",
+  "press-hombro-mancuernas",
+  "press-hombro-maquina",
+  "press-hombro-multipower",
+];
+
 describe("reconocer ejercicios", () => {
   it("parte de la biblioteca completa", () => {
     expect(library).toHaveLength(158);
@@ -71,6 +83,14 @@ describe("reconocer ejercicios", () => {
     ["Barbell Overhead Press", "press-militar-barra"],
     ["Press banca", "press-banca-barra"],
     ["Dumbbell Romanian Deadlift", "peso-muerto-rumano-mancuernas"],
+    ["Chin-ups", "dominadas-supinas"],
+    ["EZ Bar Curl", "curl-barra-z"],
+    ["Pendulum Squat", "sentadilla-pendulo"],
+    ["Walking Lunges", "zancadas-caminando"],
+    ["Smith Machine Hip Thrust", "hip-thrust-multipower"],
+    ["Dumbbell Preacher Curl", "curl-scott-mancuerna"],
+    ["Trap Bar Deadlift", "peso-muerto-hexagonal"],
+    ["Machine Lateral Raise", "elevaciones-laterales-maquina"],
   ])("reconoce el alias «%s»", (name, id) => {
     expect(match(name)).toEqual(exact(id));
   });
@@ -85,20 +105,29 @@ describe("reconocer ejercicios", () => {
   );
 
   it.each([
-    ["Hip Thrust", ["hip-thrust", "hip-thrust-maquina"]],
-    ["Lateral Raise", ["elevaciones-laterales", "elevaciones-laterales-polea"]],
-    ["Lateral Raises", ["elevaciones-laterales", "elevaciones-laterales-polea"]],
-    ["Elevaciones laterales", ["elevaciones-laterales", "elevaciones-laterales-polea"]],
-    ["Overhead Press", ["press-militar-barra", "press-hombro-mancuernas", "press-hombro-maquina"]],
-    ["Military Press", ["press-militar-barra", "press-hombro-mancuernas", "press-hombro-maquina"]],
-    ["Press militar", ["press-militar-barra", "press-hombro-mancuernas", "press-hombro-maquina"]],
-    ["Dips", ["fondos-paralelas", "fondos-banco"]],
+    ["Hip Thrust", ["hip-thrust", "hip-thrust-maquina", "hip-thrust-multipower"]],
+    ["Lateral Raise", LATERAL],
+    ["Lateral Raises", LATERAL],
+    ["Elevaciones laterales", LATERAL],
+    ["Overhead Press", SHOULDER],
+    ["Military Press", SHOULDER],
+    ["Press militar", SHOULDER],
+    ["Dips", ["fondos-paralelas", "fondos-banco", "fondos-maquina", "fondos-asistidos"]],
     ["Cable Kickback", ["patada-gluteo-polea", "patada-triceps"]],
-    ["Rear Delt Fly", ["pajaros-mancuernas", "reverse-pec-deck"]],
-    ["Pájaros", ["pajaros-mancuernas", "reverse-pec-deck"]],
+    ["Rear Delt Fly", ["pajaros-mancuernas", "reverse-pec-deck", "pajaros-polea"]],
+    ["Pájaros", ["pajaros-mancuernas", "reverse-pec-deck", "pajaros-polea"]],
+    ["Preacher Curl", ["curl-predicador", "curl-scott-mancuerna"]],
     ["Crunch", ["crunch", "crunch-polea", "crunch-maquina"]],
     ["Crunches", ["crunch", "crunch-polea", "crunch-maquina"]],
-    ["Incline Bench Press", ["press-inclinado-barra", "press-inclinado-mancuernas"]],
+    [
+      "Incline Bench Press",
+      [
+        "press-inclinado-barra",
+        "press-inclinado-mancuernas",
+        "press-inclinado-maquina",
+        "press-inclinado-multipower",
+      ],
+    ],
     ["Bent Over Row", ["remo-barra", "remo-mancuerna"]],
   ])("«%s» vale para varios ejercicios: pregunta y los ofrece todos", (name, ids) => {
     const result = match(name);
