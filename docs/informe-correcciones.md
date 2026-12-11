@@ -33,7 +33,29 @@ Cada fallo se comprobó en el código antes de tocarlo. **Publicado el 2026-12-1
 | El aviso rojo de un número no válido se quedaba puesto | Gemini | Desaparece al salir de la casilla |
 | `npm run copia` fallaría antes de crear la tabla nueva | Ambos | Copia todo lo demás y avisa |
 
+## Tercera ronda (2026-12-11, sin publicar)
+
+Rama `correcciones-auditoria-3`. Las dos auditorías consideran la versión publicada apta para el uso diario.
+
+| Fallo | Quién | Qué se hizo |
+|---|---|---|
+| La pantalla antigua se ocultaba, pero seguía enviando y retenía el turno de la pestaña | Ambos | Se desmonta entera: suelta el turno y no pide nada. Lo pendiente se conserva |
+| Con «Atrás», una pantalla antigua podía volver a poner su cuenta como la abierta | ChatGPT | Cada respuesta del servidor se aplica una sola vez |
+| Al volver Internet ponía «Guardado en la nube» antes de comprobarlo | Ambos | Vuelve a poner «Comprobando…» hasta que el servidor contesta |
+| Salía en verde habiendo cambios ilegibles sin revisar | ChatGPT | Pone «Faltan cambios por revisar» |
+| El cartel sin conexión podía prometer que guardaba cuando el almacenamiento ya fallaba | ChatGPT | Ya no promete nada; del guardado informa solo el entrenamiento |
+| El cartel se quedaba en «Sin conexión» al reabrir la app con Internet | Gemini | Lo revisa al volver a la aplicación |
+| «Descartar» podía borrar cambios de un entrenamiento abierto en otra pestaña | ChatGPT | No deja mientras esté abierto |
+| «Cerrar sesión» sin Internet borraba la copia del entrenamiento | Gemini | Sin conexión no cierra sesión y lo dice |
+| Una copia de seguridad podía darse por buena sin la tabla de ajustes | Ambos | Si falta cualquier tabla, no hay copia. Las antiguas se siguen pudiendo abrir |
+
+Comprobado: `npm run check` (509 pruebas y compilación) y `npm audit` (0). En el navegador, con datos de ejemplo y el servidor simulado: reconexión lenta, wifi sin Internet, cambio de cuenta desde otra pestaña (la antigua suelta el turno y lo recupera al volver su cuenta) y aviso de cambios ilegibles.
+
+Solo con pruebas automáticas: «Atrás» y «Descartar» con otra pestaña abierta. Sin probar: el aviso al cerrar sesión sin conexión.
+
 ## Comprobaciones
+
+Primera y segunda ronda:
 
 - `npm run check` (lint, tipos, 505 pruebas, compilación): correcto.
 - `npm audit`: 0 vulnerabilidades.
@@ -42,10 +64,9 @@ Cada fallo se comprobó en el código antes de tocarlo. **Publicado el 2026-12-1
 
 ## Sin comprobar
 
-- Guardar un ajuste contra la base de datos real (la tabla aún no existe).
 - La pantalla «Actualiza el navegador» (sin Web Locks) y volver a entrar tras cerrar sesión en la misma pestaña.
 - Con las dos cuentas reales: que una pestaña antigua no reciba datos de la otra (solo con pruebas automáticas).
-- La prueba completa sin Internet en los dos móviles.
+- La prueba sin Internet en el segundo móvil (en el del propietario, superada).
 - La copia de seguridad con la tabla nueva contra la base de datos real.
 
 ## Publicación (2026-12-11)

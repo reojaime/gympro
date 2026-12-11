@@ -1,4 +1,4 @@
-# Estado de GYMPRO (actualizado 2026-12-10)
+# Estado de GYMPRO (actualizado 2026-12-11)
 - Fase 1: cerrada.
 - Fase 2: aprobada por el propietario el 2026-12-09.
 - Fase 3 (rama `fase-3`): correcciones de la revisión hechas (134/134, build, audit 0, 11/11 en Supabase real; detalle en REVIEW.md). Aislamiento comprobado también en pantalla con la segunda cuenta. **Aprobada** el 2026-12-09. Respaldada en GitHub.
@@ -12,6 +12,7 @@
 - **Publicada el 2026-12-10** desde `main` (`cf90e7b`) en https://gympro-livid.vercel.app. Sin hacer: la prueba sin Internet en los móviles (decisión del propietario) y confirmar el acceso de la segunda cuenta ([informe](docs/informe-publicacion.md)).
 - 2026-12-10: biblioteca ampliada de 89 a 158 ejercicios (migración `more_exercises`, aplicada con autorización; solo añade filas). Imágenes por ejercicio: posible más adelante, sin decidir.
 - 2026-12-11: ajustes de cada máquina («Polea 8, asiento 4») debajo del nombre del ejercicio al entrenar, y correcciones de las auditorías de Gemini y ChatGPT ([informe](docs/informe-correcciones.md)). Segunda ronda de auditorías corregida el mismo día. Probado en local (505 pruebas); Migración `20261211151355_exercise_setups` aplicada con autorización el 2026-12-11, tras una copia verificada; aislamiento entre las dos cuentas comprobado en Supabase real sin guardar datos. **Publicada** (`3a20c9b`). En el móvil del propietario, ajuste guardado y prueba sin Internet **superada** (comprobadas las series en la base de datos). Falta el segundo móvil. Guardar un ajuste necesita Internet. Idea pendiente: fotos de las máquinas.
+- 2026-12-11: tercera auditoría (apta para uso diario). Correcciones hechas en la rama `correcciones-auditoria-3` (509 pruebas, build, audit 0), **sin publicar** ([informe](docs/informe-correcciones.md)). Pendiente: autorización para publicar, segundo móvil y una copia nueva con `npm run copia`. Las mejoras de comodidad quedan para después de usarla unos días.
 - Preferencia permanente: **sin métricas de volumen** (kg × repeticiones) en ninguna fase.
 - Importar rutinas de Gemini u otra IA (JSON y CSV): programado el 2026-12-10 ([guía](docs/importar-rutinas.md)). Activado en Supabase y publicado el 2026-12-10. Probado por el propietario con una rutina real de Gemini: se guardó completa, pero la pantalla de la rutina no mostraba RIR/RPE ni notas; corregido. A petición del propietario, botón «Cambiar ejercicio» en las rutinas guardadas (conserva objetivos y notas, borra el peso).
 

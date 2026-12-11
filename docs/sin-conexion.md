@@ -39,6 +39,8 @@ Las páginas con tus datos que vienen del servidor no se guardan nunca.
 | Cambios sin enviar en ese dispositivo | Se avisa y se conservan; solo se envían al volver a entrar con esa cuenta | Se borran |
 | Entrenamiento guardado para verlo sin Internet | Se borra | Se borra |
 
+Para cerrar sesión hace falta Internet.
+
 Otra persona que use el mismo dispositivo con su cuenta no ve ni envía los cambios ajenos.
 
 **Límite:** no se puede borrar a distancia lo que haya en otro dispositivo. Si la cuenta se elimina y ese dispositivo tenía cambios sin enviar, se quedan allí sin poder enviarse. Para quitarlos: borrar los datos del sitio en su navegador.
