@@ -1,6 +1,6 @@
 # Correcciones tras las auditorías de Gemini y ChatGPT (2026-12-11)
 
-Cada fallo se comprobó en el código antes de tocarlo. **Nada está publicado** y la tabla `exercise_setups` no existe todavía en la base de datos real.
+Cada fallo se comprobó en el código antes de tocarlo. **Publicado el 2026-12-11** con autorización del propietario (ver «Publicación»).
 
 ## Corregido
 
@@ -48,13 +48,17 @@ Cada fallo se comprobó en el código antes de tocarlo. **Nada está publicado**
 - La prueba completa sin Internet en los dos móviles.
 - La copia de seguridad con la tabla nueva contra la base de datos real.
 
-## Orden para publicar (cada paso, con autorización)
+## Publicación (2026-12-11)
 
-1. `npm run copia` (avisará de que `exercise_setups` aún no existe).
-2. Aplicar la migración `exercise_setups` en Supabase.
-3. Publicar (`push` a `main`).
-4. Guardar un ajuste con cada cuenta y repetir `npm run copia`.
-5. Prueba sin Internet en los dos móviles.
+| Paso | Resultado |
+|---|---|
+| Copia de seguridad previa | Correcta y con la restauración comprobada |
+| Migración `20261211151355_exercise_setups` | Aplicada. Rutinas, entrenamientos (2) y series (42) iguales antes y después |
+| Aislamiento en Supabase real | Cada cuenta ve solo lo suyo y no puede leer, cambiar, borrar ni crear ajustes de la otra; sin sesión no hay acceso. La prueba no guardó datos |
+| Web publicada | `3a20c9b`. Páginas privadas cerradas sin sesión y cabeceras de seguridad presentes |
+| Sin red, en Edge de escritorio | Se instala y al abrir la app sale la pantalla sin conexión |
+
+Pendiente: guardar un ajuste con cada cuenta desde el móvil, repetir `npm run copia` y la prueba sin Internet en los dos móviles.
 
 ## No hecho a propósito
 
