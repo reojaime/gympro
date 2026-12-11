@@ -122,91 +122,160 @@ Nombres de los ejercicios:
 Lista de ejercicios de GYMPRO:
 - Abducción con banda elástica
 - Abducción de cadera en máquina
+- Abducción de cadera en polea
 - Aducción de cadera en máquina
+- Aducción de cadera en polea
 - Aperturas con mancuernas
 - Aperturas en máquina (contractora)
+- Aperturas inclinadas con mancuernas
 - Aperturas invertidas en máquina
+- Bicho muerto (dead bug)
 - Buenos días
 - Burpees
 - Cargada de potencia
+- Cargada y press
 - Cruce de poleas
+- Cruce de poleas desde abajo
 - Crunch abdominal
+- Crunch bicicleta
+- Crunch en banco declinado
 - Crunch en máquina
 - Crunch en polea
+- Crunch inverso
+- Curl araña
+- Curl con barra Z
+- Curl concentrado
+- Curl de bíceps con banda elástica
 - Curl de bíceps con barra
 - Curl de bíceps con mancuernas
 - Curl de bíceps en máquina
 - Curl de bíceps en polea
 - Curl de muñeca
+- Curl de muñeca inverso
 - Curl en banco inclinado
 - Curl en banco Scott
+- Curl en banco Scott con mancuerna
+- Curl femoral de pie
 - Curl femoral sentado
 - Curl femoral tumbado
+- Curl inverso con barra
 - Curl martillo
 - Curl nórdico
 - Dominadas
 - Dominadas asistidas en máquina
+- Dominadas supinas
 - Elevación de piernas colgado
+- Elevación de piernas tumbado
+- Elevación de rodillas colgado
+- Elevación de talones a una pierna
 - Elevación de talones de pie
+- Elevación de talones en multipower
 - Elevación de talones sentado
 - Elevaciones frontales
+- Elevaciones frontales con disco
+- Elevaciones frontales en polea
 - Elevaciones laterales con mancuernas
+- Elevaciones laterales en máquina
 - Elevaciones laterales en polea
+- Encogimientos con barra
 - Encogimientos con mancuernas
 - Extensión de cuádriceps
+- Extensión de cuádriceps a una pierna
+- Extensión de tríceps a una mano en polea
 - Extensión de tríceps con cuerda
+- Extensión de tríceps en máquina
 - Extensión de tríceps en polea
+- Extensión de tríceps en polea sobre la cabeza
 - Extensión de tríceps sobre la cabeza
+- Extensión lumbar en máquina
 - Face pull
+- Flexión lateral con mancuerna
 - Flexiones
+- Flexiones con manos elevadas
+- Flexiones diamante
+- Fondos asistidos en máquina
 - Fondos en banco
+- Fondos en máquina
 - Fondos en paralelas
 - Gemelos en prensa
 - Giro ruso
 - Hip thrust con barra
 - Hip thrust en máquina
+- Hip thrust en multipower
 - Hiperextensiones lumbares
+- Jalón a una mano en polea
 - Jalón al pecho
 - Jalón con agarre cerrado
+- Jalón con agarre supino
+- Jalón en máquina
+- Leñador en polea
 - Pájaros con mancuernas
+- Pájaros en polea
 - Paseo del granjero
+- Patada de glúteo en máquina
 - Patada de glúteo en polea
 - Patada de tríceps
 - Peso muerto
+- Peso muerto a una pierna con mancuerna
+- Peso muerto con barra hexagonal
+- Peso muerto con piernas rígidas
+- Peso muerto parcial (rack pull)
 - Peso muerto rumano
 - Peso muerto rumano con mancuernas
 - Peso muerto sumo
+- Prensa a una pierna
 - Prensa de piernas
 - Press Arnold
 - Press de banca agarre cerrado
 - Press de banca con barra
 - Press de banca con mancuernas
+- Press de banca en multipower
 - Press de hombro con mancuernas
 - Press de hombro en máquina
+- Press de hombro en multipower
 - Press de pecho en máquina
 - Press declinado con barra
 - Press francés
+- Press francés con mancuernas
 - Press inclinado con barra
 - Press inclinado con mancuernas
+- Press inclinado en máquina
+- Press inclinado en multipower
 - Press militar con barra
 - Press Pallof
 - Puente de glúteos
+- Puente de glúteos a una pierna
+- Pull through en polea
+- Pullover con mancuerna
 - Pullover en polea alta
 - Remo al mentón
 - Remo con barra
 - Remo con mancuerna a una mano
+- Remo con mancuernas y pecho apoyado
 - Remo en barra T
 - Remo en máquina
+- Remo en máquina a una mano
 - Remo en polea baja
+- Remo invertido
+- Remo Pendlay
+- Rotación externa en polea
 - Rueda abdominal
+- Salto al cajón
 - Sentadilla búlgara
 - Sentadilla con barra
+- Sentadilla con cinturón (belt squat)
 - Sentadilla en multipower
 - Sentadilla frontal
 - Sentadilla goblet
 - Sentadilla hack
+- Sentadilla péndulo
+- Sentadilla sin peso
+- Sentadilla sumo con mancuerna
 - Subida al cajón
 - Swing con kettlebell
 - Thruster
+- Zancada hacia atrás
+- Zancadas caminando
 - Zancadas con mancuernas
+- Zancadas en multipower
 ````
