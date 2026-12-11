@@ -55,6 +55,7 @@ async function seed(db: PGlite, user: string, name: string, routine: string, ses
     [custom, user],
   );
   await run("insert into public.exercise_favorites (user_id, exercise_id) values ($1, $2)", [user, press]);
+  await run("insert into public.exercise_setups (user_id, exercise_id, setup) values ($1, $2, 'Asiento 4')", [user, press]);
   await run("insert into public.routines (id, user_id, name) values ($1, $2, $3)", [routine, user, `Rutina ${name}`]);
   await run(
     "insert into public.routine_days (id, user_id, routine_id, name, position) values ($1, $2, $3, 'Día 1', 0)",
@@ -140,6 +141,14 @@ describe("restaurar", () => {
     const result = await checkRestore(backup);
     expect(result.map((r) => r.table)).toEqual([...TABLES]);
     expect(result.every((r) => r.ok)).toBe(true);
+  });
+
+  it("una copia hecha antes de existir los ajustes se abre y se restaura igual", async () => {
+    const old = structuredClone(backup);
+    delete (old.tables as Partial<Backup["tables"]>).exercise_setups;
+    const opened = open(seal(old, PASSPHRASE), PASSPHRASE);
+    expect(opened.tables.exercise_setups).toEqual([]);
+    expect((await checkRestore(opened)).every((r) => r.ok)).toBe(true);
   });
 
   it("falla si a la copia le falta una pieza", async () => {

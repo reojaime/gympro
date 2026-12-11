@@ -12,6 +12,7 @@ export const TABLES = [
   "profiles",
   "custom_exercises",
   "exercise_favorites",
+  "exercise_setups",
   "routines",
   "routine_days",
   "routine_exercises",
@@ -83,7 +84,10 @@ export function open(file: Buffer, passphrase: string): Backup {
     const decipher = createDecipheriv("aes-256-gcm", keyFrom(passphrase, salt), iv);
     decipher.setAuthTag(tag);
     const data = Buffer.concat([decipher.update(file.subarray(at)), decipher.final()]);
-    return JSON.parse(gunzipSync(data).toString("utf8")) as Backup;
+    const backup = JSON.parse(gunzipSync(data).toString("utf8")) as Backup;
+    // Una copia antigua no tiene las tablas que se añadieron después.
+    for (const table of TABLES) backup.tables[table] ??= [];
+    return backup;
   } catch {
     throw new Error("No se puede abrir la copia: la contraseña no es esa o el archivo está dañado.");
   }
@@ -145,8 +149,8 @@ function dataSql(backup: Backup): string[] {
   }
   for (const table of TABLES) {
     if (!backup.tables[table].length) continue;
-    // Los favoritos pueden haberse vuelto a marcar con otro id.
-    const conflict = table === "exercise_favorites" ? "" : "(id) ";
+    // Los favoritos y los ajustes pueden haberse vuelto a guardar con otro id.
+    const conflict = table === "exercise_favorites" || table === "exercise_setups" ? "" : "(id) ";
     sql.push(`insert into public.${table} select * from ${rowsOf(table)} on conflict ${conflict}do nothing;`);
   }
   return sql;

@@ -1,4 +1,4 @@
-import { listExercises } from "@/features/exercises/data";
+import { getSetups, listExercises } from "@/features/exercises/data";
 import { getHistory, getWorkout } from "@/features/workouts/data";
 import { Logger } from "@/features/workouts/logger";
 import { PendingChanges } from "@/features/workouts/pending";
@@ -34,6 +34,7 @@ export default async function WorkoutPage({
         initial={workout}
         history={history}
         library={await listExercises()}
+        setups={await getSetups()}
         historyMode={correcting}
       />
     );

@@ -18,18 +18,22 @@ export function Logger({
   initial,
   history,
   library,
+  setups: initialSetups = {},
   historyMode = false,
 }: {
   userId: string;
   initial: Workout;
   history: History;
   library: Exercise[];
+  /** Ajustes de máquina por ejercicio. */
+  setups?: Record<string, string>;
   /** Corregir un entrenamiento ya terminado. */
   historyMode?: boolean;
 }) {
   const store = useWorkout(userId, initial, historyMode);
   const router = useRouter();
   const [past, setPast] = useState(history);
+  const [setups, setSetups] = useState(initialSetups);
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<"completed" | "cancelled" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,8 +48,8 @@ export function Logger({
   const { workout, tab } = store;
   useEffect(() => {
     if (historyMode || tab !== "mine") return;
-    saveSnapshot({ userId, workout, history: past, library });
-  }, [historyMode, tab, userId, workout, past, library]);
+    saveSnapshot({ userId, workout, history: past, library, setups });
+  }, [historyMode, tab, userId, workout, past, library, setups]);
 
   // El descanso vigente es el de la última serie completada.
   const resting = sets
@@ -259,6 +263,9 @@ export function Logger({
             sets={sets.filter((s) => s.exerciseRowId === exercise.id)}
             exerciseSets={setsOfExercise(exercises, sets, exercise.exerciseId)}
             history={historyOf(past, exercise)}
+            userId={userId}
+            setup={setups[exercise.exerciseId] ?? ""}
+            onSetup={(setup) => setSetups((all) => ({ ...all, [exercise.exerciseId]: setup }))}
             store={store}
             historyMode={historyMode}
             position={index}

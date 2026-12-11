@@ -13,6 +13,7 @@ import {
 import Link from "next/link";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { NumberInput } from "./number-input";
+import { MachineSetup } from "./machine-setup";
 import {
   afterEdit,
   canBeDone,
@@ -59,6 +60,9 @@ export function ExerciseCard({
   sets,
   exerciseSets,
   history,
+  userId,
+  setup,
+  onSetup,
   store,
   historyMode,
   position,
@@ -71,6 +75,10 @@ export function ExerciseCard({
   /** Todas las series de este ejercicio en el entrenamiento (por si está repetido). */
   exerciseSets: SetRow[];
   history: History;
+  userId: string;
+  /** Ajustes de la máquina guardados para este ejercicio. */
+  setup: string;
+  onSetup: (setup: string) => void;
   store: WorkoutStore;
   historyMode: boolean;
   position: number;
@@ -164,7 +172,13 @@ export function ExerciseCard({
     <section aria-label={exercise.name} className="card flex flex-col gap-2 p-3 sm:p-4">
       <div className="flex items-start gap-1">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg leading-tight font-bold break-words">{exercise.name}</h2>
+          <MachineSetup
+            userId={userId}
+            exerciseId={exercise.exerciseId}
+            name={exercise.name}
+            setup={setup}
+            onSaved={onSetup}
+          />
           <p className="text-sm text-muted">{targetText(exercise)}</p>
         </div>
         <button

@@ -29,6 +29,7 @@ const b = ids("b");
 const OWNED_TABLES = [
   "custom_exercises",
   "exercise_favorites",
+  "exercise_setups",
   "routines",
   "routine_days",
   "routine_exercises",
@@ -68,6 +69,10 @@ async function seedUser(userId: string, key: ReturnType<typeof ids>, email: stri
     await db.query(
       "insert into exercise_favorites (id, user_id, custom_exercise_id) values ($1, $2, $3)",
       [key.favorite, userId, key.custom],
+    );
+    await db.query(
+      "insert into exercise_setups (user_id, custom_exercise_id, setup) values ($1, $2, 'Polea 8')",
+      [userId, key.custom],
     );
     await db.query("insert into routines (id, user_id, name) values ($1, $2, 'Torso')", [
       key.routine,
@@ -256,6 +261,11 @@ describe("padres ajenos con user_id propio", () => {
       [A, b.custom],
     ],
     [
+      "ajuste de un ejercicio personalizado de B",
+      "insert into exercise_setups (user_id, custom_exercise_id, setup) values ($1, $2, 'x')",
+      [A, b.custom],
+    ],
+    [
       "sesión sobre rutina de B",
       `insert into workout_sessions (user_id, routine_id, name, status, ended_at)
        values ($1, $2, 'x', 'completed', now())`,
@@ -288,6 +298,29 @@ describe("padres ajenos con user_id propio", () => {
           [A, target.id],
         ),
       ).rejects.toThrow(/foreign key/);
+    });
+  });
+});
+
+describe("ajustes de cada máquina", () => {
+  const save = "insert into exercise_setups (user_id, exercise_id, setup) values ($1, $2, $3)";
+
+  it("no acepta uno vacío ni uno de más de 60 letras", async () => {
+    await asUser(A, async () => {
+      await expect(db.query(save, [A, GLOBAL_EXERCISE, "   "])).rejects.toThrow(/check constraint/);
+      await expect(db.query(save, [A, GLOBAL_EXERCISE, "x".repeat(61)])).rejects.toThrow(
+        /check constraint/,
+      );
+    });
+  });
+
+  it("guarda uno por ejercicio: volver a guardar lo cambia", async () => {
+    const upsert = `${save} on conflict (user_id, exercise_id) do update set setup = excluded.setup`;
+    await asUser(A, async () => {
+      await db.query(upsert, [A, GLOBAL_EXERCISE, "Asiento 4"]);
+      await db.query(upsert, [A, GLOBAL_EXERCISE, "Asiento 5"]);
+      expect(await rows("select setup from exercise_setups where exercise_id = $1", [GLOBAL_EXERCISE]))
+        .toEqual([{ setup: "Asiento 5" }]);
     });
   });
 });

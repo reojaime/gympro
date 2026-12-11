@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { must, userDb } from "@/lib/user-db";
+import { SETUP_MAX } from "./catalog";
 import { exerciseSchema } from "./validation";
 
 export type ExerciseFormState = { error?: string };
@@ -25,6 +26,36 @@ export async function toggleFavorite(formData: FormData) {
     if (error && error.code !== "23505") throw new Error(error.message);
   }
   revalidatePath("/", "layout");
+}
+
+export type SetupResult = { ok: true; setup: string } | { ok: false; message: string };
+
+/** Guarda los ajustes de una máquina para este ejercicio. Vacío significa quitarlos. */
+export async function saveSetup(
+  userId: string,
+  exerciseId: string,
+  text: string,
+): Promise<SetupResult> {
+  const { supabase, user } = await userDb();
+  if (user.id !== userId) {
+    return { ok: false, message: "Has entrado con otra cuenta. Recarga la página." };
+  }
+  const setup = text.trim();
+  if (!id.safeParse(exerciseId).success || setup.length > SETUP_MAX) {
+    return { ok: false, message: `Como máximo ${SETUP_MAX} letras.` };
+  }
+  const custom = must(
+    await supabase.from("custom_exercises").select("id").eq("id", exerciseId).maybeSingle(),
+  );
+  const column = custom ? "custom_exercise_id" : "exercise_id";
+  const { error } = setup
+    ? await supabase
+        .from("exercise_setups")
+        .upsert({ user_id: user.id, [column]: exerciseId, setup }, { onConflict: `user_id,${column}` })
+    : await supabase.from("exercise_setups").delete().eq(column, exerciseId);
+  if (error) return { ok: false, message: "No se pudo guardar. Inténtalo de nuevo." };
+  revalidatePath("/", "layout");
+  return { ok: true, setup };
 }
 
 export async function saveExercise(

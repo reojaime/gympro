@@ -25,6 +25,10 @@ async function seed(user: string, name: string) {
     [custom, user],
   );
   await run("insert into public.exercise_favorites (user_id, exercise_id) values ($1, $2)", [user, press]);
+  await run(
+    "insert into public.exercise_setups (user_id, custom_exercise_id, setup) values ($1, $2, 'Polea 8')",
+    [user, custom],
+  );
   await run("insert into public.routines (id, user_id, name) values ($1, $2, 'Rutina')", [routine, user]);
   await run(
     "insert into public.routine_days (id, user_id, routine_id, name, position) values ($1, $2, $3, 'Día', 0)",

@@ -73,3 +73,6 @@ export function filterExercises(list: Exercise[], filters: Filters) {
       (a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name, "es"),
     );
 }
+
+/** Largo máximo de los ajustes de una máquina: caben junto al nombre. */
+export const SETUP_MAX = 60;

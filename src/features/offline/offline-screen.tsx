@@ -49,6 +49,7 @@ export function OfflineScreen() {
           initial={saved.workout}
           history={saved.history}
           library={saved.library}
+          setups={saved.setups}
         />
       )}
     </>

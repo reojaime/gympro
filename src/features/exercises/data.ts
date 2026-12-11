@@ -26,6 +26,17 @@ export async function listExercises(): Promise<Exercise[]> {
   ];
 }
 
+/** Los ajustes de máquina guardados, por identificador de ejercicio. */
+export async function getSetups(): Promise<Record<string, string>> {
+  const { supabase } = await userDb();
+  const rows = must(
+    await supabase.from("exercise_setups").select("exercise_id, custom_exercise_id, setup"),
+  )!;
+  return Object.fromEntries(
+    rows.map((row) => [(row.exercise_id ?? row.custom_exercise_id) as string, row.setup as string]),
+  );
+}
+
 export async function listArchivedExercises() {
   const { supabase } = await userDb();
   return must(

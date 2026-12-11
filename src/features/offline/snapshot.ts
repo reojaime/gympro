@@ -9,6 +9,8 @@ export type Snapshot = {
   workout: Workout;
   history: History;
   library: Exercise[];
+  /** Ajustes de máquina por ejercicio. Las copias antiguas no los tienen. */
+  setups?: Record<string, string>;
 };
 
 export const SNAPSHOT_KEY = "gympro:sin-conexion";
