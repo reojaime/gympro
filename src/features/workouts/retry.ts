@@ -6,6 +6,27 @@ export function failureKind(error: unknown, online: boolean): "offline" | "error
   return !online || error instanceof TypeError ? "offline" : "error";
 }
 
+export type Problem = "offline" | "error" | "wrong_user";
+export type SaveState = "checking" | "saved" | "saving" | "pending" | Problem;
+
+/** Solo es «guardado» si no queda nada por enviar y el servidor ya ha respondido. */
+export function saveState({
+  problem,
+  sending,
+  pending,
+  verified,
+}: {
+  problem: Problem | null;
+  sending: boolean;
+  pending: number;
+  verified: boolean;
+}): SaveState {
+  if (problem) return problem;
+  if (sending) return "saving";
+  if (pending) return "pending";
+  return verified ? "saved" : "checking";
+}
+
 /** Cada cuánto se revisa si hay algo pendiente que reintentar. */
 export const RETRY_TICK_MS = 5000;
 /** Espera máxima entre intentos: 60 revisiones, 5 minutos. */

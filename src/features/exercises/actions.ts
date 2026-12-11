@@ -30,8 +30,10 @@ export async function toggleFavorite(formData: FormData) {
 }
 
 /** Para ponerse al día sin recargar (por si se cambiaron en otro dispositivo). */
-export async function loadSetups() {
-  return getSetups();
+export async function loadSetups(userId: string) {
+  const { user } = await userDb();
+  // Una pantalla que se quedó abierta no debe recibir los de otra cuenta.
+  return user.id === userId ? getSetups() : null;
 }
 
 export type SetupResult = { ok: true; setup: string } | { ok: false; message: string };

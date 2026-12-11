@@ -74,6 +74,7 @@ export function NumberInput({
           const typed = parse(text);
           if (typed !== undefined && typed !== value) onValue(typed);
           setText(format(typed === undefined ? value : typed));
+          setProblem("");
         }}
         className={`input min-w-0 px-1 text-center text-lg font-semibold tabular-nums aria-invalid:border-danger ${className}`}
       />

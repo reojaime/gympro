@@ -1,6 +1,6 @@
 // Fase 6.3: los reintentos automáticos de guardado no pueden repetirse sin freno.
 import { describe, expect, it } from "vitest";
-import { createRetry, failureKind, MAX_ERRORS, RETRY_TICK_MS } from "../src/features/workouts/retry";
+import { saveState, createRetry, failureKind, MAX_ERRORS, RETRY_TICK_MS } from "../src/features/workouts/retry";
 
 // Fase 6.5: sin red no se debe ofrecer «Descartar», porque el cambio es bueno.
 describe("por qué ha fallado un envío", () => {
@@ -92,5 +92,23 @@ describe("cuándo deja de insistir solo", () => {
     retry.reset();
     expect(retry.stopped).toBe(false);
     expect(retry.tick()).toBe(true);
+  });
+});
+
+describe("qué se dice del guardado", () => {
+  const quiet = { problem: null, sending: false, pending: 0, verified: true };
+
+  it("no dice «guardado» antes de haberlo comprobado", () => {
+    expect(saveState({ ...quiet, verified: false })).toBe("checking");
+  });
+
+  it("lo dice cuando el servidor ha respondido y no queda nada", () => {
+    expect(saveState(quiet)).toBe("saved");
+  });
+
+  it("lo que queda por enviar y los problemas van por delante", () => {
+    expect(saveState({ ...quiet, pending: 2, verified: false })).toBe("pending");
+    expect(saveState({ ...quiet, pending: 1, sending: true })).toBe("saving");
+    expect(saveState({ ...quiet, pending: 1, sending: true, problem: "offline" })).toBe("offline");
   });
 });

@@ -20,7 +20,8 @@ export function forgetAccount(userId: string, local?: Storage, session?: Storage
     () => removeIfOwned(session ?? sessionStorage, IMPORT_DRAFT, userId),
     () => {
       const box = local ?? localStorage;
-      if (box.getItem(ACCOUNT_KEY) === userId) box.removeItem(ACCOUNT_KEY);
+      // Vacía, no borrada: sin la marca, una pestaña antigua podría volver a guardar.
+      if (box.getItem(ACCOUNT_KEY) === userId) box.setItem(ACCOUNT_KEY, "");
     },
   ];
   let complete = true;

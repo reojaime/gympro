@@ -2,10 +2,10 @@
 
 import { Pause, Play, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { loadSetups } from "@/features/exercises/actions";
 import { filterExercises, MUSCLES, type Exercise } from "@/features/exercises/catalog";
-import { clearSnapshot, saveSnapshot } from "@/features/offline/snapshot";
+import { clearSnapshot, isElsewhere, saveSnapshot } from "@/features/offline/snapshot";
 import { loadExerciseHistory, setWorkoutStatus } from "./actions";
 import { ExerciseCard } from "./exercise-card";
 import { clock, elapsedSeconds, historyOf, setsOfExercise, totals } from "./records";
@@ -14,6 +14,19 @@ import { SyncStatus } from "./sync-status";
 import type { History, Session, Status, Workout } from "./types";
 import { useWorkout } from "./use-workout";
 
+/** Avisa cuando otra pestaña cierra la sesión o entra con otra cuenta. */
+function watchAccount(changed: () => void) {
+  // La propia pestaña no recibe "storage": al abrir se vuelve a mirar una vez.
+  const first = window.setTimeout(changed, 0);
+  window.addEventListener("storage", changed);
+  document.addEventListener("visibilitychange", changed);
+  return () => {
+    window.clearTimeout(first);
+    window.removeEventListener("storage", changed);
+    document.removeEventListener("visibilitychange", changed);
+  };
+}
+
 export function Logger({
   userId,
   initial,
@@ -21,6 +34,7 @@ export function Logger({
   library,
   setups: initialSetups = {},
   historyMode = false,
+  noNav = false,
 }: {
   userId: string;
   initial: Workout;
@@ -30,6 +44,8 @@ export function Logger({
   setups?: Record<string, string> | null;
   /** Corregir un entrenamiento ya terminado. */
   historyMode?: boolean;
+  /** La pantalla sin conexión no tiene barra de navegación. */
+  noNav?: boolean;
 }) {
   const store = useWorkout(userId, initial, historyMode);
   const router = useRouter();
@@ -41,6 +57,11 @@ export function Logger({
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
   const [copyFailed, setCopyFailed] = useState(false);
+  const elsewhere = useSyncExternalStore(
+    watchAccount,
+    () => isElsewhere(userId),
+    () => false,
+  );
   const { session, sets } = store.workout;
   const exercises = [...store.workout.exercises].sort((a, b) => a.position - b.position);
   const paused = session.status === "paused";
@@ -50,7 +71,7 @@ export function Logger({
   useEffect(() => {
     const update = () => {
       if (document.visibilityState !== "visible") return;
-      loadSetups().then(
+      loadSetups(userId).then(
         (fresh) => fresh && setSetups(fresh),
         () => {}, // Sin conexión: se queda con los que hay.
       );
@@ -61,12 +82,12 @@ export function Logger({
       window.removeEventListener("online", update);
       document.removeEventListener("visibilitychange", update);
     };
-  }, []);
+  }, [userId]);
 
   // Copia en el dispositivo para poder seguir este entrenamiento sin Internet.
   const { workout, tab } = store;
   useEffect(() => {
-    if (historyMode || tab !== "mine") return;
+    if (historyMode || tab !== "mine" || elsewhere) return;
     const copied = saveSnapshot({
       userId,
       workout,
@@ -75,7 +96,7 @@ export function Logger({
       setups: setups ?? undefined,
     });
     queueMicrotask(() => setCopyFailed(!copied));
-  }, [historyMode, tab, userId, workout, past, library, setups]);
+  }, [historyMode, tab, elsewhere, userId, workout, past, library, setups]);
 
   // El descanso vigente es el de la última serie completada.
   const resting = sets
@@ -117,6 +138,7 @@ export function Logger({
     });
     try {
       const found = await loadExerciseHistory(
+        userId,
         exercise.id,
         historyMode ? session.startedAt : undefined,
       );
@@ -210,6 +232,33 @@ export function Logger({
     lockEditing(false);
     setBusy(false);
   };
+
+  if (elsewhere) {
+    return (
+      <div className="card mx-auto flex w-full max-w-md flex-col gap-3 p-6 text-center">
+        <h1 className="text-xl font-black">Esta sesión ya no está abierta</h1>
+        <p className="text-muted">
+          Se ha cerrado sesión o ha entrado otra cuenta en este dispositivo. Lo que no se hubiera
+          enviado sigue guardado y se enviará al volver a entrar con la cuenta de antes.
+        </p>
+        <a href="/inicio" className="btn btn-primary">
+          Continuar
+        </a>
+      </div>
+    );
+  }
+
+  if (store.tab === "unsupported") {
+    return (
+      <div className="card mx-auto flex w-full max-w-md flex-col gap-3 p-6 text-center">
+        <h1 className="text-xl font-black">Actualiza el navegador</h1>
+        <p className="text-muted">
+          Este navegador es demasiado antiguo para apuntar entrenamientos sin riesgo de perder
+          series. Actualiza el móvil o abre GYMPRO con Safari o Chrome al día.
+        </p>
+      </div>
+    );
+  }
 
   if (store.tab === "other") {
     return (
@@ -406,6 +455,7 @@ export function Logger({
       {!historyMode && !paused && resting?.restEndsAt && (
         <div inert={blocked}>
           <RestTimer
+            noNav={noNav}
             endsAt={resting.restEndsAt}
             onAdjust={(seconds) =>
               store.saveSet({

@@ -11,7 +11,7 @@ import {
   Trophy,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { NumberInput } from "./number-input";
 import { MachineSetup } from "./machine-setup";
 import {
@@ -93,6 +93,7 @@ export function ExerciseCard({
   const [openSet, setOpenSet] = useState<string | null>(null);
   const [hint, setHint] = useState("");
   const [editingSetup, setEditingSetup] = useState(false);
+  const optionsButton = useRef<HTMLButtonElement>(null);
   // Lo escrito en las opciones, hasta que se guarda.
   const [draft, setDraft] = useState(exercise);
   const { session } = store.workout;
@@ -190,6 +191,7 @@ export function ExerciseCard({
           <HistoryIcon aria-hidden size={20} />
         </button>
         <button
+          ref={optionsButton}
           type="button"
           onClick={() => toggle("options")}
           aria-expanded={panel === "options"}
@@ -210,6 +212,7 @@ export function ExerciseCard({
           editing={editingSetup}
           onEditing={setEditingSetup}
           onSaved={onSetup}
+          fallbackFocus={optionsButton}
         />
       )}
 
@@ -252,7 +255,16 @@ export function ExerciseCard({
           onRemove={() => store.removeExercise(exercise)}
           onMove={onMove}
           // En el resto de ejercicios, el acceso a la configuración está aquí.
-          onAddSetup={setup === "" && !machine ? () => setEditingSetup(true) : undefined}
+          onAddSetup={
+            setup === "" && !machine
+              ? () => {
+                  // Se cierran las opciones para ver solo el formulario, salvo que
+                  // haya cambios sin guardar en ellas.
+                  if (!targetsChanged(draft, exercise)) setPanel(null);
+                  setEditingSetup(true);
+                }
+              : undefined
+          }
           position={position}
           total={total}
         />

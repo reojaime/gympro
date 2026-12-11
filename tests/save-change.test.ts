@@ -1,7 +1,7 @@
 // La acción de servidor que recibe cada cambio pendiente. Solo se sustituye la
 // conexión a Supabase.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { saveChange } from "@/features/workouts/actions";
+import { loadExerciseHistory, saveChange } from "@/features/workouts/actions";
 import type { Change } from "@/features/workouts/queue";
 
 const rpc = vi.hoisted(() => vi.fn());
@@ -20,6 +20,13 @@ const change: Change = {
 };
 
 beforeEach(() => rpc.mockReset());
+
+describe("leer el historial desde una pantalla antigua", () => {
+  it("no trae el historial de la cuenta que está abierta ahora", async () => {
+    await expect(loadExerciseHistory("ana", session)).rejects.toThrow("otra cuenta");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
 
 describe("guardar un cambio pendiente", () => {
   it("no envía nada si la sesión abierta es de otra cuenta", async () => {

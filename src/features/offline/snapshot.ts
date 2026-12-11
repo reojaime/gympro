@@ -26,10 +26,19 @@ function otherAccount(userId: string, storage?: Storage) {
   return active !== null && active !== userId;
 }
 
-/** Devuelve false si el dispositivo no ha dejado guardar la copia. */
+/** Esta pantalla es de una sesión que ya no es la abierta en el dispositivo. */
+export function isElsewhere(userId: string, storage?: Storage) {
+  try {
+    return otherAccount(userId, storage);
+  } catch {
+    return false;
+  }
+}
+
+/** Devuelve false si la copia no se ha guardado. */
 export function saveSnapshot(snapshot: Snapshot, storage?: Storage) {
   try {
-    if (otherAccount(snapshot.userId, storage)) return true;
+    if (otherAccount(snapshot.userId, storage)) return false;
     if (!isOpen(snapshot.workout)) clearSnapshot(storage);
     else (storage ?? localStorage).setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
     return true;

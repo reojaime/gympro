@@ -97,7 +97,9 @@ export async function loadWorkout(sessionId: string) {
   return getWorkout(sessionId);
 }
 
-export async function loadExerciseHistory(exerciseId: string, before?: string) {
+export async function loadExerciseHistory(userId: string, exerciseId: string, before?: string) {
+  const { user } = await userDb();
+  if (user.id !== userId) throw new Error("Hay otra cuenta abierta.");
   return getHistory([id.parse(exerciseId)], { before });
 }
 

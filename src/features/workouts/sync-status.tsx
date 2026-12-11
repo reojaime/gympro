@@ -28,6 +28,7 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
   const view = conflicts.length
     ? { Icon: TriangleAlert, text: "Necesita tu decisión", tone: "text-danger" }
     : {
+        checking: { Icon: LoaderCircle, text: "Comprobando…", tone: "text-muted" },
         saved: { Icon: Check, text: "Guardado en la nube", tone: "text-accent" },
         saving: { Icon: LoaderCircle, text: "Guardando…", tone: "text-muted" },
         pending: { Icon: CloudUpload, text: count, tone: "text-muted" },
@@ -52,7 +53,7 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
           <view.Icon
             aria-hidden
             size={16}
-            className={state === "saving" ? "animate-spin" : undefined}
+            className={view.Icon === LoaderCircle ? "animate-spin" : undefined}
           />
           {view.text}
         </p>

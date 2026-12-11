@@ -42,13 +42,27 @@ export type Source = {
 /** El servidor corta en 1000 filas por petición. */
 const PAGE = 500;
 
-export async function collect(source: Source): Promise<Backup> {
+/** Tablas cuya migración puede no estar aplicada todavía en el servidor. */
+const MAY_BE_MISSING: Table[] = ["exercise_setups"];
+/** «La tabla no existe», según la API de Supabase o según PostgreSQL. */
+const NO_SUCH_TABLE = ["PGRST205", "42P01"];
+
+export async function collect(source: Source, onMissing?: (table: Table) => void): Promise<Backup> {
   const accounts = await source.accounts();
   const tables = {} as Backup["tables"];
   for (const table of TABLES) {
     const rows: Row[] = [];
     for (let from = 0; ; from += PAGE) {
-      const page = await source.page(table, from, from + PAGE - 1);
+      let page: Row[];
+      try {
+        page = await source.page(table, from, from + PAGE - 1);
+      } catch (error) {
+        const { code = "" } = error as { code?: string };
+        // Así se puede hacer una copia justo antes de aplicar la migración.
+        if (!MAY_BE_MISSING.includes(table) || !NO_SUCH_TABLE.includes(code)) throw error;
+        onMissing?.(table);
+        break;
+      }
       rows.push(...page);
       if (page.length < PAGE) break;
     }

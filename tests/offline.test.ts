@@ -4,10 +4,10 @@ import {
   clearSnapshot,
   closeAccount,
   discardStale,
+  isElsewhere,
   loadSnapshot,
   saveSnapshot,
 } from "@/features/offline/snapshot";
-import { claimTab } from "@/features/workouts/tab-lock";
 import manifest from "@/app/manifest";
 import { contentSecurityPolicy } from "@/lib/csp";
 import { isPublicPath } from "@/lib/routes";
@@ -132,37 +132,30 @@ describe("una pestaña antigua no deja los datos de otra cuenta", () => {
     expect(loadSnapshot(box)).toEqual(snapshot());
   });
 
+  it("no da por guardada una copia que no ha guardado", () => {
+    const box = memory();
+    closeAccount(box);
+    expect(saveSnapshot(snapshot(), box)).toBe(false);
+  });
+
+  it("la pantalla antigua sabe que su sesión ya no es la abierta", () => {
+    const box = memory();
+    expect(isElsewhere("usuario-a", box)).toBe(false);
+    discardStale("usuario-a", "sesion-1", box);
+    expect(isElsewhere("usuario-a", box)).toBe(false);
+    discardStale("usuario-b", null, box);
+    expect(isElsewhere("usuario-a", box)).toBe(true);
+    closeAccount(box);
+    expect(isElsewhere("usuario-a", box)).toBe(true);
+  });
+
+  it("sin almacenamiento no bloquea a nadie", () => {
+    expect(isElsewhere("usuario-a", blocked)).toBe(false);
+  });
+
   it("avisa si el dispositivo no deja guardar la copia", () => {
     expect(saveSnapshot(snapshot(), memory())).toBe(true);
     expect(saveSnapshot(snapshot(), blocked)).toBe(false);
-  });
-});
-
-describe("dos pestañas en un navegador sin bloqueos", () => {
-  it("solo escribe la última, y la otra puede recuperar el turno", () => {
-    const tabs = [new EventTarget(), new EventTarget()];
-    // Como en el navegador: el aviso de cambio llega a las demás pestañas, no a la propia.
-    const storageOf = (own: EventTarget) =>
-      ({
-        setItem: (key: string, newValue: string) => {
-          for (const tab of tabs.filter((other) => other !== own)) {
-            tab.dispatchEvent(Object.assign(new Event("storage"), { key, newValue }));
-          }
-        },
-      }) as Storage;
-    const mine = [false, false];
-    const first = claimTab("entreno", storageOf(tabs[0]), tabs[0], (own) => (mine[0] = own));
-    expect(mine).toEqual([true, false]);
-    claimTab("entreno", storageOf(tabs[1]), tabs[1], (own) => (mine[1] = own));
-    expect(mine).toEqual([false, true]);
-    first.take();
-    expect(mine).toEqual([true, false]);
-  });
-
-  it("si no hay almacenamiento, se puede entrenar igual", () => {
-    let mine = false;
-    claimTab("entreno", blocked, new EventTarget(), (own) => (mine = own));
-    expect(mine).toBe(true);
   });
 });
 

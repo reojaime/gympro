@@ -14,11 +14,9 @@ import {
   saveQueue,
   type Change,
 } from "./queue";
-import { createRetry, failureKind, RETRY_TICK_MS } from "./retry";
+import { createRetry, failureKind, RETRY_TICK_MS, saveState, type Problem } from "./retry";
 import { useTabLock } from "./tab-lock";
 import type { ExerciseRow, SetRow, Workout } from "./types";
-
-export type SaveState = "saved" | "saving" | "pending" | "offline" | "error" | "wrong_user";
 
 const setData = (set: SetRow) => ({
   session_exercise_id: set.exerciseRowId,
@@ -60,7 +58,9 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
   const sessionId = initial.session.id;
   const [workout, setWorkout] = useState(initial);
   const [queue, setQueue] = useState<Change[]>([]);
-  const [problem, setProblem] = useState<"offline" | "error" | "wrong_user" | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  /** El servidor ha respondido al menos una vez desde que se abrió la pantalla. */
+  const [verified, setVerified] = useState(false);
   const [sending, setSending] = useState(false);
   const [storageOk, setStorageOk] = useState(true);
   const [damaged, setDamaged] = useState(false);
@@ -116,6 +116,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       retry.reset();
       setGaveUp(false);
       setProblem(null);
+      setVerified(true);
       confirmed.current++;
       if (result.result === "conflict") {
         const { reason } = result;
@@ -147,7 +148,10 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     try {
       const fresh = await loadWorkout(sessionId);
       // El servidor ha respondido: ya hay conexión.
-      setProblem((current) => (current === "offline" ? null : current));
+      setVerified(true);
+      setProblem((current) =>
+        current === "offline" || (current === "error" && !read().length) ? null : current,
+      );
       const stale = before !== confirmed.current || running.current !== null;
       setWorkout((w) =>
         stale
@@ -155,10 +159,9 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
           : applyQueue(fresh, read()),
       );
     } catch (error) {
-      // Sin conexión se sigue con lo que hay, pero sin dar a entender que está al día.
-      if (failureKind(error, navigator.onLine) === "offline") {
-        setProblem((current) => current ?? "offline");
-      }
+      // Se sigue con lo que hay, pero sin dar a entender que está al día.
+      const kind = failureKind(error, navigator.onLine);
+      setProblem((current) => current ?? kind);
     }
   }, [read, sessionId]);
 
@@ -249,7 +252,7 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       discardDamaged(userId, sessionId);
       setDamaged(false);
     },
-    state: (problem ?? (sending ? "saving" : queue.length ? "pending" : "saved")) as SaveState,
+    state: saveState({ problem, sending, pending: queue.length, verified }),
     flush,
     /** Ha dejado de reintentar solo; lo pendiente sigue guardado. */
     gaveUp,

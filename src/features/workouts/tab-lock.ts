@@ -2,35 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export type TabState = "waiting" | "mine" | "other";
-
-/**
- * Para navegadores sin bloqueos: manda la última pestaña que se abre. Se apunta en
- * el almacenamiento y las demás se enteran por el aviso "storage".
- */
-export function claimTab(
-  name: string,
-  storage: Storage,
-  events: EventTarget,
-  show: (mine: boolean) => void,
-) {
-  const id = crypto.randomUUID();
-  const changed = (event: Event) => {
-    const { key, newValue } = event as StorageEvent;
-    if (key === name && newValue !== id) show(false);
-  };
-  const take = () => {
-    try {
-      storage.setItem(name, id);
-    } catch {
-      // Sin almacenamiento no hay cola compartida que pisar.
-    }
-    show(true);
-  };
-  events.addEventListener("storage", changed);
-  take();
-  return { take, release: () => events.removeEventListener("storage", changed) };
-}
+export type TabState = "waiting" | "mine" | "other" | "unsupported";
 
 /**
  * Un entrenamiento solo se edita en una pestaña a la vez: así dos no pueden
@@ -54,19 +26,10 @@ export function useTabLock(name: string) {
     };
     const locks = navigator.locks;
     if (!locks) {
-      let claim: ReturnType<typeof claimTab> | undefined;
-      const timer = window.setTimeout(() => {
-        // Se llega al almacenamiento dentro de claimTab: si está bloqueado, no rompe.
-        const box = { setItem: (k: string, v: string) => localStorage.setItem(k, v) } as Storage;
-        claim = claimTab(name, box, window, (own) => show(own ? "mine" : "other"));
-        take.current = claim.take;
-      }, 0);
-      return () => {
-        gone = true;
-        mine.current = false;
-        window.clearTimeout(timer);
-        claim?.release();
-      };
+      // Sin bloqueos no hay forma segura de que solo escriba una pestaña, y dos a la
+      // vez pueden perder series: no se edita.
+      const timer = window.setTimeout(() => show("unsupported"), 0);
+      return () => window.clearTimeout(timer);
     }
 
     /** Se queda con el turno hasta que se suelte. */

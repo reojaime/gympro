@@ -48,4 +48,4 @@ Otra persona que use el mismo dispositivo con su cuenta no ve ni envía los camb
 - Si el servidor falla 10 veces seguidas, o rechaza el cambio (sin permiso, dato no válido, ya no existe), **deja de reintentar**. El cambio se conserva y aparece **Reintentar ahora**.
 
 ## Dos dispositivos o pestañas a la vez
-El servidor compara versiones: si los dos cambiaron lo mismo, pregunta cuál se queda. En navegadores sin «Web Locks» (muy antiguos) no se avisa de que hay otra pestaña abierta, pero esa comparación sigue evitando que una pise a la otra sin preguntar.
+El servidor compara versiones: si los dos cambiaron lo mismo, pregunta cuál se queda. Además, un entrenamiento solo se edita en una pestaña a la vez. Los navegadores sin «Web Locks» (anteriores a 2022, como iOS por debajo de 15.4) no pueden garantizarlo y en ellos GYMPRO pide actualizar en vez de dejar editar.

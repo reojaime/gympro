@@ -38,10 +38,13 @@ export function RestTimer({
   endsAt,
   onAdjust,
   onClose,
+  noNav = false,
 }: {
   endsAt: string;
   onAdjust: (seconds: number) => void;
   onClose: () => void;
+  /** Pantalla sin la barra de navegación: el aviso va pegado abajo. */
+  noNav?: boolean;
 }) {
   const [now, setNow] = useState<number | null>(null);
   const alerted = useRef("");
@@ -74,7 +77,11 @@ export function RestTimer({
   return (
     <div
       data-descanso
-      className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 px-3 pb-2 md:bottom-0 md:left-24 md:pb-4 lg:left-60"
+      className={`fixed inset-x-0 z-10 px-3 pb-2 md:pb-4 ${
+        noNav
+          ? "bottom-[env(safe-area-inset-bottom)]"
+          : "bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 md:left-24 lg:left-60"
+      }`}
     >
       {/* Existe desde antes de terminar: así el lector de pantalla anuncia el final. */}
       <p className="sr-only" aria-live="assertive">

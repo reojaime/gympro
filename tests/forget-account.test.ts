@@ -1,6 +1,7 @@
 // Al eliminar una cuenta no queda nada suyo en el dispositivo, y lo de la otra no se toca.
 import { describe, expect, it } from "vitest";
 import { forgetAccount } from "@/features/offline/forget";
+import { loadSnapshot, saveSnapshot, type Snapshot } from "@/features/offline/snapshot";
 
 function memory(entries: Record<string, string>): Storage {
   const data = new Map(Object.entries(entries));
@@ -48,6 +49,19 @@ describe("olvidar una cuenta eliminada", () => {
     forgetAccount("ana", local, session);
     expect(keys(local)).toEqual(["gympro:sin-conexion"]);
     expect(keys(session)).toEqual(["gympro:importar"]);
+  });
+
+  it("una pestaña antigua de esa cuenta ya no puede volver a guardar su copia", () => {
+    const local = memory({ "gympro:cuenta": "ana" });
+    forgetAccount("ana", local, memory({}));
+    saveSnapshot(JSON.parse(snapshot("ana")) as Snapshot, local);
+    expect(loadSnapshot(local)).toBeNull();
+  });
+
+  it("no cambia quién tiene la sesión si es la otra persona", () => {
+    const local = memory({ "gympro:cuenta": "luis" });
+    forgetAccount("ana", local, memory({}));
+    expect(local.getItem("gympro:cuenta")).toBe("luis");
   });
 
   it("dice que ha terminado cuando lo ha borrado todo", () => {

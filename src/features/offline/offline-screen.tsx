@@ -3,16 +3,21 @@
 import { CloudOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Logger } from "@/features/workouts/logger";
+import { canStore } from "@/features/workouts/queue";
 import { loadSnapshot, type Snapshot } from "./snapshot";
 
 /** Lo que se ve al abrir la aplicación sin Internet: el entrenamiento guardado aquí. */
 export function OfflineScreen() {
   const [saved, setSaved] = useState<Snapshot | null | undefined>(undefined);
   const [online, setOnline] = useState(false);
+  const [stores, setStores] = useState(true);
 
   useEffect(() => {
     // Se lee una sola vez: después manda la pantalla del entrenamiento.
-    const first = window.setTimeout(() => setSaved(loadSnapshot()), 0);
+    const first = window.setTimeout(() => {
+      setStores(canStore());
+      setSaved(loadSnapshot());
+    }, 0);
     const back = () => setOnline(true);
     const lost = () => setOnline(false);
     window.addEventListener("online", back);
@@ -40,13 +45,16 @@ export function OfflineScreen() {
           </a>
         </div>
         <p className="text-sm text-muted">
-          {saved
-            ? "Sigue apuntando: se guarda aquí y se envía al volver Internet. Para finalizar hace falta conexión."
-            : "No hay ningún entrenamiento abierto guardado en este dispositivo. Para ver lo demás hace falta Internet."}
+          {!saved
+            ? "No hay ningún entrenamiento abierto guardado en este dispositivo. Para ver lo demás hace falta Internet."
+            : stores
+              ? "Sigue apuntando: se guarda aquí y se envía al volver Internet. Para finalizar hace falta conexión."
+              : "Este navegador no deja guardar en el dispositivo: no cierres esta pantalla hasta que vuelva Internet."}
         </p>
       </div>
       {saved && (
         <Logger
+          noNav
           userId={saved.userId}
           initial={saved.workout}
           history={saved.history}

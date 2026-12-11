@@ -1,6 +1,6 @@
 // La acción que guarda los ajustes de una máquina. Solo se sustituye la conexión.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { saveSetup } from "@/features/exercises/actions";
+import { loadSetups, saveSetup } from "@/features/exercises/actions";
 import { getSetups } from "@/features/exercises/data";
 
 const db = vi.hoisted(() => ({
@@ -93,6 +93,17 @@ describe("leer los ajustes de las máquinas", () => {
   it("si la tabla falla no rompe el entrenamiento, y no es lo mismo que no tener ninguno", async () => {
     db.select.mockResolvedValue({ data: null, error: { message: "relation does not exist" } });
     expect(await getSetups()).toBeNull();
+  });
+
+  it("una pantalla de otra cuenta no recibe los ajustes de la que está abierta", async () => {
+    db.select.mockReset();
+    expect(await loadSetups("ana")).toBeNull();
+    expect(db.select).not.toHaveBeenCalled();
+  });
+
+  it("a su dueño sí se los da", async () => {
+    db.select.mockResolvedValue({ data: [], error: null });
+    expect(await loadSetups("luis")).toEqual({});
   });
 
   it("tampoco si la petición no llega", async () => {
