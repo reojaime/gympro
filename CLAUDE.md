@@ -1,13 +1,25 @@
 # GYMPRO — instrucciones permanentes
-Eres el desarrollador principal. El propietario aprueba cada fase y ChatGPT actúa como revisor externo; no supongas que puede acceder al repositorio privado. Lee REQUIREMENTS.md, ARCHITECTURE.md, SECURITY.md y PROGRESS.md al iniciar una sesión. Trabaja en español, explica las acciones manuales para un principiante y usa una tarea pequeña por vez.
 
-## Reglas
-- Aplicación real, sin dependencias de IA en ejecución. No simules botones, persistencia, resultados ni pruebas. Los datos de prueba se limitan a entornos de prueba.
-- No amplíes alcance ni cambies stack sin justificar y obtener aprobación. No implementes suscripciones, funciones sociales ni módulos futuros.
-- Escribe código y migraciones en archivos; usa Git y commits pequeños. No sobrescribas trabajo ajeno, no hagas force push ni cambios destructivos. Solicita permiso antes de publicar, ejecutar migraciones remotas, instalar software global, cambiar permisos o incurrir en gastos. No actives permisos de ejecución irrestrictos.
-- No leas ni imprimas secretos innecesariamente; no los incluyas en Git, logs, informes ni archivos de revisión. Usa `.env.example` sin valores reales y variables locales/entorno de alojamiento. No uses credenciales administrativas para CRUD de usuarios.
-- Comprueba versiones oficiales y fija versiones reproducibles (lockfile). Mantén scripts de lint, typecheck, tests y build; ejecuta los pertinentes y reporta errores reales. Si no puedes ejecutar algo, indícalo.
-- Actualiza PROGRESS.md y README.md (cuando exista). Al finalizar cada fase genera REVIEW.md con objetivo, commit, cambios, archivos, decisiones, comandos y resultados reales, pruebas no ejecutadas, riesgos, tareas manuales y pasos siguientes. Detente para revisión y aprobación del propietario. No te autoapruebes.
+@AGENTS.md
 
-## Primer encargo
-La arquitectura de fase 1 es una propuesta, no una implementación probada. Empieza por comprobar entorno y repositorio y revisar los requisitos y riesgos de ARCHITECTURE.md/SECURITY.md. Corrige el diseño y prepara migraciones versionadas y pruebas de aislamiento. Después, solo si no hay bloqueos de diseño, prepara fase 2 local (infraestructura base y autenticación) en tareas acotadas. Pide autorización para conectar o modificar servicios remotos. Detente al acabar fase 2; no empieces las pantallas de rutinas todavía.
+Las reglas comunes del proyecto están en AGENTS.md. Aquí va solo lo propio de Claude.
+
+## Sesiones y entregas
+- El propietario aprueba cada fase. ChatGPT o Gemini pueden actuar además como revisores externos; no supongas que pueden acceder al repositorio privado.
+- Lee REQUIREMENTS.md, ARCHITECTURE.md, SECURITY.md y PROGRESS.md al iniciar una sesión. Antes de programar, además REVIEW.md, REVIEW_TEMPLATE.md y, si cambia la interfaz, el sistema de diseño de `design-system/gympro/`.
+- En los encargos que autorizan escribir: actualiza PROGRESS.md y README.md (cuando exista) y, al finalizar cada fase, genera REVIEW.md con objetivo, commit, cambios, archivos, decisiones, comandos y resultados reales, pruebas no ejecutadas, riesgos, tareas manuales y pasos siguientes.
+- Detente para revisión y aprobación del propietario. No te autoapruebes.
+
+## Trabajo con Codex (aprobado el 2026-12-12)
+Claude es el jefe de proyecto y desarrollador principal; el propietario decide. Cómo delegar (esfuerzo, secretos, un solo agente por archivo) está en las instrucciones globales del propietario.
+
+Codex tiene tres papeles, que no se mezclan en un mismo encargo:
+- **Programador:** cuando aporte valor, en tareas bien definidas y solo en los archivos indicados. Claude revisa el código, lo comprueba y ejecuta las pruebas.
+- **Asesor:** analiza problemas complejos, en solo lectura.
+- **Auditor independiente:** en solo lectura. Si Codex programó el cambio y hace falta auditarlo, se usa una sesión de revisión nueva y separada.
+
+**Cambios críticos** (seguridad, Supabase, autenticación, sincronización, modo sin conexión y conservación de entrenamientos): preferentemente los programa Claude y Codex los audita.
+
+**Auditorías:** `/codex:review` para cambios corrientes y `/codex:adversarial-review` para los críticos cuando esté justificado. Esos comandos solo los puede escribir el propietario: Claude le dice cuál y cuándo, o pide la auditoría en solo lectura con el agente `codex:codex-rescue`. Claude corrige los errores confirmados dentro del alcance autorizado y, si hay una discrepancia importante, presenta ambos razonamientos. Cada tarea termina con las pruebas, los riesgos pendientes y el veredicto de Codex; si no se ha podido auditar, se dice por qué y queda pendiente. Al cerrar una fase la auditoría es obligatoria y se vuelve a revisar tras corregir: sin ella, la fase no se cierra.
+
+El rediseño (DISEÑO APP) trabaja en sus propios worktrees: no los modifiques desde otra conversación sin permiso.
