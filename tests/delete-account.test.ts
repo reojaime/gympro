@@ -36,7 +36,7 @@ const form = (fields: Record<string, string>) => {
   for (const [key, value] of Object.entries(fields)) data.set(key, value);
   return data;
 };
-const good = { password: "una contraseña larga", confirm: "si" };
+const good = { owner: "luis", password: "una contraseña larga", confirm: "si" };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -48,7 +48,7 @@ beforeEach(() => {
 
 describe("eliminar la cuenta", () => {
   it("sin marcar la casilla no hace nada", async () => {
-    const result = await deleteAccount({}, form({ password: good.password }));
+    const result = await deleteAccount({}, form({ owner: good.owner, password: good.password }));
     expect(result.error).toContain("casilla");
     expect(probe.rpc).not.toHaveBeenCalled();
   });

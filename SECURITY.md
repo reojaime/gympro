@@ -9,6 +9,14 @@
 - Solo una pestaña edita cada entrenamiento. Es una protección contra pérdida de datos, no un control de acceso.
 - Las reglas de datos no dependen de la interfaz: el peso obligatorio se comprueba con un trigger y los conflictos en `apply_workout_change` (migración `workout_reliability`).
 
+## Aislamiento entre las dos cuentas en el dispositivo (entrega 1a, sin publicar)
+- Toda acción que escribe en el servidor exige el dueño de la pantalla (campo `owner` o argumento) y lo compara con la sesión. Si falta o no coincide, no hace nada. El cierre de sesión hace lo mismo.
+- La parte privada de una pantalla antigua se oculta sin borrar lo que tenga en memoria. Lo que el navegador no dejó guardar pide confirmación antes de recargar o salir (iOS puede no preguntar).
+- Cookie `gympro-cuenta`: legible por el navegador, lleva el identificador de la cuenta y un valor distinto por cada entrada. Solo sirve para descartar pantallas y respuestas antiguas; **no es un control de acceso** (lo son la sesión verificada y RLS).
+- Límite: una pestaña que aún ejecute el código anterior puede tocar lo guardado en el dispositivo hasta recargarse. Al publicar, cerrar todas las pestañas y la aplicación.
+- Hay una sola copia sin conexión: un entrenamiento anterior no quita ni pisa la de uno empezado después.
+- Límites conocidos, sin reproducir en un navegador real: si el dispositivo deja leer pero no escribir **ni borrar**, la cuenta que entra puede quedar bloqueada; con el almacenamiento así, otra ventana visible puede tardar en ocultarse (las acciones siguen rechazándose en el servidor); y si al cerrar sesión no se puede comprobar de quién es, se decide solo con la marca.
+
 ## Historial y exportación (fase 5)
 - Las consultas usan la sesión de la persona y funciones `security invoker`: RLS decide qué filas ven. Sin permiso para anónimos y sin claves administrativas.
 - La descarga exige sesión, no se guarda en cachés (`private, no-store`) y no incluye correo, contraseñas, tokens ni identificadores. Las notas se pueden excluir.

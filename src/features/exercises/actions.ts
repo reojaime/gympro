@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { OTHER_ACCOUNT, OWNER_FIELD } from "@/features/auth/owner";
+import { formDb, ownerDb } from "@/features/auth/owner-db";
 import { must, userDb } from "@/lib/user-db";
 import { SETUP_MAX } from "./catalog";
 import { getSetups } from "./data";
@@ -13,9 +15,9 @@ export type ExerciseFormState = { error?: string };
 const id = z.guid();
 
 export async function toggleFavorite(formData: FormData) {
+  const { supabase, user } = await formDb(formData);
   const exerciseId = id.parse(formData.get("id"));
   const column = formData.get("custom") === "true" ? "custom_exercise_id" : "exercise_id";
-  const { supabase, user } = await userDb();
 
   if (formData.get("favorite") === "true") {
     must(await supabase.from("exercise_favorites").delete().eq(column, exerciseId));
@@ -70,6 +72,8 @@ export async function saveExercise(
   _state: ExerciseFormState,
   formData: FormData,
 ): Promise<ExerciseFormState> {
+  const db = await ownerDb(formData.get(OWNER_FIELD));
+  if (!db) return { error: OTHER_ACCOUNT };
   const exerciseId = id.parse(formData.get("id"));
   const parsed = exerciseSchema.safeParse({
     name: formData.get("name"),
@@ -86,7 +90,7 @@ export async function saveExercise(
     ),
   };
 
-  const { supabase, user } = await userDb();
+  const { supabase, user } = db;
   const result =
     formData.get("mode") === "edit"
       ? await supabase.from("custom_exercises").update(values).eq("id", exerciseId).select("id")
@@ -103,8 +107,8 @@ export async function saveExercise(
 }
 
 export async function setExerciseArchived(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const exerciseId = id.parse(formData.get("id"));
-  const { supabase } = await userDb();
   const changed = must(
     await supabase
       .from("custom_exercises")

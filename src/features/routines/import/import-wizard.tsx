@@ -6,25 +6,14 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { Feedback } from "@/components/form";
 import type { Exercise } from "@/features/exercises/catalog";
+import { useOwner } from "@/features/auth/account-guard";
 import { importRoutine } from "./actions";
+import { loadDraft, storeDraft, type Work } from "./draft";
 import { ExerciseChoice } from "./exercise-choice";
 import { MAX_BYTES, parseImport, type ImportDraft, type ImportExercise, type Targets } from "./parse";
-import { checkImport, choiceKey, DEFAULT_REST, initialChoices, type Choice, type Choices } from "./plan";
+import { checkImport, choiceKey, DEFAULT_REST, initialChoices, type Choice } from "./plan";
 
 type Props = { userId: string; exercises: Exercise[]; routineNames: string[]; prompt: string };
-
-/** El borrador sobrevive a una recarga, con su identificador: así no se guarda dos veces. */
-type Work = { userId: string; routineId: string; draft: ImportDraft; choices: Choices };
-const STORAGE = "gympro:importar";
-
-function restore(userId: string): Work | null {
-  try {
-    const work = JSON.parse(sessionStorage.getItem(STORAGE) ?? "null") as Work | null;
-    return work?.userId === userId && Array.isArray(work.draft?.days) ? work : null;
-  } catch {
-    return null;
-  }
-}
 
 const never = () => () => {};
 
@@ -35,17 +24,10 @@ export function ImportWizard(props: Props) {
 }
 
 function Wizard({ userId, exercises, routineNames, prompt }: Props) {
-  const [work, setWork] = useState<Work | null>(() => restore(userId));
+  const [work, setWork] = useState<Work | null>(() => loadDraft(userId));
   const [saved, setSaved] = useState<{ id: string; name: string; created: boolean } | null>(null);
 
-  useEffect(() => {
-    try {
-      if (work) sessionStorage.setItem(STORAGE, JSON.stringify(work));
-      else sessionStorage.removeItem(STORAGE);
-    } catch {
-      // Sin almacenamiento, el borrador solo vive mientras no se recargue.
-    }
-  }, [work]);
+  useEffect(() => storeDraft(userId, work), [userId, work]);
 
   if (saved) {
     return (
@@ -258,6 +240,7 @@ function Preview({
   const [saveError, setSaveError] = useState("");
   const [saving, startSaving] = useTransition();
   const [acceptedName, setAcceptedName] = useState("");
+  const owner = useOwner();
   const name = draft.name.trim();
   const repeated = routineNames.some((other) => other.toLowerCase() === name.toLowerCase());
   const needsConfirmation = repeated && acceptedName !== name;
@@ -296,7 +279,7 @@ function Preview({
     setSaveError("");
     startSaving(async () => {
       try {
-        const result = await importRoutine(payload);
+        const result = await importRoutine(owner, payload);
         if (result.ok) onSaved(result.created);
         else setSaveError(result.error);
       } catch (error) {

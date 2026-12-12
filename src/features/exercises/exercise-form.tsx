@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Feedback, Field, SubmitButton } from "@/components/form";
 import { saveExercise } from "./actions";
 import { EQUIPMENT, LOAD_TYPES, MUSCLES, type Exercise } from "./catalog";
+import { OwnerField } from "@/features/auth/account-guard";
 
 type Values = Pick<
   Exercise,
@@ -65,6 +66,7 @@ export function ExerciseForm({
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      <OwnerField />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="mode" value={mode} />
       <Field

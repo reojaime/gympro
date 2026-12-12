@@ -4,12 +4,14 @@ import { useActionState, useState } from "react";
 import { Feedback, Field, SubmitButton } from "@/components/form";
 import { createRoutine, updateExercise, updateRoutine } from "./actions";
 import type { RoutineExercise } from "./data";
+import { OwnerField } from "@/features/auth/account-guard";
 
 export function NewRoutineForm({ id }: { id: string }) {
   const [state, action, pending] = useActionState(createRoutine, {});
   const [name, setName] = useState("");
   return (
     <form action={action} className="card flex flex-col gap-3 p-4">
+      <OwnerField />
       <input type="hidden" name="id" value={id} />
       <Field
         label="Nueva rutina"
@@ -41,6 +43,7 @@ export function RoutineForm({
   const [values, setValues] = useState({ name, notes });
   return (
     <form action={action} className="flex flex-col gap-3">
+      <OwnerField />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="updated_at" value={updatedAt} />
       <Field
@@ -94,6 +97,7 @@ export function TargetForm({ routineId, item }: { routineId: string; item: Routi
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      <OwnerField />
       <input type="hidden" name="routine_id" value={routineId} />
       <input type="hidden" name="id" value={item.id} />
       <input type="hidden" name="updated_at" value={item.updated_at} />

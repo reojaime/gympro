@@ -6,6 +6,7 @@ import { ProfileForm } from "@/features/profile/profile-form";
 import { LogoutForm } from "@/features/workouts/pending";
 import { THEME_COOKIE } from "@/lib/theme";
 import { must, userDb } from "@/lib/user-db";
+import { OwnerField } from "@/features/auth/account-guard";
 
 export const metadata = { title: "Perfil" };
 
@@ -25,6 +26,7 @@ export default async function ProfilePage() {
         <ProfileForm displayName={profile.display_name} />
         <div className="flex flex-col gap-3">
           <form action={setTheme} className="flex flex-col">
+            <OwnerField />
             <input type="hidden" name="theme" value={light ? "dark" : "light"} />
             <ActionButton>{light ? "Usar modo oscuro" : "Usar modo claro"}</ActionButton>
           </form>

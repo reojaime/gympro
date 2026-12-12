@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Feedback, Field, SubmitButton } from "@/components/form";
 import { changePassword, resetPassword } from "./actions";
 import { MIN_PASSWORD_LENGTH } from "./validation";
+import { OwnerField } from "@/features/auth/account-guard";
 
 export function NewPasswordForm({ mode }: { mode: "reset" | "change" }) {
   const [state, action, pending] = useActionState(
@@ -13,6 +14,7 @@ export function NewPasswordForm({ mode }: { mode: "reset" | "change" }) {
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      <OwnerField />
       {mode === "change" && (
         <Field
           label="Contraseña actual"

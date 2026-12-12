@@ -1,3 +1,56 @@
+# Entrega 1a del guardado: aislamiento de las dos cuentas
+
+2026-12-12 · rama `claude/guardado-fiable`, base `a08955e`, en commit y **sin subir ni publicar**. Pendiente de la revisión del propietario. Plan: [plan v2](docs/plan-guardado-v2-2026-12-12.md).
+
+## Defectos corregidos
+| Defecto | Qué pasaba | Qué hace ahora |
+|---|---|---|
+| C1 | Un cambio que solo estaba en la memoria de la pestaña se perdía al pulsar «Continuar» tras un cambio de cuenta, aunque el aviso decía que estaba guardado | La pantalla se oculta sin borrarse, avisa de no cerrarla y el navegador pregunta antes de salir |
+| C2 | Una respuesta atrasada de otra cuenta, o de una entrada anterior, podía reactivarla y borrar la copia sin conexión | Se descarta: cada entrada deja una marca distinta |
+| C3 | Una lista antigua podía descartar pendientes de otra cuenta | No se muestra y el descarte se comprueba al borrar |
+| C4 | «Cerrar sesión» desde un Perfil antiguo cerraba la sesión de la otra cuenta | No cierra nada; se comprueba en la pantalla y en el servidor |
+| C5, C8 | Desde una pantalla antigua se podía crear o borrar entrenamientos, cambiar la contraseña o eliminar la cuenta de quien estuviera dentro | Toda acción que escribe exige el dueño de la pantalla |
+| Hallados en las auditorías | Abrir la importación con otra cuenta borraba el borrador; una pantalla de un entrenamiento anterior podía borrar o pisar la copia del nuevo; un cierre atrasado arrastraba a su resumen | Un borrador por cuenta; la copia solo la quita o sustituye su entrenamiento o uno posterior; el cierre atrasado no navega |
+
+Se conservan el formato de las colas y de la copia, y la base de datos no cambia (sin migraciones).
+
+## Archivos
+- Nuevos: `src/features/auth/{account-guard.tsx,account-mark.ts,leaving.ts,owner-db.ts,owner.ts}`, `src/app/auth/continuar/route.ts`, `src/features/offline/elsewhere-notice.tsx`, `src/features/routines/import/draft.ts`, `tests/accounts.test.ts`.
+- Modificados: acciones de `auth`, `exercises`, `profile`, `routines`, `routines/import` y `workouts`; sus formularios y páginas privadas; `offline/{snapshot.ts,offline-copy.tsx,forget.ts}`; `workouts/{logger.tsx,pending.tsx,queue.ts,summary.tsx}`; `(privado)/layout.tsx`; `auth/logout/route.ts`; `components/notice.tsx`; `tests/{delete-account,replace-exercise}.test.ts`; `SECURITY.md`; `PROGRESS.md`.
+- De la etapa 0, en un commit aparte: el plan, `docs/propuesta-migracion/` y las pruebas `repro-*`.
+
+## Decisiones
+- La marca de cuenta es una cookie legible (`gympro-cuenta`). Solo sirve para descartar pantallas antiguas; el control de acceso sigue siendo la sesión verificada y RLS.
+- `proxy.ts` no la escribe: una petición atrasada podría pisar la de ahora.
+
+## Comprobaciones
+- `vitest run`: 582 de 582 (25 archivos) sin las pruebas de la etapa 0; con ellas, 649 de 649 (30 archivos). `npm run lint` y `npm run typecheck`: sin avisos.
+- `next build --webpack`: correcto. El `build` de `npm run check` (Turbopack) no funciona dentro de este worktree anidado.
+- Navegador, contra un Supabase falso con datos inventados: dos pestañas con cambio de cuenta, pestaña antigua bloqueada, «Continuar», cierre con dueño equivocado, pendientes conservados y enviados al volver, cambio solo en memoria, sesión sin marca, cierre de un entrenamiento. El bloqueo, la marca y «Continuar» se repitieron tras las correcciones.
+
+## Auditoría de Codex (solo lectura)
+1. No aprobado: cinco defectos y uno menor. Corregidos.
+2. No aprobado: la copia sin conexión aún se podía pisar o borrar desde una pantalla antigua. Corregido.
+3. Aprobado con correcciones: el cierre atrasado aún navegaba. Corregido.
+4. **Aprobado**. El propietario autorizó después el commit; publicar sigue sin autorizar.
+
+## No probado
+Móvil real, iOS/Safari, `next build` de producción en el navegador, Supabase real. La carrera de una respuesta atrasada solo está probada con pruebas unitarias.
+
+## Riesgos pendientes
+- Una pestaña que aún ejecute el código anterior puede tocar lo guardado en el dispositivo hasta recargarse: al publicar, cerrar todas.
+- Almacenamiento que deja leer pero no escribir ni borrar, o que falla al leer: puede bloquear a quien entra, tardar en ocultar otra ventana o conservar una copia cerrada. Sin reproducir en un navegador real.
+- En iOS el navegador puede no preguntar antes de salir.
+- Fuera de 1a: borrado de la copia antes de saber si el cierre funcionó (C6) y descarte no escrito dado por hecho (C7), de la entrega 4; y las peticiones atrasadas al servidor, de la 1b y la 2.
+
+## Solapamiento con DISEÑO APP
+No se ha tocado su rama. Comparten archivo: `entrenar/page.tsx`, `rutinas/[id]/page.tsx`, `rutinas/[id]/ejercicios/[itemId]/page.tsx`, `delete-account-form.tsx`, `exercise-browser.tsx`, `exercise-form.tsx`, `import-wizard.tsx`, `logger.tsx`, `summary.tsx`. Además tiene cambios sin commit en `logger.tsx` (junto a la función `Logger`, posible conflicto pequeño), `PROGRESS.md` y `REVIEW.md`. Con lo que tiene confirmado (`8292e3b`), una fusión simulada no da conflictos.
+
+## Siguiente paso
+Revisión del propietario. 1a se publica junto con 1b, que no está empezada ni autorizada.
+
+---
+
 # GYMPRO: cierre de la fase 6 e importación de rutinas
 
 2026-12-10 · **publicada** desde `main` con el visto bueno de la revisión independiente ([informe de publicación](docs/informe-publicacion.md)). Lo que sigue es el informe previo a publicar.

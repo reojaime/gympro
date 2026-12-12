@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { must, userDb } from "@/lib/user-db";
+import { OTHER_ACCOUNT, OWNER_FIELD } from "@/features/auth/owner";
+import { formDb, ownerDb } from "@/features/auth/owner-db";
+import { must } from "@/lib/user-db";
 import { moveItem, nameSchema, notesSchema, targetSchema } from "./validation";
 
 export type RoutineFormState = { error?: string; message?: string };
@@ -35,11 +37,13 @@ export async function createRoutine(
   _state: RoutineFormState,
   formData: FormData,
 ): Promise<RoutineFormState> {
+  const db = await ownerDb(formData.get(OWNER_FIELD));
+  if (!db) return { error: OTHER_ACCOUNT };
   const id = guid(formData, "id");
   const name = nameSchema.safeParse(formData.get("name"));
   if (!name.success) return { error: name.error.issues[0].message };
 
-  const { supabase } = await userDb();
+  const { supabase } = db;
   const { error } = await supabase.rpc("create_routine", { p_id: id, p_name: name.data });
   if (error) return { error: SAVE_FAILED };
   refresh();
@@ -50,13 +54,15 @@ export async function updateRoutine(
   _state: RoutineFormState,
   formData: FormData,
 ): Promise<RoutineFormState> {
+  const db = await ownerDb(formData.get(OWNER_FIELD));
+  if (!db) return { error: OTHER_ACCOUNT };
   const id = guid(formData, "id");
   const name = nameSchema.safeParse(formData.get("name"));
   const notes = notesSchema.safeParse(formData.get("notes"));
   if (!name.success) return { error: name.error.issues[0].message };
   if (!notes.success) return { error: notes.error.issues[0].message };
 
-  const { supabase } = await userDb();
+  const { supabase } = db;
   const { data, error } = await supabase
     .from("routines")
     .update({ name: name.data, notes: notes.data })
@@ -70,8 +76,8 @@ export async function updateRoutine(
 }
 
 export async function setRoutineArchived(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const id = guid(formData, "id");
-  const { supabase } = await userDb();
   const changed = must(
     await supabase
       .from("routines")
@@ -86,8 +92,8 @@ export async function setRoutineArchived(formData: FormData) {
 
 /** El historial de entrenamientos se conserva: la base de datos solo lo desvincula. */
 export async function deleteRoutine(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const id = guid(formData, "id");
-  const { supabase } = await userDb();
   const deleted = must(await supabase.from("routines").delete().eq("id", id).select("id"))!;
   if (!deleted.length) outdated("/rutinas");
   refresh();
@@ -95,9 +101,9 @@ export async function deleteRoutine(formData: FormData) {
 }
 
 export async function duplicateRoutine(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const id = guid(formData, "id");
   const newId = guid(formData, "new_id");
-  const { supabase } = await userDb();
   const { error } = await supabase.rpc("duplicate_routine", { p_routine_id: id, p_new_id: newId });
   if (error && isOutdated(error)) outdated("/rutinas");
   if (error) throw new Error(error.message);
@@ -106,9 +112,9 @@ export async function duplicateRoutine(formData: FormData) {
 }
 
 export async function addDay(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const routineId = guid(formData, "routine_id");
   const id = guid(formData, "id");
-  const { supabase } = await userDb();
   const { error } = await supabase.rpc("add_routine_day", {
     p_routine_id: routineId,
     p_day_id: id,
@@ -119,10 +125,10 @@ export async function addDay(formData: FormData) {
 }
 
 export async function renameDay(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const routineId = guid(formData, "routine_id");
   const id = guid(formData, "id");
   const name = nameSchema.parse(formData.get("name"));
-  const { supabase } = await userDb();
   const changed = must(
     await supabase.from("routine_days").update({ name }).eq("id", id).select("id"),
   )!;
@@ -131,18 +137,18 @@ export async function renameDay(formData: FormData) {
 }
 
 export async function deleteDay(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const routineId = guid(formData, "routine_id");
   const id = guid(formData, "id");
-  const { supabase } = await userDb();
   const deleted = must(await supabase.from("routine_days").delete().eq("id", id).select("id"))!;
   if (!deleted.length) outdated(`/rutinas/${routineId}`);
   refresh();
 }
 
 export async function moveDay(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const routineId = guid(formData, "routine_id");
   const id = guid(formData, "id");
-  const { supabase } = await userDb();
   const days = must(
     await supabase.from("routine_days").select("id").eq("routine_id", routineId).order("position"),
   )!.map((day) => day.id as string);
@@ -157,9 +163,9 @@ export async function moveDay(formData: FormData) {
 }
 
 export async function addExercise(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const routineId = guid(formData, "routine_id");
   const itemId = guid(formData, "item_id");
-  const { supabase } = await userDb();
   // item_id viene del formulario: un reintento no añade el ejercicio dos veces.
   const { error } = await supabase.rpc("add_routine_exercise", {
     p_item_id: itemId,
@@ -177,12 +183,14 @@ export async function updateExercise(
   _state: RoutineFormState,
   formData: FormData,
 ): Promise<RoutineFormState> {
+  const db = await ownerDb(formData.get(OWNER_FIELD));
+  if (!db) return { error: OTHER_ACCOUNT };
   const routineId = guid(formData, "routine_id");
   const id = guid(formData, "id");
   const parsed = targetSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { supabase } = await userDb();
+  const { supabase } = db;
   const { data, error } = await supabase
     .from("routine_exercises")
     .update(parsed.data)
@@ -200,11 +208,11 @@ export async function updateExercise(
  * se quedan; el peso objetivo se borra porque era el del ejercicio anterior.
  */
 export async function replaceExercise(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const routineId = guid(formData, "routine_id");
   const id = guid(formData, "id");
   const exerciseId = guid(formData, "exercise_id");
   const custom = formData.get("custom") === "true";
-  const { supabase } = await userDb();
   const changed = must(
     await supabase
       .from("routine_exercises")
@@ -222,9 +230,9 @@ export async function replaceExercise(formData: FormData) {
 }
 
 export async function removeExercise(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const routineId = guid(formData, "routine_id");
   const id = guid(formData, "id");
-  const { supabase } = await userDb();
   const deleted = must(
     await supabase.from("routine_exercises").delete().eq("id", id).select("id"),
   )!;
@@ -234,10 +242,10 @@ export async function removeExercise(formData: FormData) {
 }
 
 export async function moveExercise(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const routineId = guid(formData, "routine_id");
   const dayId = guid(formData, "day_id");
   const id = guid(formData, "id");
-  const { supabase } = await userDb();
   const items = must(
     await supabase
       .from("routine_exercises")

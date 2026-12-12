@@ -4,7 +4,9 @@ import { CloudUpload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { closeAccount } from "@/features/offline/snapshot";
+import { allowLeave } from "@/features/auth/leaving";
+import { OWNER_FIELD } from "@/features/auth/owner";
+import { closeAccount, isElsewhere } from "@/features/offline/snapshot";
 import { useElsewhere } from "@/features/offline/use-elsewhere";
 import { damagedSessions, discardPending, onlyInMemory, pendingSessions } from "./queue";
 import { SyncStatus } from "./sync-status";
@@ -41,6 +43,7 @@ function PendingStatus({ userId, workout }: { userId: string; workout: Workout }
 export function PendingList({ userId }: { userId: string }) {
   const [pending, setPending] = useState<ReturnType<typeof pendingSessions>>([]);
   const [damaged, setDamaged] = useState<string[]>([]);
+  const elsewhere = useElsewhere(userId);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setPending(pendingSessions(userId));
@@ -48,6 +51,9 @@ export function PendingList({ userId }: { userId: string }) {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [userId]);
+
+  // Con otra cuenta abierta no se enseña ni se descarta nada desde aquí.
+  if (elsewhere) return null;
 
   const unreadable = damaged.map((sessionId) => (
     <Link
@@ -73,8 +79,15 @@ export function PendingList({ userId }: { userId: string }) {
         type="button"
         onClick={async () => {
           if (!window.confirm("¿Descartar estos cambios? Se perderán.")) return;
-          if (await discardPending(userId, sessionId)) setPending(pendingSessions(userId));
-          else window.alert("Ese entrenamiento está abierto en otra pestaña. Resuélvelo allí.");
+          // La cuenta puede haber cambiado mientras se preguntaba.
+          if (isElsewhere(userId)) return;
+          // Y también mientras se espera el turno de la pestaña.
+          const mine = () => !isElsewhere(userId);
+          if (await discardPending(userId, sessionId, undefined, undefined, mine)) {
+            setPending(pendingSessions(userId));
+          } else if (mine()) {
+            window.alert("Ese entrenamiento está abierto en otra pestaña. Resuélvelo allí.");
+          }
         }}
         className="self-start text-sm text-muted underline"
       >
@@ -94,6 +107,13 @@ export function LogoutForm({ userId }: { userId: string }) {
       method="post"
       className="flex flex-col"
       onSubmit={(event) => {
+        const refused = () => {
+          if (!isElsewhere(userId)) return false;
+          event.preventDefault();
+          window.alert("Esta pantalla es de otra cuenta. Recarga la página.");
+          return true;
+        };
+        if (refused()) return;
         // Sin conexión la sesión no se cierra: no hay que borrar la copia del entrenamiento.
         if (!navigator.onLine) {
           event.preventDefault();
@@ -106,11 +126,18 @@ export function LogoutForm({ userId }: { userId: string }) {
         const message = lost
           ? `Este navegador no ha podido guardar ${count(lost)}. Si cierras sesión se perderá lo que no esté enviado. ¿Cerrar sesión?`
           : `Hay ${count(changes)} sin enviar. No se borra nada: se queda en este dispositivo y se enviará cuando vuelvas a entrar con esta cuenta. ¿Cerrar sesión?`;
-        if (changes && !window.confirm(message)) event.preventDefault();
+        if (changes && !window.confirm(message)) {
+          event.preventDefault();
+          return;
+        }
+        // La cuenta puede haber cambiado mientras se preguntaba.
+        if (refused()) return;
+        if (lost) allowLeave(userId);
         // Sin sesión no debe quedar el entrenamiento a la vista en el modo sin conexión.
-        else closeAccount();
+        closeAccount();
       }}
     >
+      <input type="hidden" name={OWNER_FIELD} value={userId} />
       <button type="submit" className="btn">
         Cerrar sesión
       </button>

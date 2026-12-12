@@ -1,8 +1,7 @@
 // Tras eliminar una cuenta, se borra del dispositivo todo lo suyo y nada de otra.
+import { DRAFT_KEY, draftKey } from "@/features/routines/import/draft";
 import { forgetQueues } from "@/features/workouts/queue";
 import { ACCOUNT_KEY, SNAPSHOT_KEY } from "./snapshot";
-
-const IMPORT_DRAFT = "gympro:importar";
 
 function removeIfOwned(box: Storage, key: string, userId: string) {
   const saved = JSON.parse(box.getItem(key) ?? "null") as { userId?: string } | null;
@@ -17,7 +16,8 @@ export function forgetAccount(userId: string, local?: Storage, session?: Storage
   const steps = [
     () => forgetQueues(userId, local),
     () => removeIfOwned(local ?? localStorage, SNAPSHOT_KEY, userId),
-    () => removeIfOwned(session ?? sessionStorage, IMPORT_DRAFT, userId),
+    () => removeIfOwned(session ?? sessionStorage, DRAFT_KEY, userId),
+    () => (session ?? sessionStorage).removeItem(draftKey(userId)),
     () => {
       const box = local ?? localStorage;
       // Vacía, no borrada: sin la marca, una pestaña antigua podría volver a guardar.

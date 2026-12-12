@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { userDb } from "@/lib/user-db";
+import { OTHER_ACCOUNT } from "@/features/auth/owner";
+import { ownerDb } from "@/features/auth/owner-db";
 import { importSchema } from "./schema";
 
 export type ImportResult = { ok: true; id: string; created: boolean } | { ok: false; error: string };
@@ -10,13 +11,14 @@ export type ImportResult = { ok: true; id: string; created: boolean } | { ok: fa
  * Guarda la rutina revisada. El propietario sale de la sesión, y la base de datos la
  * crea entera o nada. Repetir la llamada con el mismo identificador no duplica.
  */
-export async function importRoutine(input: unknown): Promise<ImportResult> {
+export async function importRoutine(owner: string, input: unknown): Promise<ImportResult> {
+  const db = await ownerDb(owner);
+  if (!db) return { ok: false, error: OTHER_ACCOUNT };
   const parsed = importSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Hay datos que no son válidos. Revisa la vista previa." };
   }
-  const { supabase } = await userDb();
-  const { data, error } = await supabase.rpc("import_routine", { p_routine: parsed.data });
+  const { data, error } = await db.supabase.rpc("import_routine", { p_routine: parsed.data });
   if (error) {
     // 23503: un ejercicio elegido ya no existe (borrado desde otro dispositivo).
     return {

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Feedback, Field } from "@/components/form";
 import { deleteAccount } from "./actions";
+import { OwnerField } from "@/features/auth/account-guard";
 
 export function DeleteAccountForm() {
   const [state, action, pending] = useActionState(deleteAccount, {});
@@ -11,6 +12,7 @@ export function DeleteAccountForm() {
     // Aquí no se borra nada del dispositivo: si el intento falla, no se pierde nada.
     // Se limpia en la pantalla de acceso, cuando el servidor ya ha eliminado la cuenta.
     <form action={action} className="flex flex-col gap-4">
+      <OwnerField />
       <Field
         label="Contraseña actual"
         name="password"

@@ -14,6 +14,7 @@ import {
   totals,
 } from "./records";
 import type { History, Workout } from "./types";
+import { OwnerField } from "@/features/auth/account-guard";
 
 /** Resumen de un entrenamiento cerrado. `before` es el historial anterior a él. */
 export function Summary({
@@ -166,6 +167,7 @@ export function Summary({
           Eliminar este entrenamiento
         </summary>
         <form action={deleteWorkout} className="flex flex-col gap-2 pt-2">
+          <OwnerField />
           <input type="hidden" name="session_id" value={session.id} />
           <p className="text-sm">
             Se borrará para siempre y los récords se recalcularán sin él.

@@ -4,8 +4,10 @@ import { Pause, Play, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { loadSetups } from "@/features/exercises/actions";
+import { readAccountMark } from "@/features/auth/account-mark";
 import { filterExercises, MUSCLES, type Exercise } from "@/features/exercises/catalog";
-import { clearSnapshot, isElsewhere, saveSnapshot } from "@/features/offline/snapshot";
+import { ElsewhereNotice } from "@/features/offline/elsewhere-notice";
+import { clearSnapshotOf, saveSnapshot } from "@/features/offline/snapshot";
 import { useElsewhere } from "@/features/offline/use-elsewhere";
 import { loadExerciseHistory, setWorkoutStatus } from "./actions";
 import { ExerciseCard } from "./exercise-card";
@@ -35,19 +37,7 @@ type Props = {
  */
 export function Logger(props: Props) {
   const elsewhere = useElsewhere(props.userId);
-  if (!elsewhere) return <OpenWorkout {...props} />;
-  return (
-    <div className="card mx-auto flex w-full max-w-md flex-col gap-3 p-6 text-center">
-      <h1 className="text-xl font-black">Esta sesión ya no está abierta</h1>
-      <p className="text-muted">
-        Se ha cerrado sesión o ha entrado otra cuenta en este dispositivo. Lo que no se hubiera
-        enviado sigue guardado y se enviará al volver a entrar con la cuenta de antes.
-      </p>
-      <a href="/inicio" className="btn btn-primary">
-        Continuar
-      </a>
-    </div>
-  );
+  return elsewhere ? <ElsewhereNotice /> : <OpenWorkout {...props} />;
 }
 
 function OpenWorkout({
@@ -185,6 +175,7 @@ function OpenWorkout({
 
   const changeStatus = async (status: Status) => {
     const closes = status === "completed" || status === "cancelled";
+    const account = readAccountMark();
     let left = false;
     setBusy(true);
     setError("");
@@ -200,7 +191,7 @@ function OpenWorkout({
         setError("No se ha finalizado. Revisa el entrenamiento y vuelve a intentarlo.");
         return;
       }
-      const result = await setWorkoutStatus(session.id, status);
+      const result = await setWorkoutStatus(userId, session.id, status);
       if (!result.ok) {
         setError(result.message);
         return;
@@ -208,8 +199,10 @@ function OpenWorkout({
       if (status === "cancelled") store.clearPending();
       if (closes) {
         left = true;
-        // Si mientras tanto ha entrado otra cuenta, la copia ya es suya.
-        if (!isElsewhere(userId)) clearSnapshot();
+        // Solo la suya: mientras se cerraba puede haber empezado otro, o entrado otra cuenta.
+        clearSnapshotOf(session.id);
+        // Si entretanto se ha salido o entrado en una cuenta, no arrastra a la pantalla de ahora.
+        if (readAccountMark() !== account) return;
         router.replace(`/entrenar/${session.id}?fin=1`);
         router.refresh();
       } else {

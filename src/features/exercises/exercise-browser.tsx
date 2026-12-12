@@ -7,6 +7,7 @@ import { ActionButton, EmptyState } from "@/components/ui";
 import { addExercise, replaceExercise } from "@/features/routines/actions";
 import { toggleFavorite } from "./actions";
 import { EQUIPMENT, filterExercises, MUSCLES, type Exercise } from "./catalog";
+import { OwnerField } from "@/features/auth/account-guard";
 
 /**
  * Lista con búsqueda y filtros. Con `pick`, cada ejercicio se puede añadir a un
@@ -122,6 +123,7 @@ export function ExerciseBrowser({
                 </Link>
               )}
               <form action={toggleFavorite}>
+                <OwnerField />
                 <input type="hidden" name="id" value={exercise.id} />
                 <input type="hidden" name="custom" value={String(exercise.custom)} />
                 <input type="hidden" name="favorite" value={String(exercise.favorite)} />
@@ -134,6 +136,7 @@ export function ExerciseBrowser({
               </form>
               {replace && (
                 <form action={replaceExercise}>
+                  <OwnerField />
                   <input type="hidden" name="routine_id" value={replace.routineId} />
                   <input type="hidden" name="id" value={replace.itemId} />
                   <input type="hidden" name="exercise_id" value={exercise.id} />
@@ -145,6 +148,7 @@ export function ExerciseBrowser({
               )}
               {pick && (
                 <form action={addExercise}>
+                  <OwnerField />
                   <input type="hidden" name="routine_id" value={pick.routineId} />
                   <input type="hidden" name="day_id" value={pick.dayId} />
                   <input type="hidden" name="item_id" value={pick.itemIds[exercise.id]} />

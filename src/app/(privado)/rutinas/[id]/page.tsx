@@ -15,6 +15,7 @@ import {
 import { exerciseName, getRoutine } from "@/features/routines/data";
 import { RoutineForm } from "@/features/routines/forms";
 import { targetSummary } from "@/features/routines/summary";
+import { OwnerField } from "@/features/auth/account-guard";
 
 const ICON_BUTTON = "flex size-11 items-center justify-center text-muted disabled:opacity-25";
 
@@ -33,6 +34,7 @@ function MoveButtons({
 }) {
   return (
     <form action={action} className="flex">
+      <OwnerField />
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -116,6 +118,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
             <details>
               <summary className="cursor-pointer py-2 text-sm text-muted">Opciones del día</summary>
               <form action={renameDay} className="mt-2 flex gap-2">
+                <OwnerField />
                 <input type="hidden" name="routine_id" value={id} />
                 <input type="hidden" name="id" value={day.id} />
                 <input
@@ -132,6 +135,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
               <details className="mt-3">
                 <summary className="cursor-pointer py-2 text-sm text-danger">Eliminar día</summary>
                 <form action={deleteDay} className="mt-2 flex flex-col">
+                  <OwnerField />
                   <input type="hidden" name="routine_id" value={id} />
                   <input type="hidden" name="id" value={day.id} />
                   <ActionButton className="btn text-danger">
@@ -146,6 +150,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
       </div>
 
       <form action={addDay} className="flex flex-col">
+        <OwnerField />
         <input type="hidden" name="routine_id" value={id} />
         <input type="hidden" name="id" value={randomUUID()} />
         <ActionButton>
@@ -166,11 +171,13 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
             updatedAt={routine.updated_at}
           />
           <form action={duplicateRoutine} className="flex flex-col">
+            <OwnerField />
             <input type="hidden" name="id" value={id} />
             <input type="hidden" name="new_id" value={randomUUID()} />
             <ActionButton>Duplicar rutina</ActionButton>
           </form>
           <form action={setRoutineArchived} className="flex flex-col">
+            <OwnerField />
             <input type="hidden" name="id" value={id} />
             <input type="hidden" name="archived" value={String(!routine.is_archived)} />
             <ActionButton>{routine.is_archived ? "Recuperar rutina" : "Archivar rutina"}</ActionButton>
@@ -178,6 +185,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
           <details>
             <summary className="cursor-pointer py-2 text-sm text-danger">Eliminar rutina</summary>
             <form action={deleteRoutine} className="mt-2 flex flex-col gap-2">
+              <OwnerField />
               <input type="hidden" name="id" value={id} />
               <p className="text-sm text-muted">
                 No se puede deshacer. Tus entrenamientos ya registrados se conservan.

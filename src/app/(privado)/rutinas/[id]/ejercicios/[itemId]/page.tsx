@@ -5,6 +5,7 @@ import { ActionButton, PageHeader } from "@/components/ui";
 import { removeExercise } from "@/features/routines/actions";
 import { exerciseName, getRoutine } from "@/features/routines/data";
 import { TargetForm } from "@/features/routines/forms";
+import { OwnerField } from "@/features/auth/account-guard";
 
 export const metadata = { title: "Ejercicio de la rutina" };
 
@@ -34,6 +35,7 @@ export default async function RoutineExercisePage({
           Quitar de la rutina
         </summary>
         <form action={removeExercise} className="mt-2 flex flex-col gap-2">
+          <OwnerField />
           <input type="hidden" name="routine_id" value={id} />
           <input type="hidden" name="id" value={item.id} />
           <p className="text-sm text-muted">Tus entrenamientos ya registrados se conservan.</p>

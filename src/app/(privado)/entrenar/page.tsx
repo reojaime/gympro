@@ -8,6 +8,7 @@ import { PendingList } from "@/features/workouts/pending";
 import { clock, elapsedSeconds } from "@/features/workouts/records";
 import { getTimeZone } from "@/lib/time-zone";
 import { userDb } from "@/lib/user-db";
+import { OwnerField } from "@/features/auth/account-guard";
 
 const ERRORS: Record<string, string> = {
   abierto: "Ya tienes un entrenamiento abierto. Continúalo o ciérralo antes de empezar otro.",
@@ -107,6 +108,7 @@ export default async function TrainPage({
                             ))}
                           </ol>
                           <form action={startWorkout} className="flex flex-col">
+                            <OwnerField />
                             <input type="hidden" name="session_id" value={randomUUID()} />
                             <input type="hidden" name="day_id" value={day.id} />
                             <ActionButton className="btn btn-primary">
@@ -120,6 +122,7 @@ export default async function TrainPage({
                 </div>
               ))}
               <form action={startWorkout} className="flex flex-col">
+                <OwnerField />
                 <input type="hidden" name="session_id" value={randomUUID()} />
                 <ActionButton>Entrenamiento libre (sin rutina)</ActionButton>
               </form>

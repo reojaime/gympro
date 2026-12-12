@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { OTHER_ACCOUNT } from "@/features/auth/owner";
+import { formDb, ownerDb } from "@/features/auth/owner-db";
 import { userDb } from "@/lib/user-db";
 import { getHistory, getWorkout } from "./data";
 import type { Change } from "./queue";
@@ -22,9 +24,9 @@ const changeSchema = z.object({
 });
 
 export async function startWorkout(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const session = id.parse(formData.get("session_id"));
   const day = formData.get("day_id") ? id.parse(formData.get("day_id")) : null;
-  const { supabase } = await userDb();
   const { error } = await supabase.rpc("start_workout", {
     p_session_id: session,
     p_routine_day_id: day,
@@ -40,9 +42,10 @@ export async function startWorkout(formData: FormData) {
 }
 
 /** Pausar, reanudar, finalizar o cancelar. Solo devuelve ok si el servidor lo confirmó. */
-export async function setWorkoutStatus(sessionId: string, status: Status) {
-  const { supabase } = await userDb();
-  const { error } = await supabase.rpc("set_workout_status", {
+export async function setWorkoutStatus(userId: string, sessionId: string, status: Status) {
+  const db = await ownerDb(userId);
+  if (!db) return { ok: false as const, message: OTHER_ACCOUNT };
+  const { error } = await db.supabase.rpc("set_workout_status", {
     p_session_id: id.parse(sessionId),
     p_status: status,
   });
@@ -104,8 +107,8 @@ export async function loadExerciseHistory(userId: string, exerciseId: string, be
 }
 
 export async function deleteWorkout(formData: FormData) {
+  const { supabase } = await formDb(formData);
   const session = id.parse(formData.get("session_id"));
-  const { supabase } = await userDb();
   const { data, error } = await supabase
     .from("workout_sessions")
     .delete()

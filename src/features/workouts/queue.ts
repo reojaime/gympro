@@ -215,12 +215,12 @@ export function pendingSessions(userId: string, storage?: Storage) {
     .filter((item) => item.changes > 0);
 }
 
-/** Cambios de este usuario que se perderían al recargar o salir de la página. */
-export function onlyInMemory(userId: string) {
-  return sessionsWith(PREFIX, userId, inMemory.keys()).reduce(
-    (sum, sessionId) => sum + inMemory.get(storageKey(userId, sessionId))!.length,
-    0,
-  );
+/** Cambios (de este usuario, o de todos) que se perderían al recargar o salir. */
+export function onlyInMemory(userId?: string) {
+  const own = userId === undefined ? PREFIX : `${PREFIX}${userId}:`;
+  return [...inMemory]
+    .filter(([key]) => key.startsWith(own))
+    .reduce((sum, [, changes]) => sum + changes.length, 0);
 }
 
 export function damagedQueue(userId: string, sessionId: string, storage?: Storage) {
@@ -266,16 +266,20 @@ export function forgetQueues(userId: string, storage?: Storage) {
 export const lockName = (sessionId: string) => `gympro:entreno:${sessionId}`;
 
 /**
- * Borra lo pendiente de un entrenamiento, salvo que alguna pestaña lo tenga abierto:
- * entonces devuelve false. Sin bloqueos del navegador ninguna puede estar apuntando.
+ * Borra lo pendiente de un entrenamiento, salvo que alguna pestaña lo tenga abierto o
+ * que `allowed` diga que ya no toca: entonces devuelve false. Sin bloqueos del navegador
+ * ninguna pestaña puede estar apuntando.
  */
 export async function discardPending(
   userId: string,
   sessionId: string,
   locks: LockManager | undefined = globalThis.navigator?.locks,
   storage?: Storage,
+  allowed: () => boolean = () => true,
 ): Promise<boolean> {
   const discard = () => {
+    // Se mira al borrar, no antes: puede haber habido una espera.
+    if (!allowed()) return false;
     saveQueue(userId, sessionId, [], storage);
     return true;
   };

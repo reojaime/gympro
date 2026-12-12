@@ -6,6 +6,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSupabaseEnv, type SupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
+import { accountCookieOptions, ACCOUNT_COOKIE, newAccountMark } from "./account-mark";
+import { OTHER_ACCOUNT, OWNER_FIELD } from "./owner";
 import { EMAIL_RECOVERY_ENABLED } from "./recovery";
 import { DELETED_COOKIE } from "./deleted";
 import { requireRecovery, requireUser } from "./session";
@@ -26,7 +28,7 @@ export async function signIn(_state: FormState, formData: FormData): Promise<For
   if (!env) return { error: NOT_CONFIGURED, email };
 
   const supabase = await createClient(env);
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
     if (error.status === 429) return { error: TOO_MANY, email };
     if (error.code === "invalid_credentials") {
@@ -35,6 +37,7 @@ export async function signIn(_state: FormState, formData: FormData): Promise<For
     return { error: UNAVAILABLE, email };
   }
 
+  await markAccount(data?.user?.id);
   revalidatePath("/", "layout");
   redirect("/inicio");
 }
@@ -72,8 +75,9 @@ export async function confirmEmailLink(formData: FormData) {
   let verified = false;
   if (env && code) {
     const supabase = await createClient(env);
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     verified = !error;
+    if (verified) await markAccount(data?.user?.id);
   }
 
   // Destinos fijos: no se acepta ninguna URL por parámetro.
@@ -83,6 +87,7 @@ export async function confirmEmailLink(formData: FormData) {
 /** Recuperación: no pide la contraseña actual, pero exige un enlace reciente. */
 export async function resetPassword(_state: FormState, formData: FormData): Promise<FormState> {
   await requireRecovery();
+  if ((await requireUser()).id !== formData.get(OWNER_FIELD)) return { error: OTHER_ACCOUNT };
   const parsed = parseNewPassword(formData);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
@@ -95,6 +100,7 @@ export async function resetPassword(_state: FormState, formData: FormData): Prom
 
   // Cierra todas las sesiones, incluida la abierta con el enlace.
   const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
+  await markAccount("");
   revalidatePath("/", "layout");
   redirect(signOutError ? "/login?aviso=cambiada-sin-cierre" : "/login?aviso=cambiada");
 }
@@ -102,6 +108,7 @@ export async function resetPassword(_state: FormState, formData: FormData): Prom
 /** Cambio voluntario: exige la contraseña actual. */
 export async function changePassword(_state: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
+  if (user.id !== formData.get(OWNER_FIELD)) return { error: OTHER_ACCOUNT };
   const current = String(formData.get("current") ?? "");
   if (!current) return { error: "Escribe tu contraseña actual." };
   const parsed = parseNewPassword(formData);
@@ -133,6 +140,7 @@ export async function changePassword(_state: FormState, formData: FormData): Pro
 /** Elimina la cuenta y todos sus datos. La base de datos exige la contraseña reciente. */
 export async function deleteAccount(_state: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
+  if (user.id !== formData.get(OWNER_FIELD)) return { error: OTHER_ACCOUNT };
   if (formData.get("confirm") !== "si") return { error: "Marca la casilla para confirmar." };
   const password = String(formData.get("password") ?? "");
   if (!password) return { error: "Escribe tu contraseña actual." };
@@ -151,6 +159,7 @@ export async function deleteAccount(_state: FormState, formData: FormData): Prom
 
   const supabase = await createClient(env);
   await supabase.auth.signOut({ scope: "local" });
+  await markAccount("");
   // La pantalla de acceso borrará lo que quede de esta cuenta en este dispositivo.
   (await cookies()).set(DELETED_COOKIE, user.id, {
     httpOnly: true,
@@ -161,6 +170,13 @@ export async function deleteAccount(_state: FormState, formData: FormData): Prom
   });
   revalidatePath("/", "layout");
   redirect("/login?aviso=eliminada");
+}
+
+/** Apunta de quién es desde ahora la sesión de este navegador ("" si de nadie). */
+async function markAccount(userId: string | undefined) {
+  if (userId === undefined) return;
+  const mark = userId ? newAccountMark(userId) : "";
+  (await cookies()).set(ACCOUNT_COOKIE, mark, accountCookieOptions);
 }
 
 function parseNewPassword(formData: FormData) {
