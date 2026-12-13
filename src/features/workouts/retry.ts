@@ -6,7 +6,8 @@ export function failureKind(error: unknown, online: boolean): "offline" | "error
   return !online || error instanceof TypeError ? "offline" : "error";
 }
 
-export type Problem = "offline" | "error" | "wrong_user";
+/** "unreadable": no se puede leer lo pendiente guardado en el dispositivo. */
+export type Problem = "offline" | "error" | "wrong_user" | "unreadable";
 export type SaveState = "checking" | "saved" | "saving" | "pending" | "damaged" | Problem;
 
 /**

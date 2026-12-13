@@ -8,7 +8,16 @@ import { allowLeave } from "@/features/auth/leaving";
 import { OWNER_FIELD } from "@/features/auth/owner";
 import { closeAccount, isElsewhere } from "@/features/offline/snapshot";
 import { useElsewhere } from "@/features/offline/use-elsewhere";
-import { damagedSessions, discardPending, onlyInMemory, pendingSessions } from "./queue";
+import { findWorkout } from "./actions";
+import { describePending } from "./conflicts";
+import {
+  damagedSessions,
+  discardPending,
+  loadQueue,
+  onlyInMemory,
+  pendingSessions,
+  readQueue,
+} from "./queue";
 import { SyncStatus } from "./sync-status";
 import type { Workout } from "./types";
 import { useWorkout } from "./use-workout";
@@ -39,10 +48,15 @@ function PendingStatus({ userId, workout }: { userId: string; workout: Workout }
   ) : null;
 }
 
+/** Cada cambio tiene su identificador: si no varían, es lo mismo. */
+const contents = (queue: { op: string }[]) => queue.map((c) => c.op).join();
+
 /** Entrenamientos de esta cuenta con cambios sin enviar en este dispositivo. */
 export function PendingList({ userId }: { userId: string }) {
   const [pending, setPending] = useState<ReturnType<typeof pendingSessions>>([]);
   const [damaged, setDamaged] = useState<string[]>([]);
+  /** El entrenamiento que ya no existe y qué se está enseñando de él. */
+  const [review, setReview] = useState<{ sessionId: string; seen: string } | null>(null);
   const elsewhere = useElsewhere(userId);
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -66,6 +80,52 @@ export function PendingList({ userId }: { userId: string }) {
     </Link>
   ));
 
+  // La cuenta puede cambiar mientras se pregunta o se espera.
+  const mine = () => !isElsewhere(userId);
+
+  /** Solo se descarta lo de un entrenamiento que ya no existe, y enseñándolo antes. */
+  const check = async (sessionId: string) => {
+    if (!mine()) return;
+    let found: "exists" | "missing";
+    try {
+      found = await findWorkout(userId, sessionId);
+    } catch {
+      window.alert("No se ha podido comprobar el entrenamiento. No se descarta nada.");
+      return;
+    }
+    if (!mine()) return;
+    if (found === "exists") {
+      window.alert("Ese entrenamiento existe. Ábrelo para enviar los cambios o resolver sus avisos.");
+      return;
+    }
+    setReview({ sessionId, seen: contents(loadQueue(userId, sessionId)) });
+  };
+
+  /** Solo se descarta exactamente lo que se ha enseñado. */
+  const discard = async (sessionId: string, seen: string) => {
+    if (!mine()) return;
+    let changed = false;
+    const unchanged = () => {
+      if (!mine()) return false;
+      const now = readQueue(userId, sessionId);
+      changed = now === null || contents(now) !== seen;
+      return !changed;
+    };
+    const result = await discardPending(userId, sessionId, undefined, undefined, unchanged);
+    if (result === true) {
+      setReview(null);
+      setPending(pendingSessions(userId));
+    } else if (mine() && result === "not_saved") {
+      window.alert("Este dispositivo no ha dejado borrarlos: siguen pendientes. Inténtalo otra vez.");
+    } else if (mine() && changed) {
+      setReview({ sessionId, seen: contents(loadQueue(userId, sessionId)) });
+      setPending(pendingSessions(userId));
+      window.alert("Los cambios pendientes han cambiado. Revísalos otra vez.");
+    } else if (mine()) {
+      window.alert("Ese entrenamiento está abierto en otra pestaña. Resuélvelo allí.");
+    }
+  };
+
   const waiting = pending.map(({ sessionId, changes }) => (
     <div key={sessionId} className="card flex flex-col gap-2 border-danger p-4">
       <Link href={`/entrenar/${sessionId}`} className="flex min-h-10 items-center gap-3">
@@ -74,25 +134,35 @@ export function PendingList({ userId }: { userId: string }) {
           Tienes {changes} {changes === 1 ? "cambio" : "cambios"} sin enviar. Toca para guardarlos.
         </span>
       </Link>
-      {/* Salida si ese entrenamiento ya no existe. */}
-      <button
-        type="button"
-        onClick={async () => {
-          if (!window.confirm("¿Descartar estos cambios? Se perderán.")) return;
-          // La cuenta puede haber cambiado mientras se preguntaba.
-          if (isElsewhere(userId)) return;
-          // Y también mientras se espera el turno de la pestaña.
-          const mine = () => !isElsewhere(userId);
-          if (await discardPending(userId, sessionId, undefined, undefined, mine)) {
-            setPending(pendingSessions(userId));
-          } else if (mine()) {
-            window.alert("Ese entrenamiento está abierto en otra pestaña. Resuélvelo allí.");
-          }
-        }}
-        className="self-start text-sm text-muted underline"
-      >
-        Descartar
-      </button>
+      {review?.sessionId === sessionId ? (
+        <div className="flex flex-col gap-2 text-sm">
+          <p>Ese entrenamiento ya no existe. Esto es lo que se perderá:</p>
+          <ul className="flex flex-col gap-1 break-words">
+            {describePending(loadQueue(userId, sessionId)).map((line) => (
+              <li key={line.op}>
+                <strong>{line.title}:</strong> {line.mine}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => discard(sessionId, review.seen)} className="btn text-danger">
+              Sí, descartarlo todo
+            </button>
+            <button type="button" onClick={() => setReview(null)} className="btn">
+              Conservarlo
+            </button>
+          </div>
+        </div>
+      ) : (
+        // Salida si ese entrenamiento ya no existe.
+        <button
+          type="button"
+          onClick={() => check(sessionId)}
+          className="self-start text-sm text-muted underline"
+        >
+          Descartar
+        </button>
+      )}
     </div>
   ));
 

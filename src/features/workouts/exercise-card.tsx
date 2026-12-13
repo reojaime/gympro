@@ -94,8 +94,9 @@ export function ExerciseCard({
   const [hint, setHint] = useState("");
   const [editingSetup, setEditingSetup] = useState(false);
   const optionsButton = useRef<HTMLButtonElement>(null);
-  // Lo escrito en las opciones, hasta que se guarda.
+  // Lo escrito en las opciones, hasta que se guarda, y cómo estaba al abrirlas.
   const [draft, setDraft] = useState(exercise);
+  const [opened, setOpened] = useState(exercise);
   const { session } = store.workout;
   const { loadType } = exercise;
   const last = history.sessions[0];
@@ -169,7 +170,10 @@ export function ExerciseCard({
       return;
     }
     const next = panel === name ? null : name;
-    if (next === "options") setDraft(exercise);
+    if (next === "options") {
+      setDraft(exercise);
+      setOpened(exercise);
+    }
     setPanel(next);
   };
   let number = 0;
@@ -245,11 +249,13 @@ export function ExerciseCard({
       )}
       {panel === "options" && (
         <Options
-          exercise={exercise}
           draft={draft}
           setDraft={setDraft}
           onSave={(next) => {
-            store.saveExercise(next);
+            // Si cambió en otro sitio mientras se editaba, va sobre la versión que se
+            // vio: el servidor avisará en vez de pisarlo.
+            const version = targetsChanged(exercise, opened) ? opened.version : exercise.version;
+            store.saveExercise({ ...next, position: exercise.position, version });
             setPanel(null);
           }}
           onRemove={() => store.removeExercise(exercise)}
@@ -267,6 +273,7 @@ export function ExerciseCard({
           }
           position={position}
           total={total}
+          setCount={sets.length}
         />
       )}
 
@@ -490,7 +497,6 @@ function PastSessions({ history, loadType }: { history: History; loadType: Exerc
 }
 
 function Options({
-  exercise,
   draft,
   setDraft,
   onSave,
@@ -499,8 +505,8 @@ function Options({
   onAddSetup,
   position,
   total,
+  setCount,
 }: {
-  exercise: ExerciseRow;
   draft: ExerciseRow;
   setDraft: Dispatch<SetStateAction<ExerciseRow>>;
   onSave: (next: ExerciseRow) => void;
@@ -509,6 +515,7 @@ function Options({
   onAddSetup?: () => void;
   position: number;
   total: number;
+  setCount: number;
 }) {
   const [confirming, setConfirming] = useState(false);
   const field = (
@@ -576,7 +583,7 @@ function Options({
       <button
         type="button"
         disabled={invalid}
-        onClick={() => onSave({ ...draft, position: exercise.position, version: exercise.version })}
+        onClick={() => onSave(draft)}
         className="btn btn-primary"
       >
         Guardar cambios
@@ -589,6 +596,13 @@ function Options({
         <Trash2 aria-hidden size={18} />
         {confirming ? "Pulsa otra vez para quitarlo" : "Quitar del entrenamiento"}
       </button>
+      {confirming && setCount > 0 && (
+        <p role="alert" className="text-sm text-danger">
+          {setCount === 1
+            ? "Se borrará también su serie."
+            : `Se borrarán también sus ${setCount} series.`}
+        </p>
+      )}
     </div>
   );
 }

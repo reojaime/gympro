@@ -363,7 +363,12 @@ describe("aviso de conflicto: lo de este dispositivo y lo guardado", () => {
   it("quitar un ejercicio enseña las series que se perderían", () => {
     expect(
       conflictValues({ ...base, kind: "exercise_delete", id: "e1" }, local, saved),
-    ).toEqual({ title: "Press", mine: "Quitarlo", saved: "45 kg × 8 · RIR 2 · hecha" });
+    ).toEqual({
+      title: "Press",
+      mine: "Quitarlo",
+      saved:
+        "Series: 3 · Reps mín.: 8 · Reps máx.: 12 · Peso: 60 · Descanso: 120. Apuntado: 45 kg × 8 · RIR 2 · hecha",
+    });
   });
 
   it("opciones de un ejercicio: solo lo que difiere", () => {
@@ -394,26 +399,33 @@ describe("aviso de conflicto: lo de este dispositivo y lo guardado", () => {
 });
 
 describe("cola de cambios pendientes", () => {
-  const change = (op: string, extra: Partial<Change> = {}): Change => ({
-    kind: "set",
-    id: "s1",
-    op,
-    base: 1,
-    prior: [],
-    data: {},
-    set: set("1", 60, 10),
-    ...extra,
-  });
+  /** Como la app: el identificador y los datos son los de la fila apuntada al lado. */
+  const change = (op: string, extra: Partial<Change> = {}): Change => {
+    const row = extra.set ?? set(extra.id ?? "s1", 60, 10);
+    const data = {
+      session_exercise_id: row.exerciseRowId,
+      weight_kg: row.weight,
+      reps: row.reps,
+      rir: row.rir,
+      rpe: row.rpe,
+      is_warmup: row.warmup,
+      is_completed: row.completed,
+      completed_at: row.completedAt,
+      rest_ends_at: row.restEndsAt,
+    };
+    return { kind: "set", id: row.id, op, base: 1, prior: [], data, set: row, ...extra };
+  };
 
-  it("junta las ediciones de una serie y conserva la versión de partida", () => {
-    const queue = enqueue(enqueue([], change("a", { sent: true })), change("b", { base: 9 }));
+  it("junta las ediciones que aún no han salido y conserva la versión de partida", () => {
+    const queue = enqueue(enqueue([], change("a")), change("b", { base: 9 }));
     expect(queue).toHaveLength(1);
-    expect(queue[0]).toMatchObject({ op: "b", base: 1, prior: ["a"] });
+    expect(queue[0]).toMatchObject({ op: "b", base: 1, prior: [] });
   });
 
   it("si se editó mientras se enviaba, lo nuevo sigue pendiente sobre la versión nueva", () => {
     const sent = change("a", { sent: true });
     const queue = acknowledge(enqueue([sent], change("b")), sent, 2);
+    // La segunda entrada espera detrás de la enviada y se queda al confirmarse esta.
     expect(queue).toMatchObject([{ op: "b", base: 2, prior: [] }]);
     expect(acknowledge(queue, queue[0], 3)).toEqual([]);
   });
@@ -423,31 +435,30 @@ describe("cola de cambios pendientes", () => {
     expect(queue[0].conflict).toBe("changed");
   });
 
-  it("quitar un ejercicio descarta los cambios pendientes de sus series", () => {
-    const queue = enqueue([change("a")], {
-      kind: "exercise_delete",
-      id: "e1",
-      op: "z",
-      base: 1,
-      prior: [],
-      data: {},
-    });
-    expect(queue.map((c) => c.kind)).toEqual(["exercise_delete"]);
+  const removeE1 = (op: string, data: Change["data"] = {}): Change => ({
+    kind: "exercise_delete",
+    id: "e1",
+    op,
+    base: 1,
+    prior: [],
+    data,
+  });
+  const ofE1 = { ...set("1", 60, 10), exerciseRowId: "e1" };
+
+  it("quitar un ejercicio conserva las series pendientes: salen antes que el borrado", () => {
+    const queue = enqueue([change("a", { set: ofE1 })], removeE1("z"));
+    expect(queue.map((c) => c.kind)).toEqual(["set", "exercise_delete"]);
   });
 
   it("al quitar un ejercicio recuerda los envíos de sus series que no tuvieron respuesta", () => {
-    const queue = enqueue([change("a", { sent: true, prior: ["z"] })], {
-      kind: "exercise_delete",
-      id: "e1",
-      op: "b",
-      base: 1,
-      prior: [],
-      data: { known_versions: { "1": 1 }, known_ops: [] },
-    });
-    expect(queue[0].data).toEqual({ known_versions: { "1": 1 }, known_ops: ["z", "a"] });
+    const queue = enqueue(
+      [change("a", { sent: true, prior: ["z"], set: ofE1 })],
+      removeE1("b", { known_versions: { "1": 1 }, known_ops: [] }),
+    );
+    expect(queue[1].data).toEqual({ known_versions: { "1": 1 }, known_ops: ["z", "a"] });
   });
 
-  it("al juntar dos movimientos conserva el orden del que se partió", () => {
+  it("dos movimientos: el segundo espera y parte del primero cuando se confirma", () => {
     const move = (op: string, ids: string[], previous: string[], sent = false): Change => ({
       kind: "order",
       id: "s",
@@ -459,8 +470,8 @@ describe("cola de cambios pendientes", () => {
     });
     const first = move("a", ["2", "1"], ["1", "2"], true);
     const queue = enqueue([first], move("b", ["1", "2"], ["2", "1"]));
-    expect(queue[0]).toMatchObject({ prior: ["a"], data: { ids: ["1", "2"], previous: ["1", "2"] } });
-    // Confirmado el primero, el segundo parte de él.
+    expect(queue.map((c) => c.op)).toEqual(["a", "b"]);
+    expect(queue[1].data).toEqual({ ids: ["1", "2"], previous: ["1", "2"] });
     expect(acknowledge(queue, first)[0].data.previous).toEqual(["2", "1"]);
   });
 

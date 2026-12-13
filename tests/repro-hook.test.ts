@@ -1,6 +1,8 @@
 // Etapa 0: reproducciones de la lógica real de `useWorkout`, con React sustituido
 // por lo mínimo (sin navegador) y el servidor simulado. Datos inventados.
-// Cada prueba "REPRODUCE" PASA mientras el defecto exista.
+// Cada prueba "REPRODUCE" PASA mientras el defecto exista. Aquí quedan solo los que
+// siguen abiertos; lo corregido en la entrega 1b (P7, P6 «forzar», P5 reintento
+// forzado, N5) se comprueba en save-flow.test.ts.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Change } from "@/features/workouts/queue";
 import type { Workout } from "@/features/workouts/types";
@@ -27,7 +29,7 @@ vi.mock("react", () => ({
   useEffect: () => {},
 }));
 vi.mock("@/features/workouts/tab-lock", () => ({
-  useTabLock: () => ({ state: "mine", mine: { current: true }, take: () => {} }),
+  useTabLock: () => ({ state: "mine", mine: { current: true } }),
 }));
 const server = vi.hoisted(() => ({ saveChange: vi.fn(), loadWorkout: vi.fn() }));
 vi.mock("@/features/workouts/actions", () => server);
@@ -67,13 +69,25 @@ const render = () => {
 const queued = () => JSON.parse(data.get(`gympro:pendiente:${userId}:s`) ?? "[]") as Change[];
 const put = (changes: Change[]) =>
   data.set(`gympro:pendiente:${userId}:s`, JSON.stringify(changes));
+/** Datos de una serie, completos como los escribe la app. */
+const SERIE = {
+  session_exercise_id: "ej",
+  weight_kg: 60,
+  reps: 8,
+  rir: null,
+  rpe: null,
+  is_warmup: false,
+  is_completed: false,
+  completed_at: null,
+  rest_ends_at: null,
+};
 const change = (extra: Partial<Change>): Change => ({
   kind: "set",
   id: "serie",
   op: "op",
   base: 1,
   prior: [],
-  data: {},
+  data: SERIE,
   ...extra,
 });
 
@@ -88,44 +102,6 @@ beforeEach(() => {
 });
 
 describe("REPRODUCE: lógica de envío y descarte", () => {
-  const options = change({
-    kind: "exercise",
-    id: "ej",
-    op: "op-ej",
-    conflict: "changed",
-    exercise: { id: "ej" } as Change["exercise"],
-  });
-  const sets = ["s1", "s2", "s3"].map((id) =>
-    change({ id, op: `op-${id}`, base: 0, set: { id, exerciseRowId: "ej" } as Change["set"] }),
-  );
-
-  it("P7: descartar las opciones de un ejercicio borra sus series pendientes", async () => {
-    server.saveChange.mockRejectedValue(new Error("sin red"));
-    put([options, ...sets]);
-    await render().discard(options);
-    expect(queued()).toEqual([]);
-    expect(server.saveChange).not.toHaveBeenCalled();
-  });
-
-  it("P6: «Guardar lo mío» envía forzado", async () => {
-    server.saveChange.mockResolvedValue({ result: "ok", version: 9 });
-    const mine = change({ conflict: "changed" });
-    put([mine]);
-    render().keepMine(mine);
-    await render().flush();
-    expect(server.saveChange.mock.calls[0][2]).toMatchObject({ force: true });
-  });
-
-  it("P5: si el envío forzado falla, se reintenta otra vez forzado", async () => {
-    server.saveChange.mockRejectedValueOnce(new Error("corte")).mockResolvedValue({ result: "ok" });
-    const mine = change({ conflict: "changed" });
-    put([mine]);
-    render().keepMine(mine);
-    await render().flush();
-    await render().flush();
-    expect(server.saveChange.mock.calls[1][2]).toMatchObject({ force: true });
-  });
-
   it("P5: se envía aunque no se haya podido anotar que sale", async () => {
     server.saveChange.mockRejectedValue(new Error("corte"));
     put([change({})]);
@@ -142,14 +118,6 @@ describe("REPRODUCE: lógica de envío y descarte", () => {
     expect(render().gaveUp).toBe(true);
     await render().flush();
     expect(server.saveChange).toHaveBeenCalledTimes(2);
-  });
-
-  it("N5: se puede descartar un envío del que no se sabe si llegó", async () => {
-    server.saveChange.mockRejectedValue(new Error("se perdió la respuesta"));
-    put([change({})]);
-    await render().flush();
-    await render().discard(queued()[0]);
-    expect(queued()).toEqual([]);
   });
 
   it("P8: con el disco lleno el aviso desaparece al confirmar", async () => {

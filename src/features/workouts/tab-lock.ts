@@ -7,13 +7,13 @@ export type TabState = "waiting" | "mine" | "other" | "unsupported";
 /**
  * Un entrenamiento solo se edita en una pestaña a la vez: así dos no pueden
  * pisarse la cola de cambios. Usa los bloqueos del navegador, que se liberan solos
- * al cerrar la pestaña; la que esperaba toma entonces el relevo.
+ * al cerrar la pestaña; la que esperaba toma entonces el relevo. No se puede quitar
+ * el turno a la fuerza: la otra pestaña puede tener un envío sin respuesta.
  */
 export function useTabLock(name: string) {
   const [state, setState] = useState<TabState>("waiting");
   /** Igual que `state === "mine"`, pero al día también dentro de un envío en curso. */
   const mine = useRef(false);
-  const take = useRef<() => void>(() => {});
 
   useEffect(() => {
     let gone = false;
@@ -40,7 +40,8 @@ export function useTabLock(name: string) {
     };
     const request = (options: LockOptions) => {
       locks.request(name, options, hold).catch(() => {
-        // O la hemos cancelado nosotros, u otra pestaña nos ha quitado el turno.
+        // O la hemos cancelado nosotros, o una pestaña con código antiguo nos ha
+        // quitado el turno.
         if (!gone && !options.signal?.aborted) wait();
       });
     };
@@ -60,11 +61,6 @@ export function useTabLock(name: string) {
         if (!gone) wait();
       });
 
-    take.current = () => {
-      queued?.abort();
-      request({ steal: true });
-    };
-
     return () => {
       gone = true;
       mine.current = false;
@@ -73,5 +69,5 @@ export function useTabLock(name: string) {
     };
   }, [name]);
 
-  return { state, mine, take: () => take.current() };
+  return { state, mine };
 }

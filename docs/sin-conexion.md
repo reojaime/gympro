@@ -9,6 +9,7 @@ Si tenías un entrenamiento abierto y se va la conexión:
 
 ## Qué necesita Internet
 - Iniciar sesión, **empezar**, pausar, finalizar o cancelar un entrenamiento.
+- Descartar un cambio pendiente (hay que ver antes lo que está guardado), salvo que el entrenamiento ya no exista.
 - Todo lo demás: historial, récords, rutinas y perfil.
 
 ## Antes de quedarte sin cobertura
@@ -50,4 +51,4 @@ Otra persona que use el mismo dispositivo con su cuenta no ve ni envía los camb
 - Si el servidor falla 10 veces seguidas, o rechaza el cambio (sin permiso, dato no válido, ya no existe), **deja de reintentar**. El cambio se conserva y aparece **Reintentar ahora**.
 
 ## Dos dispositivos o pestañas a la vez
-El servidor compara versiones: si los dos cambiaron lo mismo, pregunta cuál se queda. Además, un entrenamiento solo se edita en una pestaña a la vez. Los navegadores sin «Web Locks» (anteriores a 2022, como iOS por debajo de 15.4) no pueden garantizarlo y en ellos GYMPRO pide actualizar en vez de dejar editar.
+El servidor compara versiones: si los dos cambiaron lo mismo, pregunta cuál se queda. Además, un entrenamiento solo se edita en una pestaña a la vez: la segunda espera a que se cierre la primera y toma el turno sola. Los navegadores sin «Web Locks» (anteriores a 2022, como iOS por debajo de 15.4) no pueden garantizarlo y en ellos GYMPRO pide actualizar en vez de dejar editar.

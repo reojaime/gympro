@@ -252,11 +252,8 @@ function OpenWorkout({
         <h1 className="text-xl font-black">Abierto en otra pestaña</h1>
         <p className="text-muted">
           Para que no se pierdan cambios, este entrenamiento solo se puede editar en una pestaña a
-          la vez.
+          la vez. Cierra la otra pestaña o ventana y esta seguirá sola.
         </p>
-        <button type="button" onClick={store.takeOver} className="btn btn-primary">
-          Usar en esta pestaña
-        </button>
       </div>
     );
   }
@@ -332,7 +329,8 @@ function OpenWorkout({
 
         {exercises.map((exercise, index) => (
           <ExerciseCard
-            key={exercise.id}
+            // Un cambio rechazado o descartado vuelve a montar los campos.
+            key={store.cardKey(exercise.id)}
             exercise={exercise}
             sets={sets.filter((s) => s.exerciseRowId === exercise.id)}
             exerciseSets={setsOfExercise(exercises, sets, exercise.exerciseId)}

@@ -3,8 +3,8 @@
 import { Check, CloudOff, CloudUpload, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { loadWorkout } from "./actions";
-import { conflictValues } from "./conflicts";
-import type { Change } from "./queue";
+import { conflictValues, mineResolution } from "./conflicts";
+import { canDiscard, dropsExercise, nextToSend, type Change } from "./queue";
 import type { Workout } from "./types";
 import type { WorkoutStore } from "./use-workout";
 
@@ -16,8 +16,6 @@ const REASONS: Record<string, string> = {
   session_missing: "El entrenamiento ya no existe.",
   weight_required: "No se puede dar por hecha una serie sin su peso.",
 };
-const CANNOT_KEEP = ["session_cancelled", "session_missing", "weight_required"];
-
 /** Estado real del guardado y, si hace falta, la decisión ante un conflicto. */
 export function SyncStatus({ store }: { store: WorkoutStore }) {
   const { state, queue, storageOk } = store;
@@ -44,8 +42,15 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
           tone: "text-danger",
         },
         wrong_user: { Icon: TriangleAlert, text: "Hay otra cuenta abierta", tone: "text-danger" },
+        unreadable: {
+          Icon: TriangleAlert,
+          text: "No se puede leer lo pendiente",
+          tone: "text-danger",
+        },
       }[state];
-  const first = queue.find((c) => !c.conflict);
+  // Solo se ofrece descartar lo que el servidor ha rechazado: lo demás puede llegar.
+  const first = nextToSend(queue);
+  const rejected = first && canDiscard(first) ? first : undefined;
 
   return (
     <div className="flex flex-col gap-2">
@@ -58,22 +63,22 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
           />
           {view.text}
         </p>
-        {(state === "error" || state === "offline") && pending > 0 && (
+        {((state === "error" || state === "offline") && pending > 0) || state === "unreadable" ? (
           <button type="button" onClick={store.retryNow} className="text-sm underline">
             Reintentar ahora
           </button>
-        )}
-        {state === "error" && first && (
+        ) : null}
+        {state === "error" && rejected && (
           <button
             type="button"
             onClick={() => {
-              if (window.confirm("¿Descartar el cambio que no se puede guardar?")) {
-                void store.discard(first);
+              if (confirmDiscard(store, rejected, "¿Descartar el cambio que no se puede guardar?")) {
+                void store.discard(rejected);
               }
             }}
             className="text-sm text-muted underline"
           >
-            Descartarlo
+            {dropsExercise(queue, rejected) ? "Quitar el ejercicio" : "Descartarlo"}
           </button>
         )}
       </div>
@@ -97,6 +102,21 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
           {storageOk
             ? "Se quedan aquí hasta que vuelvas a entrar con ella."
             : "Solo están en esta pestaña: entra con ella desde otra sin cerrar esta."}
+        </p>
+      )}
+      {store.unnoted && (
+        <p role="alert" className="text-sm text-danger">
+          Un cambio no se ha apuntado porque no se podía leer el almacenamiento del dispositivo.
+          Revísalo y repítelo.{" "}
+          <button type="button" onClick={store.dismissUnnoted} className="underline">
+            Entendido
+          </button>
+        </p>
+      )}
+      {state === "unreadable" && (
+        <p className="text-sm text-muted">
+          No se ha podido leer lo guardado en este dispositivo. Hasta poder leerlo, lo que
+          cambies no se apunta, y no se envía ni se borra nada.
         </p>
       )}
       {!storageOk && (
@@ -130,26 +150,42 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
   );
 }
 
+/** Quitar un ejercicio que no llegó a entrar se lleva sus series: se dice cuántas. */
+function confirmDiscard(store: WorkoutStore, change: Change, question: string) {
+  if (!dropsExercise(store.queue, change)) return window.confirm(question);
+  const sets = store.workout.sets.filter((s) => s.exerciseRowId === change.id).length;
+  return window.confirm(
+    `Se quitará el ejercicio y ${sets === 1 ? "se perderá 1 serie" : `se perderán ${sets} series`}. No se puede deshacer. ¿Quitarlo?`,
+  );
+}
+
 function Conflicts({ store, conflicts }: { store: WorkoutStore; conflicts: Change[] }) {
   const sessionId = store.workout.session.id;
-  const [saved, setSaved] = useState<Workout | null>(null);
   const key = conflicts.map((c) => c.op).join();
+  const [attempt, setAttempt] = useState(0);
+  // Lo leído vale para los avisos para los que se leyó, no para otros.
+  const [read, setRead] = useState<{ key: string; workout: Workout | null }>();
+  const saved = read?.key === key ? read.workout : null;
 
   // Lo que hay ahora en el servidor, para poder comparar antes de decidir.
   useEffect(() => {
     let current = true;
     loadWorkout(sessionId).then(
-      (fresh) => current && setSaved(fresh),
-      () => {}, // Sin conexión o ya no existe: se enseña solo lo propio.
+      (fresh) => current && setRead({ key, workout: fresh }),
+      () => current && setRead({ key, workout: null }), // Sin conexión o ya no existe.
     );
+    const again = () => setAttempt((n) => n + 1);
+    window.addEventListener("online", again);
     return () => {
       current = false;
+      window.removeEventListener("online", again);
     };
-  }, [sessionId, key]);
+  }, [sessionId, key, attempt]);
 
   return conflicts.map((change) => {
-    const values = conflictValues(change, store.workout, saved);
+    const values = conflictValues(change, store.workout, saved, store.queue);
     const reason = change.conflict!;
+    const keep = mineResolution(change, saved, store.queue);
     return (
       <div key={change.op} role="alert" className="card flex flex-col gap-2 border-danger p-3">
         <p className="font-semibold">{values.title}</p>
@@ -164,22 +200,44 @@ function Conflicts({ store, conflicts }: { store: WorkoutStore; conflicts: Chang
             </>
           )}
         </dl>
+        {read?.key === key && !saved && reason !== "session_missing" && (
+          <p className="text-sm text-muted">
+            Para guardar lo tuyo hay que ver antes lo que hay guardado.{" "}
+            <button type="button" onClick={() => setAttempt((n) => n + 1)} className="underline">
+              Volver a comprobar
+            </button>
+          </p>
+        )}
+        {saved && keep === null && reason === "deleted" && (
+          <p className="text-sm text-muted">
+            El ejercicio ya no existe y todavía no se puede recuperar. Lo tuyo se conserva aquí.
+          </p>
+        )}
+        {keep !== null && saved?.session.status === "completed" && (
+          <p className="text-sm text-muted">
+            El entrenamiento ya terminó: se guardará como corrección del historial.
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
-          {!CANNOT_KEEP.includes(reason) && (
-            <button type="button" onClick={() => store.keepMine(change)} className="btn btn-primary">
+          {keep !== null && (
+            <button
+              type="button"
+              onClick={() => store.keepMine(change, saved!)}
+              className="btn btn-primary"
+            >
               Guardar lo mío
             </button>
           )}
           <button
             type="button"
             onClick={() => {
-              if (window.confirm("¿Descartar tu cambio? No se puede deshacer.")) {
+              if (confirmDiscard(store, change, "¿Descartar tu cambio? No se puede deshacer.")) {
                 void store.discard(change);
               }
             }}
             className="btn"
           >
-            Descartar lo mío
+            {dropsExercise(store.queue, change) ? "Quitar el ejercicio" : "Descartar lo mío"}
           </button>
         </div>
       </div>

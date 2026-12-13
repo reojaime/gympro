@@ -4,7 +4,8 @@
 - Solo los cambios de entrenamiento **aún sin confirmar** (pesos, repeticiones, notas) se guardan en `localStorage`, con clave por usuario y sesión. Se borran al confirmarlos el servidor. No se guardan credenciales ni tokens.
 - No se borran al cerrar sesión (para no perder datos); se avisa antes. Quien use el mismo navegador podría leerlos con herramientas de desarrollo: no usar dispositivos compartidos con desconocidos.
 - Antes de enviar, el servidor comprueba que la sesión es del dueño de la cola; RLS lo impide además en la base de datos.
-- Si una cola no se puede leer, se copia aparte (`gympro:danada:`, misma separación por usuario) y se queda hasta que la persona la descarta.
+- Cada operación tiene que llevar completos los datos de su tipo; se comprueba al leer la cola y en el servidor de la app. Así una entrada dañada no vacía lo guardado (la función de la base de datos, por sí sola, no lo comprueba).
+- Si una cola o alguna de sus entradas no se puede leer, se copia aparte (`gympro:danada:`, misma separación por usuario) y se queda hasta que la persona la descarta; las entradas válidas siguen su curso.
 - Si el navegador no deja guardar, la cola vive solo en memoria y se avisa.
 - Solo una pestaña edita cada entrenamiento. Es una protección contra pérdida de datos, no un control de acceso.
 - Las reglas de datos no dependen de la interfaz: el peso obligatorio se comprueba con un trigger y los conflictos en `apply_workout_change` (migración `workout_reliability`).
@@ -16,6 +17,13 @@
 - Límite: una pestaña que aún ejecute el código anterior puede tocar lo guardado en el dispositivo hasta recargarse. Al publicar, cerrar todas las pestañas y la aplicación.
 - Hay una sola copia sin conexión: un entrenamiento anterior no quita ni pisa la de uno empezado después.
 - Límites conocidos, sin reproducir en un navegador real: si el dispositivo deja leer pero no escribir **ni borrar**, la cuenta que entra puede quedar bloqueada; con el almacenamiento así, otra ventana visible puede tardar en ocultarse (las acciones siguen rechazándose en el servidor); y si al cerrar sesión no se puede comprobar de quién es, se decide solo con la marca.
+
+## Guardado de entrenamientos (entrega 1b, sin publicar)
+- Sin poder leer lo guardado en el dispositivo no se escribe, no se envía y no se apunta nada nuevo, y se dice.
+- Lo que pudo llegar al servidor no se cambia ni se descarta; no existe «forzar». El servidor de la app no reenvía esa marca de las colas antiguas.
+- Un descarte lee antes el servidor y solo se da por hecho si queda escrito en el dispositivo.
+- Si dos pestañas tocan lo mismo sin verse, no se encadenan: decide el servidor por versión y pregunta.
+- Límites de las entregas 2 a 4 en [REVIEW.md](REVIEW.md).
 
 ## Historial y exportación (fase 5)
 - Las consultas usan la sesión de la persona y funciones `security invoker`: RLS decide qué filas ven. Sin permiso para anónimos y sin claves administrativas.

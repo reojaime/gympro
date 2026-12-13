@@ -1,3 +1,113 @@
+# Entrega 1b del guardado: no perder ni pisar
+
+2026-12-13 · rama `claude/guardado-fiable`, base `cd0e5a2`. **Aprobada por el propietario y en commit; sin subir y sin publicar.** La primera auditoría independiente la declaró no aprobada (D01 a D12) y se corrigieron D01 a D04; la segunda dejó D03-R1 y D04-R1; corregidos estos, **el veredicto técnico de Codex es APROBADO**. Plan: [plan v2](docs/plan-guardado-v2-2026-12-12.md), reglas 1, 3, 4, 5, 7 y 9. Sin migraciones; el formato de lo guardado en el móvil solo gana un campo opcional.
+
+## Veredicto final de Codex: APROBADO
+Auditoría independiente, en solo lectura, de las correcciones D03-R1 y D04-R1:
+- Ejecutó por su cuenta las 816 pruebas de los 32 archivos: todas correctas.
+- Repitió los dos defectos originales y confirmó que están corregidos.
+- Cargó el código de la versión publicada (`3a20c9b`) y generó 48 operaciones de los seis tipos de cambio: las 48 pasan la validación de la cola y la acción de guardado, con el servidor simulado.
+- No encontró incompatibilidades bloqueantes, ni un debilitamiento material de las pruebas anteriores, ni regresiones funcionales en la cobertura de la 1a y la 1b.
+
+D05 a D12 siguen en sus entregas.
+
+## Mejoras pendientes (sin implementar)
+Observaciones menores de Codex, no bloqueantes, registradas por decisión del propietario:
+1. `tests/save-change.test.ts`: el ejemplo de `weight_required` usa una serie con peso y sin completar; debería ser una serie completada y sin peso.
+2. `tests/save-flow.test.ts`: tras recargar, comprobar también el contenido de lo pendiente y no solo cuántas entradas hay o cuáles son.
+
+## Correcciones tras la auditoría independiente (D01 a D04)
+| Hallazgo | Qué pasaba | Qué hace ahora |
+|---|---|---|
+| D01 | Descartar sin poder leer la nube dejaba en pantalla el valor descartado, que podía volver a enviarse con el siguiente cambio | Primero se lee el servidor; si falla, no se descarta nada. Lo que se cambie mientras se consulta se conserva, y si lo elegido ya no es lo mismo tampoco se descarta. Al descartar opciones de un ejercicio, su tarjeta se rehace |
+| D02 | Una lectura atrasada podía pisar otra más nueva | Las lecturas se numeran y una respuesta más antigua que la ya atendida se ignora entera |
+| D03 | Un descarte se daba por hecho aunque no quedara escrito en el dispositivo | Solo es definitivo si queda escrito (o si lo descartado solo vivía en la pestaña); si no, no cambia nada y se avisa. En «Entrenar», en el entrenamiento abierto, al quitar lo que ya no tiene destino y con los datos ilegibles |
+| D04 | Una operación mal formada pasaba la validación y podía romper la pantalla o el envío | Se valida entrada por entrada según su tipo. La que no vale se aparta sin borrarla y las demás siguen. Las colas de la versión publicada se siguen aceptando |
+
+D05 a D12 siguen en las entregas ya planificadas. Al corregir D04 apareció y se arregló otro fallo: quitar un ejercicio con un cambio de orden antiguo (sin el orden previo) rompía la pantalla.
+
+Límites de estas correcciones:
+- **Descartar ahora necesita conexión**, salvo que el entrenamiento ya no exista.
+- Los avisos nuevos usan el cuadro de diálogo del navegador (así no se toca `sync-status.tsx`).
+- Borrar una serie o un ejercicio mientras el dispositivo no deja escribir sigue siendo un cambio normal: vive solo en la pestaña y se avisa (entrega 4).
+- Una entrada apartada por dañada no se puede recuperar desde la app: se conserva en el dispositivo hasta que la persona la borre. Las que dependían de ella pueden pedir una decisión.
+
+## Correcciones tras la segunda auditoría (D03-R1 y D04-R1)
+| Hallazgo | Qué pasaba | Qué hace ahora |
+|---|---|---|
+| D03-R1 | Si el almacenamiento dejaba de responder justo después de leerlo, el descarte se daba por hecho, el cambio desaparecía de la pantalla y volvía al recargar | Solo se da por hecho si queda escrito o si se puede volver a mirar el dispositivo y ya no está. Si no, se conserva y se avisa («este dispositivo no deja leer lo pendiente») |
+| D04-R1 | Un envío con `data: {}` llegaba a la base de datos, que toma lo que falta por vacío: una serie de 60 kg × 8 quedaba sin peso, sin repeticiones y sin completar | Cada tipo tiene que llevar todos sus campos, con su tipo y, si la fila está apuntada al lado, con sus mismos valores. Se comprueba al leer la cola y otra vez en el servidor de la app. La operación que no cumple no se envía y se conserva apartada |
+
+Ambos se reprodujeron antes de corregirlos (35 pruebas en rojo; D04-R1, también contra la base de datos en local). Las colas de la versión publicada se siguen aceptando: las series y los ejercicios siempre llevaron todos sus campos.
+
+Límites:
+- La comprobación está en la app. La función `apply_workout_change` de la base de datos sigue aceptando datos incompletos de quien la llame directamente con su propia sesión; endurecerla necesita una migración, no autorizada.
+- Una operación alterada de forma coherente (datos y fila a la vez, o unas notas vaciadas) no se distingue de un cambio hecho a propósito.
+- Si el dispositivo no deja leer, no se puede descartar hasta que vuelva a dejar.
+- Varias pruebas anteriores usaban operaciones con `data` vacío o parcial, que la app nunca apunta; ahora llevan los datos completos.
+
+## Riesgos que quedan resueltos
+| Riesgo | Qué hace ahora |
+|---|---|
+| Descartar las opciones de un ejercicio borraba sus series pendientes (P7) | Un descarte solo quita ese cambio. Si lo rechazado es el alta del ejercicio, el botón se llama «Quitar el ejercicio» y dice cuántas series se pierden |
+| Quitar un ejercicio eliminaba de la cola series sin enviar (P7b) | El borrado va detrás: primero salen el alta y las series. Solo se quita todo si es seguro que nunca salió del móvil |
+| «Guardar lo mío» forzaba y podía pisar algo no visto (P6) | No existe «forzar». Cada resolución es un envío nuevo sobre lo que enseña la tarjeta, que enseña todo lo que se va a sustituir (N3) y no se ofrece sin haber leído el servidor |
+| Un formulario abierto guardaba valores viejos con la versión nueva (P15) | Recuerda la versión con la que se abrió |
+| Con una petición en curso se perdía o cambiaba lo pendiente (N8) | Lo enviado no se toca: lo nuevo va en otra entrada detrás y se envía cuando la primera responde |
+| Se podía descartar un envío sin respuesta (N5) | No se ofrece. Si el entrenamiento ya no existe, «Entrenar» enseña todo antes de descartar, y solo descarta lo enseñado |
+| Lo ilegible o una lectura fallida acababan en borrado (P1, P2) | Lo ilegible se aparta; sin poder leer no se escribe, ni se envía, ni se apunta |
+| La copia en memoria pisaba lo de otra pestaña (P3) | Lo ajeno va delante; lo ya resuelto por otra pestaña no vuelve |
+| Relevo forzado entre pestañas | Eliminado: la segunda espera a que se cierre la primera |
+
+Con mala cobertura se puede seguir entrenando: todo queda en el móvil y se envía al volver la red, también si la app se cierra entre medias.
+
+El aislamiento de cuentas de la 1a se mantiene (sus pruebas pasan).
+
+## Dos decisiones que conviene revisar
+- **Sin poder leer el almacenamiento del móvil, lo que se escribe no se apunta** y la app lo dice («No se puede leer lo pendiente»). Es la regla 1 del plan al pie de la letra; el borrador sin guardar es de la entrega 4. No se ha visto ocurrir en un navegador real.
+- **Desviación del plan (P3):** cuando dos pestañas tocan lo mismo sin verse (solo posible si una no pudo escribir en el móvil), el plan decía enseñarlo como conflicto al momento. Ahora decide el servidor y el aviso sale cuando responde. La versión anterior (marca «en este dispositivo») provocó cuatro defectos en la auditoría.
+- **Un cambio rechazado** por no poder leer deja el campo como estaba y un aviso hasta pulsar «Entendido».
+
+## Lo que depende de las siguientes entregas
+| Entrega | Sigue sin resolver |
+|---|---|
+| 2 (app preparada y migración) | Una petición atrasada recrea lo borrado o devuelve notas u orden anteriores (N7, P9); algo ya aplicado sale como conflicto si el entrenamiento se cerró (P10); quitar un ejercicio borra sin avisar series de otro dispositivo sin peso ni reps (N1); reordenar mueve un ejercicio añadido fuera (N2) |
+| 3 (conflictos) | Recuperar un ejercicio borrado (sus series se conservan, sin «Guardar lo mío»); parar el envío en el primer conflicto (hoy sigue con lo de otras filas); RIR/RPE con decimales de más (N4) |
+| 4 (conservación en el móvil) | Si el móvil no deja **escribir**, lo pendiente vive solo en la pestaña (P4, P8) y se envía sin poder anotar en disco que sale (resto de P5: al reabrir todo cuenta como enviado); reintentos que saltan el límite (P14); copia sin conexión (N6, C6) |
+
+## Comprobaciones
+- `npm run check` completo (lint, tipos, 816 pruebas en 32 archivos y compilación normal con Turbopack): correcto. Antes de la 1b eran 649, antes de corregir D01 a D04 eran 734 y antes de D03-R1 y D04-R1, 776.
+- D03-R1 y D04-R1 en el navegador, contra un Supabase falso: editar y completar una serie, añadirla y borrarla, notas, opciones del ejercicio y quitarlo se envían como antes; una operación con `data: {}` dejada en el dispositivo queda apartada, con aviso y sin enviarse. Reordenar y el bloqueo del almacenamiento a mitad de un descarte solo están cubiertos por las pruebas.
+- D01 a D04: las pruebas nuevas se vieron fallar antes de cada corrección; cubren recargas, fallos de almacenamiento seguidos y cambios posteriores. Se quitaron tres pruebas que describían el comportamiento defectuoso (descartar sin ver el servidor, C7 y P12) y se sustituyeron por las del comportamiento correcto.
+- D01 a D04 en el navegador, contra un Supabase falso: descarte sin conexión (no descarta, avisa) y con ella (vuelve al valor de la nube); dispositivo que no deja escribir ni borrar (avisa y el cambio sigue tras recargar), también desde «Entrenar»; y formulario de opciones rehecho al descartar. El corte de conexión se simuló en la página y, como el panel no muestra cuadros de diálogo, se sustituyeron para leer su texto: su aspecto no se ha visto.
+- El fallo de compilación de la 1a era del worktree, que no tenía `node_modules` (como en DISEÑO APP). Se instalaron con `npm ci --offline`, sin cambiar dependencias.
+- Pruebas propias de la 1b: `tests/save-queue.test.ts`, `tests/save-flow.test.ts` y `supabase/tests/published-queue.test.ts` (una cola con la forma de la app publicada, enviada contra la base de datos en local). Vistas fallar antes de cada cambio.
+- Navegador, contra un Supabase falso con datos inventados: petición colgada y recarga, conflicto y «Guardar lo mío», aviso de quitar ejercicio, dos pestañas, descarte desde «Entrenar» y lectura rota (el campo vuelve a lo apuntado). El recorrido de la petición colgada y el de «Entrenar» se hicieron antes de las correcciones de las auditorías.
+
+## Auditoría de Codex (solo lectura)
+Las seis primeras las pidió Claude durante el trabajo; la séptima, el propietario. Las seis primeras no vieron D01 ni D04.
+
+1. No aprobado: nueve defectos (D1 a D9). Corregidos.
+2. No aprobado: cuatro defectos en la mezcla entre memoria y dispositivo (B1 a B4), tres de ellos creados al corregir los anteriores. Se simplificó esa parte.
+3. No aprobado: tres más (T1 a T3): un borrado que se llevaba una serie no vista, un borrado enviado antes que su alta y un campo que enseñaba un número no guardado. Corregidos.
+4. No aprobado: uno (T4), dos correcciones seguidas acababan en dos series. Corregido.
+5. **Aprobado**, sin otros bloqueantes. Codex no ejecuta la compilación.
+6. **Aprobado** (veredicto final de Codex): revisión exclusiva del único cambio de código hecho mientras se esperaba el quinto veredicto, en `logger.tsx` (la clave que repinta las tarjetas pasó a cada tarjeta, para no chocar con el diseño). Sin regresiones y sin cambios en el guardado ni en el aislamiento de cuentas; al unirlo con el diseño, `logger.tsx` pasa de un conflicto a ninguno (la unión no se ha visto en pantalla). Las 734 pruebas, el lint, los tipos y la compilación ya se habían pasado con ese cambio, y el caso de lectura rota se repitió en el navegador.
+7. **No aprobado** (auditoría independiente encargada por el propietario): D01 a D12. Corregidos D01 a D04.
+8. Repetición de la anterior: D01 y D02 con valoración favorable; **D03-R1 y D04-R1 reproducibles**. Corregidos.
+9. **Aprobado** (auditoría independiente de D03-R1 y D04-R1): detalle al principio de este informe.
+
+## No probado
+Móviles reales, iOS/Safari, Supabase real, dos pestañas reales con pérdida de cobertura a la vez, `next build` de producción en el navegador.
+
+## Solapamiento con DISEÑO APP
+No se ha tocado su rama. Las correcciones cambian una línea más de `logger.tsx` (la clave de las tarjetas) y la simulación se ha repetido. Una fusión simulada con lo que tiene en commit da conflictos solo en `sync-status.tsx`, `PROGRESS.md` y `REVIEW.md`; `logger.tsx` y `exercise-card.tsx` se unen solos (los dos, también con sus cambios sin commit). Al resolver `sync-status.tsx` hay que quedarse con el comportamiento de la 1b (avisos de lectura, «Guardar lo mío» con lo leído, «Quitar el ejercicio») y el aspecto del diseño. Además tiene cambios sin commit en `exercise-card.tsx`, `logger.tsx`, `sync-status.tsx`, `series-bar.tsx`, `globals.css`, `PROGRESS.md` y `REVIEW.md`; de ellos se han simulado `exercise-card.tsx`, `logger.tsx`, `sync-status.tsx`, `PROGRESS.md` y `REVIEW.md`, y pueden aparecer más conflictos cuando los cambie o confirme.
+
+## Siguiente paso
+El propietario aprobó la 1b y autorizó su commit. La 1a y la 1b se publican juntas, solo con permiso, cerrando antes la app en los dos móviles. Antes de programar la entrega 2: plan detallado, revisión de Codex y autorización del propietario.
+
+---
+
 # Entrega 1a del guardado: aislamiento de las dos cuentas
 
 2026-12-12 · rama `claude/guardado-fiable`, base `a08955e`, en commit y **sin subir ni publicar**. Pendiente de la revisión del propietario. Plan: [plan v2](docs/plan-guardado-v2-2026-12-12.md).

@@ -7,7 +7,7 @@ import { OTHER_ACCOUNT } from "@/features/auth/owner";
 import { formDb, ownerDb } from "@/features/auth/owner-db";
 import { userDb } from "@/lib/user-db";
 import { getHistory, getWorkout } from "./data";
-import type { Change } from "./queue";
+import { isChange, type Change } from "./queue";
 import type { Status } from "./types";
 
 const id = z.guid();
@@ -17,9 +17,10 @@ const changeSchema = z.object({
   id,
   op: id,
   base: z.number().int().min(0),
-  prior: z.array(id).max(500),
+  // Las colas antiguas acumulaban antecedentes; las de ahora, casi ninguno.
+  prior: z.array(id).max(5000),
   data: z.record(z.string(), z.unknown()),
-  force: z.boolean().optional(),
+  // Sin `force`: lo que una cola antigua traiga no se reenvía.
   history: z.boolean().optional(),
 });
 
@@ -80,14 +81,21 @@ export async function saveChange(
   const { supabase, user } = await userDb();
   if (user.id !== userId) return { result: "wrong_user" };
   const parsed = changeSchema.safeParse(change);
-  if (!parsed.success || !id.safeParse(sessionId).success) {
+  // La misma comprobación que al leer la cola: nada incompleto llega a la base de datos.
+  if (!parsed.success || !isChange(change) || !id.safeParse(sessionId).success) {
     return { result: "error", permanent: true };
   }
   const { data, error } = await supabase.rpc("apply_workout_change", {
     p_session_id: sessionId,
     p_change: parsed.data,
   });
-  if (!error) return data as SaveResult;
+  if (!error) {
+    // Solo cuenta como respuesta lo que se entiende: si no, sigue pendiente.
+    const result = (data as { result?: string } | null)?.result;
+    return result === "ok" || result === "conflict"
+      ? (data as SaveResult)
+      : { result: "error", permanent: false };
+  }
   // La base de datos rechaza la serie: reintentar no sirve, la persona tiene que corregirla.
   if (error.message.includes("weight_required")) {
     return { result: "conflict", reason: "weight_required" };
@@ -98,6 +106,19 @@ export async function saveChange(
 
 export async function loadWorkout(sessionId: string) {
   return getWorkout(sessionId);
+}
+
+/** Antes de descartar lo pendiente desde «Entrenar»: ¿sigue existiendo? */
+export async function findWorkout(userId: string, sessionId: string) {
+  const { supabase, user } = await userDb();
+  if (user.id !== userId) throw new Error("Hay otra cuenta abierta.");
+  const { data, error } = await supabase
+    .from("workout_sessions")
+    .select("id")
+    .eq("id", id.parse(sessionId))
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? ("exists" as const) : ("missing" as const);
 }
 
 export async function loadExerciseHistory(userId: string, exerciseId: string, before?: string) {

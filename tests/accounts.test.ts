@@ -48,7 +48,22 @@ const supabase = vi.hoisted(() => {
   };
   const ok = { data: { user: { id: "B" } }, error: null };
   return {
-    from: (table: string) => note(table, chain),
+    from: (table: string) => {
+      if (table !== "workout_sessions" || !deleted.gone) return note(table, chain);
+      const none: unknown = new Proxy(
+        {},
+        {
+          get: (_, key) =>
+            key === "then"
+              ? (done: (value: unknown) => void) => {
+                  deleted.asked();
+                  done({ data: null, error: null });
+                }
+              : () => none,
+        },
+      );
+      return note(table, none);
+    },
     rpc: (name: string) => note(name, Promise.resolve({ data: true, error: null }), true),
     auth: {
       signInWithPassword: vi.fn(async () => ok),
@@ -60,6 +75,8 @@ const supabase = vi.hoisted(() => {
   };
 });
 const session = vi.hoisted(() => ({ user: { id: "B", email: "b@example.test" } as null | object }));
+/** ¿Sigue en el servidor el entrenamiento por el que se pregunta? */
+const deleted = vi.hoisted(() => ({ gone: false, asked: () => {} }));
 vi.mock("@/lib/user-db", () => ({
   userDb: async () => ({ supabase, user: session.user }),
   must: (result: { data: unknown }) => result.data,
@@ -170,8 +187,21 @@ const snapshot = (userId: string, id: string) => ({
 const mark = (value: string | null) => {
   page.cookie = value === null ? "otra=1" : `otra=1; gympro-cuenta=${value}`;
 };
-const pendingKey = "gympro:pendiente:A:s-a";
-const onePending = JSON.stringify([{ kind: "set", id: "x", op: "y", base: 0, prior: [], data: {} }]);
+/** Datos de una serie, completos como los escribe la app. */
+const SERIE = {
+  session_exercise_id: "ej",
+  weight_kg: 60,
+  reps: 8,
+  rir: null,
+  rpe: null,
+  is_warmup: false,
+  is_completed: false,
+  completed_at: null,
+  rest_ends_at: null,
+};
+/** El servidor solo admite identificadores de entrenamiento bien formados. */
+const pendingKey = "gympro:pendiente:A:dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+const onePending = JSON.stringify([{ kind: "set", id: "x", op: "y", base: 0, prior: [], data: SERIE }]);
 let renders = 0;
 /** `seen`: la marca que llevaba la petición; por defecto, la de ahora. */
 const serverRender = (userId: string, sessionId: string | null, seen = readAccountMark()) =>
@@ -182,7 +212,7 @@ const stuck = {
     throw new Error("lleno");
   },
 } as unknown as Storage;
-const change = { kind: "set" as const, id: "x", op: "y", base: 0, prior: [], data: {} };
+const change = { kind: "set" as const, id: "x", op: "y", base: 0, prior: [], data: SERIE };
 let memory: [string, string][] = [];
 /** Cambios que el navegador no dejó guardar. Se limpian al acabar cada prueba. */
 const onlyHere = (userId: string, sessionId: string) => {
@@ -205,6 +235,8 @@ beforeEach(() => {
   memory = [];
   hooks.slots.length = 0;
   session.user = { id: "B", email: "b@example.test" };
+  deleted.gone = false;
+  deleted.asked = () => {};
   mark(null);
 });
 
@@ -317,9 +349,16 @@ describe("pantallas antiguas de A con B dentro", () => {
     hooks.effects.forEach((run) => run());
     return render(() => PendingList({ userId: "A" }));
   };
-  const discardButton = (list: unknown) =>
-    elements(list).find((e) => e.props.children === "Descartar")!.props
-      .onClick as () => Promise<void>;
+  const press = async (list: unknown, label: string) =>
+    (elements(list).find((e) => e.props.children === label)!.props.onClick as () => Promise<void>)();
+  const list = () => render(() => PendingList({ userId: "A" }));
+  /** Lista de A cuyo entrenamiento ya no existe, con lo pendiente a la vista. */
+  const reviewed = async () => {
+    session.user = { id: "A", email: "a@example.test" };
+    deleted.gone = true;
+    await press(loadedList(), "Descartar");
+    return list();
+  };
 
   it("la lista de pendientes de A que ya estaba a la vista deja de enseñarse", () => {
     expect(elements(loadedList()).length).toBeGreaterThan(0);
@@ -328,7 +367,7 @@ describe("pantallas antiguas de A con B dentro", () => {
   });
 
   it("si la cuenta cambia mientras se espera el turno de la pestaña, no se descarta", async () => {
-    const click = discardButton(loadedList());
+    const shown = await reviewed();
     vi.stubGlobal("navigator", {
       onLine: true,
       locks: {
@@ -339,8 +378,16 @@ describe("pantallas antiguas de A con B dentro", () => {
       },
     });
 
-    await click();
+    await press(shown, "Sí, descartarlo todo");
 
+    expect(data.has(pendingKey)).toBe(true);
+    expect(dialogs.alert).not.toHaveBeenCalled();
+  });
+
+  it("si la cuenta cambia mientras se pregunta al servidor, no se enseña ni se descarta", async () => {
+    deleted.asked = loseAccountToB;
+
+    expect(await reviewed()).toBeNull();
     expect(data.has(pendingKey)).toBe(true);
     expect(dialogs.alert).not.toHaveBeenCalled();
   });
@@ -559,7 +606,7 @@ const WRITES: Record<string, Call> = {
       op: ROW,
       base: 0,
       prior: [],
-      data: {},
+      data: { notes: "" },
     }),
   "workouts.deleteWorkout": send(workouts.deleteWorkout, { session_id: ROW }),
   "auth.changePassword": submit(auth.changePassword, { current: "anterior", ...passwords }),
@@ -572,6 +619,7 @@ const OTHERS = [
   "exercises.loadSetups",
   "workouts.loadWorkout",
   "workouts.loadExerciseHistory",
+  "workouts.findWorkout",
   "auth.signIn",
   "auth.requestPasswordReset",
   "auth.confirmEmailLink",
