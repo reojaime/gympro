@@ -238,54 +238,41 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
 }
 
 /*
- * Barra de series: un segmento por serie efectiva. Lima = hecha; dorado y más alto
- * = récord. El color nunca va solo: el texto alternativo cuenta las series.
+ * Barra de series: una por ejercicio, llena según sus series hechas. Lima = avance;
+ * dorado y más alto = récord. El color nunca va solo: el texto alternativo lo cuenta.
  */
 .series {
   display: flex;
   align-items: flex-end;
-  /* Un bloque por ejercicio: entre bloques, un hueco claro. */
   gap: min(0.625rem, calc(30% / var(--series-n, 1)));
   height: 1.25rem;
 }
-.series-group {
-  display: flex;
-  flex-basis: 0;
-  min-width: 0;
-  align-items: flex-end;
-  gap: min(2px, calc(20% / var(--series-n, 1)));
-}
-.series-group > span {
+.series-bar {
   position: relative;
-  flex: 1;
+  flex-basis: 0;
   height: 0.75rem;
   min-width: 0;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: 3px;
   background: var(--color-board-off);
 }
-.series-group > span::after {
+.series-bar::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 auto 0 0;
+  width: var(--fill, 0%);
   background: var(--color-accent);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 160ms var(--ease-out);
+  transition: width 160ms var(--ease-out);
 }
-.series-group > span[data-hecha]::after {
-  transform: scaleY(1);
-}
-.series-group > span[data-record] {
+.series-bar[data-record] {
   height: 1.25rem;
 }
-.series-group > span[data-record]::after {
+.series-bar[data-record]::after {
   background: var(--color-gold);
-  transform: scaleY(1);
   transition-duration: 400ms;
 }
 @media (prefers-reduced-motion: reduce) {
-  .series-group > span::after {
+  .series-bar::after {
     transition: none;
   }
 }

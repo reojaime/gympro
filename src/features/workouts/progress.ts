@@ -61,7 +61,13 @@ export type Segment = {
   exercise: string;
 };
 
-export type ExerciseSpan = { id: string; done: number; total: number; complete: boolean };
+export type ExerciseSpan = {
+  id: string;
+  done: number;
+  total: number;
+  records: number;
+  complete: boolean;
+};
 
 export type Progress = {
   segments: Segment[];
@@ -112,11 +118,12 @@ export function seriesProgress(
   for (const segment of segments) {
     let span = spans[spans.length - 1];
     if (!span || span.id !== segment.exercise) {
-      span = { id: segment.exercise, done: 0, total: 0, complete: false };
+      span = { id: segment.exercise, done: 0, total: 0, records: 0, complete: false };
       spans.push(span);
     }
     span.total += 1;
     if (segment.done) span.done += 1;
+    if (segment.record) span.records += 1;
     span.complete = span.done === span.total;
   }
   const done = segments.filter((s) => s.done).length;

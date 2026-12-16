@@ -2,8 +2,9 @@ import type { CSSProperties } from "react";
 import type { Progress } from "./progress";
 
 /**
- * Un bloque por ejercicio, con un segmento por serie dentro. El color no va solo: el texto
- * alternativo cuenta ejercicios, series y récords, y el segmento de récord es además más alto.
+ * Una barra por ejercicio que se llena según sus series hechas. El color no va solo: el
+ * texto alternativo cuenta ejercicios, series y récords; el ejercicio con récord es dorado
+ * y más alto. El ancho de cada barra es proporcional a su número de series.
  */
 export function SeriesBar({ progress }: { progress: Progress }) {
   if (!progress.segments.length) return null;
@@ -12,21 +13,16 @@ export function SeriesBar({ progress }: { progress: Progress }) {
       role="img"
       aria-label={progress.label}
       className="series"
-      // Con muchas series, los huecos se encogen para que la barra quepa (globals.css).
-      style={{ "--series-n": progress.segments.length } as CSSProperties}
+      style={{ "--series-n": progress.exercises.length } as CSSProperties}
     >
       {progress.exercises.map((span) => (
-        <div key={span.id} className="series-group" style={{ flexGrow: span.total }}>
-          {progress.segments
-            .filter((segment) => segment.exercise === span.id)
-            .map((segment) => (
-              <span
-                key={segment.id}
-                data-hecha={segment.done ? "" : undefined}
-                data-record={segment.record ? "" : undefined}
-              />
-            ))}
-        </div>
+        <span
+          key={span.id}
+          className="series-bar"
+          data-hecha={span.complete ? "" : undefined}
+          data-record={span.records ? "" : undefined}
+          style={{ flexGrow: span.total, "--fill": `${(span.done / span.total) * 100}%` } as CSSProperties}
+        />
       ))}
     </div>
   );

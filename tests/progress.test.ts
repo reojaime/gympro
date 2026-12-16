@@ -92,8 +92,8 @@ describe("barra de series", () => {
     ];
     const { exercises: spans, label } = seriesProgress(exercises, sets, noHistory);
     expect(spans).toEqual([
-      { id: "a", done: 2, total: 2, complete: true },
-      { id: "b", done: 1, total: 3, complete: false },
+      { id: "a", done: 2, total: 2, records: 0, complete: true },
+      { id: "b", done: 1, total: 3, records: 0, complete: false },
     ]);
     expect(label).toBe("1 de 2 ejercicios hechos, 3 de 5 series hechas");
   });
