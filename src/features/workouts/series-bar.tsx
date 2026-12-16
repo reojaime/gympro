@@ -2,9 +2,9 @@ import type { CSSProperties } from "react";
 import type { Progress } from "./progress";
 
 /**
- * Una barra por ejercicio que se llena según sus series hechas. El color no va solo: el
- * texto alternativo cuenta ejercicios, series y récords; el ejercicio con récord es dorado
- * y más alto. El ancho de cada barra es proporcional a su número de series.
+ * Una barra por ejercicio: verde entera con al menos una serie hecha, apagada si no. El
+ * color no va solo: el texto alternativo cuenta ejercicios, series y récords; el ejercicio
+ * con récord es dorado y más alto. Todas miden lo mismo.
  */
 export function SeriesBar({ progress }: { progress: Progress }) {
   if (!progress.segments.length) return null;
@@ -19,9 +19,9 @@ export function SeriesBar({ progress }: { progress: Progress }) {
         <span
           key={span.id}
           className="series-bar"
-          data-hecha={span.complete ? "" : undefined}
+          data-hecha={span.touched ? "" : undefined}
           data-record={span.records ? "" : undefined}
-          style={{ flexGrow: span.total, "--fill": `${(span.done / span.total) * 100}%` } as CSSProperties}
+          style={{ flexGrow: 1, "--fill": span.touched ? "100%" : "0%" } as CSSProperties}
         />
       ))}
     </div>

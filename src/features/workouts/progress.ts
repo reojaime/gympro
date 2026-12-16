@@ -67,6 +67,8 @@ export type ExerciseSpan = {
   total: number;
   records: number;
   complete: boolean;
+  /** Al menos una serie hecha: el ejercicio cuenta como hecho en la barra. */
+  touched: boolean;
 };
 
 export type Progress = {
@@ -118,18 +120,19 @@ export function seriesProgress(
   for (const segment of segments) {
     let span = spans[spans.length - 1];
     if (!span || span.id !== segment.exercise) {
-      span = { id: segment.exercise, done: 0, total: 0, records: 0, complete: false };
+      span = { id: segment.exercise, done: 0, total: 0, records: 0, complete: false, touched: false };
       spans.push(span);
     }
     span.total += 1;
     if (segment.done) span.done += 1;
     if (segment.record) span.records += 1;
     span.complete = span.done === span.total;
+    span.touched = span.done > 0;
   }
   const done = segments.filter((s) => s.done).length;
   const total = segments.length;
   const records = segments.filter((s) => s.record).length;
-  const finished = spans.filter((s) => s.complete).length;
+  const finished = spans.filter((s) => s.touched).length;
   const label =
     total === 0
       ? "Todavía no hay series"
