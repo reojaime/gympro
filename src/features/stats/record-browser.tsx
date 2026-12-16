@@ -66,7 +66,7 @@ export function RecordBrowser({ exercises }: { exercises: ExerciseRecords[] }) {
             <li key={exercise.key} className="card flex flex-col">
               <Link
                 href={exercise.href}
-                className="flex min-h-14 items-center gap-2 rounded-t-2xl px-4 pt-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                className="flex min-h-14 items-center gap-2 rounded-t-2xl px-4 pt-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-ink"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold break-words">{exercise.name}</span>
@@ -75,7 +75,7 @@ export function RecordBrowser({ exercises }: { exercises: ExerciseRecords[] }) {
                     {exercise.load && ` · ${exercise.load}`}
                   </span>
                 </span>
-                <ChevronRight aria-hidden className="shrink-0 text-accent" />
+                <ChevronRight aria-hidden className="shrink-0 text-muted" />
               </Link>
               <ul className="flex flex-col px-4 pt-1 pb-3">
                 {exercise.records.map((record) => (

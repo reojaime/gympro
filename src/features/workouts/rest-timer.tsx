@@ -36,11 +36,14 @@ function alertRestEnd() {
  */
 export function RestTimer({
   endsAt,
+  startedAt,
   onAdjust,
   onClose,
   noNav = false,
 }: {
   endsAt: string;
+  /** Hora en que se completó la serie: sirve solo para dibujar la barra. */
+  startedAt?: string | null;
   onAdjust: (seconds: number) => void;
   onClose: () => void;
   /** Pantalla sin la barra de navegación: el aviso va pegado abajo. */
@@ -74,6 +77,11 @@ export function RestTimer({
   if (left === null || left < -60) return null;
   const over = left <= 0;
 
+  // Barra: lo que queda del descanso total (hora de fin − hora en que se completó la serie).
+  // Se calcula con horas guardadas, así es exacta tras recargar y tras −15 / +15.
+  const total = startedAt ? (Date.parse(endsAt) - Date.parse(startedAt)) / 1000 : NaN;
+  const remaining = Number.isFinite(total) && total > 0 ? Math.min(1, Math.max(0, left / total)) : null;
+
   return (
     <div
       data-descanso
@@ -88,27 +96,34 @@ export function RestTimer({
         {over ? "Descanso terminado" : ""}
       </p>
       <div
-        className={`mx-auto flex max-w-md items-center gap-1 rounded-2xl border p-2 shadow-lg min-[360px]:gap-2 ${
-          over ? "border-accent bg-accent text-accent-text" : "border-accent bg-raised"
+        className={`relative mx-auto flex max-w-md items-center gap-2 overflow-hidden rounded-2xl border px-2 pt-2 pb-3 shadow-lg ${
+          over ? "border-accent bg-accent text-accent-text" : "board border-board-line"
         }`}
       >
         {over ? (
-          <BellRing aria-hidden />
+          <BellRing aria-hidden className="shrink-0" />
         ) : (
-          <Timer aria-hidden className="hidden text-accent min-[360px]:block" />
+          <Timer aria-hidden className="hidden shrink-0 text-accent min-[360px]:block" />
         )}
         <p className="min-w-0 flex-1">
-          <span className="block text-xs font-semibold">{over ? "¡A por la siguiente!" : "Descanso"}</span>
-          <span role="timer" className="block text-2xl leading-tight font-black tabular-nums">
+          <span className={`block text-xs font-semibold ${over ? "" : "text-board-muted"}`}>
+            {over ? "¡A por la siguiente!" : "Descanso"}
+          </span>
+          <span
+            role="timer"
+            className={`block leading-none font-black tabular-nums ${
+              over ? "text-2xl" : "text-4xl min-[400px]:text-5xl"
+            }`}
+          >
             {over ? "Terminado" : clock(left)}
           </span>
         </p>
         {!over && (
           <>
-            <button type="button" onClick={() => onAdjust(-15)} className="btn px-2 min-[360px]:px-3">
+            <button type="button" onClick={() => onAdjust(-15)} className="btn min-w-11 px-2 min-[360px]:px-3">
               −15
             </button>
-            <button type="button" onClick={() => onAdjust(15)} className="btn px-2 min-[360px]:px-3">
+            <button type="button" onClick={() => onAdjust(15)} className="btn min-w-11 px-2 min-[360px]:px-3">
               +15
             </button>
           </>
@@ -117,10 +132,19 @@ export function RestTimer({
           type="button"
           onClick={onClose}
           aria-label={over ? "Cerrar aviso" : undefined}
-          className="btn px-2 min-[360px]:px-3"
+          className="btn min-w-11 px-2 min-[360px]:px-3"
         >
           {over ? <X aria-hidden /> : "Saltar"}
         </button>
+        {/* Barra discreta: la cifra y el lector de pantalla ya dan el dato; esto es solo visual. */}
+        {!over && remaining !== null && (
+          <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-board-off">
+            <span
+              className="block h-full origin-left bg-accent transition-transform duration-300 ease-linear motion-reduce:transition-none"
+              style={{ transform: `scaleX(${remaining})` }}
+            />
+          </span>
+        )}
       </div>
     </div>
   );

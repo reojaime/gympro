@@ -57,19 +57,19 @@ export function Summary({
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 wrap-anywhere [&>header>a]:min-h-11">
       <PageHeader title={session.name} back={{ href: "/historial", label: "Historial" }}>
         {fullDate.format(new Date(session.startedAt))}
       </PageHeader>
 
       {cancelled ? (
-        <p className="card p-4">
+        <p role="status" className="card p-4">
           Entrenamiento cancelado. No cuenta en el historial ni en los récords.
         </p>
       ) : (
         justFinished && (
-          <p role="status" className="card flex items-center gap-3 border-accent p-4 font-semibold">
-            <CircleCheck aria-hidden className="shrink-0 text-accent" />
+          <p role="status" className="flex items-center gap-2 font-semibold">
+            <CircleCheck aria-hidden className="shrink-0 text-accent-ink" />
             Entrenamiento finalizado y guardado.
           </p>
         )
@@ -77,18 +77,18 @@ export function Summary({
 
       {!cancelled && (
         <>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl className="board grid grid-cols-2 gap-x-3 gap-y-4 rounded-2xl p-4 sm:grid-cols-4">
             {stats.map(([label, value]) => (
-              <div key={label} className="card flex flex-col-reverse p-4">
-                <dt className="text-sm text-muted">{label}</dt>
-                <dd className="text-3xl font-black tracking-tight tabular-nums">{value}</dd>
+              <div key={label} className="flex flex-col-reverse gap-1">
+                <dt className="text-sm text-board-muted">{label}</dt>
+                <dd className="text-4xl leading-none font-bold tabular-nums min-[390px]:text-[2.75rem]">{value}</dd>
               </div>
             ))}
           </dl>
 
           <section aria-labelledby="records" className="card flex flex-col gap-2 p-4">
             <h2 id="records" className="flex items-center gap-2 text-lg font-bold">
-              <Trophy aria-hidden size={20} className="text-accent" />
+              <Trophy aria-hidden size={22} className={records.length ? "shrink-0 text-gold-ink" : "shrink-0 text-muted"} />
               Récords de este entrenamiento
             </h2>
             {records.length === 0 ? (
@@ -97,12 +97,15 @@ export function Summary({
                 marca de partida.
               </p>
             ) : (
-              <ul className="flex flex-col gap-1">
+              <ul className="divide-y divide-line">
                 {records.map(({ exercise, record }, index) => (
-                  <li key={index}>
-                    <strong>{exercise.name}</strong>: {describeSet(record, exercise.loadType)}{" "}
+                  <li key={index} className="flex flex-col py-2">
+                    <strong>{exercise.name}</strong>
+                    <span className="text-2xl font-bold text-gold-ink tabular-nums">
+                      {describeSet(record, exercise.loadType)}
+                    </span>
                     <span className="text-sm text-muted">
-                      ({recordReason(record.kind, exercise.loadType)})
+                      {recordReason(record.kind, exercise.loadType)}
                     </span>
                   </li>
                 ))}
@@ -116,20 +119,20 @@ export function Summary({
         .filter((e) => done.some((s) => s.exerciseRowId === e.id))
         .map((exercise) => (
           <section key={exercise.id} className="card flex flex-col gap-1 p-4">
-            <h2 className="font-bold">
+            <h2 className="text-lg font-bold">
               <Link
                 href={`/ejercicios/${exercise.exerciseId}/evolucion`}
-                className="flex min-h-11 items-center underline decoration-accent underline-offset-4"
+                className="flex min-h-11 items-center underline decoration-field-line underline-offset-4"
               >
                 {exercise.name}
               </Link>
             </h2>
-            <ol className="flex flex-col">
+            <ol className="divide-y divide-line">
               {done
                 .filter((s) => s.exerciseRowId === exercise.id)
                 .sort((a, b) => Number(b.warmup) - Number(a.warmup) || a.position - b.position)
                 .map((set) => (
-                  <li key={set.id} className="tabular-nums">
+                  <li key={set.id} className="py-1 text-lg tabular-nums">
                     {describeSet({ weight: set.weight, reps: set.reps! }, exercise.loadType)}
                     <span className="text-sm text-muted">
                       {set.warmup && " · calentamiento"}
@@ -163,7 +166,7 @@ export function Summary({
         </>
       )}
       <details className="card p-3">
-        <summary className="flex min-h-10 cursor-pointer items-center text-sm text-muted">
+        <summary className="flex min-h-12 cursor-pointer items-center text-sm text-muted">
           Eliminar este entrenamiento
         </summary>
         <form action={deleteWorkout} className="flex flex-col gap-2 pt-2">
@@ -172,7 +175,7 @@ export function Summary({
           <p className="text-sm">
             Se borrará para siempre y los récords se recalcularán sin él.
           </p>
-          <ActionButton className="btn text-danger">Eliminar definitivamente</ActionButton>
+          <ActionButton className="btn btn-danger">Eliminar definitivamente</ActionButton>
         </form>
       </details>
     </div>

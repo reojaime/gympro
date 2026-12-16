@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { ActionButton, PageHeader } from "@/components/ui";
 import { setTheme } from "@/features/profile/actions";
+import { ScreenSetting } from "@/features/profile/screen-setting";
 import { ProfileForm } from "@/features/profile/profile-form";
 import { LogoutForm } from "@/features/workouts/pending";
 import { THEME_COOKIE } from "@/lib/theme";
@@ -25,6 +26,7 @@ export default async function ProfilePage() {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <ProfileForm displayName={profile.display_name} />
         <div className="flex flex-col gap-3">
+          <ScreenSetting key={user.id} userId={user.id} />
           <form action={setTheme} className="flex flex-col">
             <OwnerField />
             <input type="hidden" name="theme" value={light ? "dark" : "light"} />

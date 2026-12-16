@@ -195,7 +195,7 @@ function WorkoutCard({
     <li className="card flex flex-col">
       <Link
         href={`/entrenar/${workout.id}`}
-        className="flex items-center gap-3 rounded-t-2xl p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+        className="flex items-center gap-3 rounded-t-2xl p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-ink"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm text-muted first-letter:uppercase">{when}</span>
@@ -206,14 +206,14 @@ function WorkoutCard({
             {plural(sets, "serie", "series")}
           </span>
         </span>
-        <ChevronRight aria-hidden className="shrink-0 text-accent" />
+        <ChevronRight aria-hidden className="shrink-0 text-muted" />
       </Link>
 
       {records.length > 0 && (
         <ul aria-label="Récords" className="flex flex-col gap-0.5 px-4 pb-3 text-sm">
           {records.map((record, index) => (
             <li key={index} className="flex items-start gap-1.5">
-              <Trophy aria-hidden size={15} className="mt-0.5 shrink-0 text-accent" />
+              <Trophy aria-hidden size={15} className="mt-0.5 shrink-0 text-gold-ink" />
               <span className="min-w-0 break-words">
                 {record.exerciseName}: <strong>{describeSet(record, record.loadType)}</strong>
               </span>
@@ -236,7 +236,7 @@ function WorkoutCard({
               <div key={exercise.rowId} className="min-w-0">
                 <Link
                   href={`/ejercicios/${exercise.exerciseId}/evolucion`}
-                  className="inline-block py-1 font-semibold break-words underline decoration-accent underline-offset-4"
+                  className="inline-block py-1 font-semibold break-words underline decoration-accent-ink underline-offset-4"
                 >
                   {exercise.name}
                 </Link>

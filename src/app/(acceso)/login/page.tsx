@@ -35,7 +35,7 @@ export default async function LoginPage({
     <>
       <header>
         <h1 className="text-4xl font-black tracking-tight">
-          GYM<span className="text-accent">PRO</span>
+          GYM<span className="text-accent-ink">PRO</span>
         </h1>
         <p className="mt-2 text-muted">Entra para ver tus entrenamientos.</p>
       </header>
@@ -46,7 +46,7 @@ export default async function LoginPage({
       )}
       {deleted && <ForgetAccount userId={deleted} />}
       {notice && (
-        <p role="status" className="text-sm text-accent">
+        <p role="status" className="text-sm text-accent-ink">
           {notice}
         </p>
       )}

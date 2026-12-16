@@ -39,6 +39,7 @@ const server = vi.hoisted(() => ({
   findWorkout: vi.fn(),
 }));
 vi.mock("@/features/workouts/actions", () => server);
+vi.mock("@/features/exercises/actions", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/features/offline/use-elsewhere", () => ({ useElsewhere: () => false }));
 vi.mock("@/features/offline/snapshot", () => ({ isElsewhere: () => false, closeAccount: () => {} }));
@@ -47,6 +48,7 @@ let { useWorkout } = await import("@/features/workouts/use-workout");
 const sameModule = useWorkout;
 const { loadQueue } = await import("@/features/workouts/queue");
 const { ExerciseCard } = await import("@/features/workouts/exercise-card");
+const { Logger } = await import("@/features/workouts/logger");
 const { PendingList } = await import("@/features/workouts/pending");
 
 const data = new Map<string, string>();
@@ -381,6 +383,21 @@ describe("lecturas que fallan a ratos", () => {
     expect(queued()).toEqual([change({})]);
     expect(render().workout.sets[0].reps).toBe(8);
     expect(render().state).toBe("unreadable");
+  });
+
+  it("solo acepta opciones al recuperar la lectura, incluso si quedan solo en memoria", () => {
+    const draft = { ...exercise, notes: "Reintento" };
+    fail.read = true;
+    expect(render().saveExercise(draft)).toBe(false);
+    expect(render().workout.exercises[0].notes).toBe("");
+    fail.read = false;
+    fail.write = true;
+    expect(render().saveExercise(draft)).toBe(true);
+    expect(render().storageOk).toBe(false);
+    expect(render().queue).toMatchObject([{ base: 1, exercise: draft }]);
+    expect(render().unnoted).toBe(true);
+    expect(queued()).toHaveLength(0);
+    expect(server.saveChange).not.toHaveBeenCalled();
   });
 
   it("lo que no se apuntó se sigue avisando aunque vuelva a poder leerse", async () => {
@@ -784,7 +801,7 @@ describe("D03: un descarte que no queda escrito no es un descarte", () => {
   });
 });
 
-type Node = { type: unknown; props: Record<string, unknown> };
+type Node = { key?: string; type: unknown; props: Record<string, unknown> };
 /** Todos los elementos del árbol que devuelve un componente, sin ejecutar los hijos. */
 function elements(node: unknown): Node[] {
   if (Array.isArray(node)) return node.flatMap(elements);
@@ -804,15 +821,23 @@ describe("P15: el formulario de opciones recuerda con qué versión se abrió", 
   const saved: ExerciseRow[] = [];
   const store = {
     workout: { session: { status: "active" }, exercises: [], sets: [] },
-    saveExercise: (next: ExerciseRow) => saved.push(next),
+    saveExercise: (next: ExerciseRow) => {
+      saved.push(next);
+      return true;
+    },
   };
-  const card = (row: ExerciseRow) => {
+  const card = (row: ExerciseRow, sets: SetRow[] = []) => {
     react.next = 0;
     return elements(
       ExerciseCard({
         exercise: row,
-        sets: [],
-        exerciseSets: [],
+        setDraftIds: () => {},
+        open: true,
+        onToggle: () => {},
+        next: null,
+        onNext: () => {},
+        sets,
+        exerciseSets: sets,
         history: { bests: [], sessions: [] },
         userId: "u",
         setup: null,
@@ -826,6 +851,14 @@ describe("P15: el formulario de opciones recuerda con qué versión se abrió", 
       }),
     );
   };
+  it("incluye el nombre y el contador visible en la etiqueta accesible del ejercicio", () => {
+    const nodes = card(exercise, [set("a", { completed: true }), set("b", { completed: false })]);
+    const toggle = nodes.find((e) => e.props.id === `ejercicio-${exercise.id}`)!;
+    expect(toggle.props["aria-label"]).toBeUndefined();
+    expect(text(toggle)).toBe("Press 1/2 series hechas");
+    expect(elements(toggle).find((e) => text(e).startsWith("1/2"))?.props["aria-hidden"]).toBeUndefined();
+  });
+
   const openThenSave = (later: ExerciseRow) => {
     saved.length = 0;
     const open = card(exercise).find((e) => e.props["aria-label"] === "Opciones de Press")!;
@@ -848,6 +881,192 @@ describe("P15: el formulario de opciones recuerda con qué versión se abrió", 
 
   it("si solo se confirmó lo mismo, va con la versión nueva", () => {
     expect(openThenSave({ ...exercise, version: 2 })).toMatchObject({ version: 2 });
+  });
+
+  it("cerrar, consultar el historial y volver conserva la edición y la versión original", () => {
+    saved.length = 0;
+    const later = { ...exercise, notes: "Externa", version: 2 };
+    const click = (nodes: Node[], label: string) => {
+      const button = nodes.find((e) => e.props["aria-label"] === label)!;
+      (button.props.onClick as () => void)();
+    };
+    const options = (row: ExerciseRow) =>
+      card(row).find((e) => typeof e.props.setDraft === "function")!.props;
+    click(card(exercise), "Opciones de Press");
+    const draft = { ...exercise, notes: "Codos juntos" };
+    (options(exercise).setDraft as (next: ExerciseRow) => void)(draft);
+    (options(exercise).onClose as () => void)();
+    click(card(later), "Historial de Press");
+    const history = card(later).find((e) => e.props.title === "Historial de Press")!;
+    (history.props.onClose as () => void)();
+    expect(text(card(later))).toContain("Retomar opciones sin guardar");
+    click(card(later), "Opciones de Press");
+    expect(options(later).draft).toEqual(draft);
+    expect(saved).toHaveLength(0);
+    (options(later).onSave as (next: ExerciseRow) => void)(draft);
+    expect(saved).toEqual([draft]);
+    expect(text(card(later))).not.toContain("Retomar opciones sin guardar");
+  });
+
+  it("descartar explícitamente no guarda y la siguiente apertura usa la versión actual", () => {
+    saved.length = 0;
+    const open = () => {
+      const button = card(exercise).find((e) => e.props["aria-label"] === "Opciones de Press")!;
+      (button.props.onClick as () => void)();
+    };
+    open();
+    const form = () => card(exercise).find((e) => typeof e.props.setDraft === "function")!.props;
+    (form().setDraft as (next: ExerciseRow) => void)({ ...exercise, notes: "Borrador" });
+    (form().onDiscard as () => void)();
+    expect(text(card(exercise))).not.toContain("Retomar opciones sin guardar");
+    open();
+    expect(form().draft).toEqual(exercise);
+    expect(saved).toHaveLength(0);
+  });
+});
+
+describe("opciones pendientes al terminar", () => {
+  const initial = {
+    ...workout,
+    exercises: [exercise, { ...exercise, id: "otro", name: "Remo", position: 1 }],
+  };
+  const page = (historyMode = false) => {
+    react.next = 0;
+    react.effects.length = 0;
+    const outer = Logger({
+      userId, initial, historyMode, history: { bests: [], sessions: [] }, library: [],
+    });
+    return elements((outer.type as (props: unknown) => unknown)(outer.props));
+  };
+  const press = (nodes: Node[], label: string) => {
+    const button = nodes.find((e) => e.type === "button" &&
+      (text(e.props.children) === label || e.props["aria-label"] === label));
+    expect(button, label).toBeDefined();
+    (button!.props.onClick as () => void)();
+  };
+
+  // Cada tarjeta conserva sus propios hooks al plegarse. Ejecutar su efecto de
+  // alta de borrador, y devolver la limpieza que React haría al cerrarlo.
+  const editOptions = (index: number, historyMode = false, undo = false, external = false) => {
+    const props = page(historyMode).filter((e) => e.type === ExerciseCard)[index]
+      .props as Parameters<typeof ExerciseCard>[0];
+    const card = (row = props.exercise) => {
+      react.next = 100 * (index + 1);
+      react.effects.length = 0;
+      return elements(ExerciseCard({ ...props, open: true, exercise: row }));
+    };
+    press(card(), `Opciones de ${props.exercise.name}`);
+    const form = card().find((e) => typeof e.props.setDraft === "function")!;
+    const change = form.props.setDraft as (next: ExerciseRow) => void;
+    if (!external) change({ ...props.exercise, notes: "Borrador local" });
+    if (undo) change(props.exercise);
+    card(external ? { ...props.exercise, notes: "Externa", version: 2 } : props.exercise);
+    const cleanup = react.effects.map((effect) => effect());
+    return () => cleanup.forEach((fn) => { if (typeof fn === "function") fn(); });
+  };
+
+  it.each([false, true])("un rechazo conserva ambas opciones y protege el cierre (historial %s)", (historyMode) => {
+    editOptions(0, historyMode);
+    editOptions(1, historyMode);
+    const cards = () => page(historyMode).filter((node) => node.type === ExerciseCard);
+    const keys = () => cards().map((node) => node.key);
+    const form = () => {
+      const props = cards()[1].props as Parameters<typeof ExerciseCard>[0];
+      react.next = 200;
+      return elements(ExerciseCard({ ...props, open: true }))
+        .find((node) => typeof node.props.setDraft === "function")!.props;
+    };
+    const save = () => {
+      const options = form();
+      (options.onSave as (draft: unknown) => void)(options.draft);
+    };
+    const before = keys();
+    fail.read = true;
+    save();
+    fail.read = false;
+
+    // Si cambia una clave, React desmonta la tarjeta y se pierde su borrador.
+    expect(keys()).toEqual(before);
+    expect(form()).toMatchObject({ dirty: true, draft: { notes: "Borrador local" } });
+    expect(cards()[1].props.store).toMatchObject({ unnoted: true, refused: 1 });
+    expect(queued()).toHaveLength(0);
+    (form().onClose as () => void)();
+    press(page(historyMode), historyMode ? "Terminar de corregir" : "Finalizar entrenamiento");
+    expect(text(page(historyMode))).toContain("Volver a Press");
+    expect(text(page(historyMode))).toContain("Volver a Remo");
+    expect(queued()).toHaveLength(0);
+  });
+
+  it("un rechazo de serie reinicia sus campos sin desmontar Opciones", () => {
+    editOptions(0);
+    const current = () => {
+      const node = page().find((item) => item.type === ExerciseCard)!;
+      const props = node.props as Parameters<typeof ExerciseCard>[0];
+      react.next = 100;
+      const card = elements(ExerciseCard({ ...props, open: true }));
+      const list = card.find((item) => item.type === "ul")!;
+      return { key: node.key, fields: list.key, store: props.store };
+    };
+    const before = current();
+    fail.read = true;
+    before.store.saveSet(set("s1", { reps: 12 }));
+    fail.read = false;
+    const after = current();
+    expect(after.key).toBe(before.key);
+    expect(after.fields).not.toBe(before.fields);
+    expect(after.store.workout.sets[0].reps).toBe(8);
+    expect(queued()).toHaveLength(0);
+  });
+
+  it("incluye dos tarjetas aunque estén plegadas y solo retira la resuelta", () => {
+    const resolve = editOptions(0);
+    editOptions(1);
+    const cards = () => page().filter((e) => e.type === ExerciseCard);
+    (cards()[0].props.onToggle as () => void)();
+    expect(cards().map((card) => card.props.open)).toEqual([false, false]);
+    press(page(), "Finalizar entrenamiento");
+    expect(text(page())).toContain("Volver a Press");
+    expect(text(page())).toContain("Volver a Remo");
+    expect(text(page())).not.toContain("Sí, finalizar");
+    resolve();
+    expect(text(page())).not.toContain("Volver a Press");
+    expect(text(page())).toContain("Volver a Remo");
+    expect(queued()).toHaveLength(0);
+  });
+
+  it("vuelve a comprobar al confirmar y no inicia el cierre", () => {
+    press(page(), "Finalizar entrenamiento");
+    editOptions(1);
+    press(page(), "Sí, finalizar");
+    expect(text(page())).toContain("Volver a Remo");
+    expect(text(page())).not.toContain("Sí, finalizar");
+    expect(queued()).toHaveLength(0);
+  });
+
+  it("también detiene la salida de una corrección de historial", () => {
+    editOptions(1, true);
+    press(page(true), "Terminar de corregir");
+    expect(text(page(true))).toContain("Volver a Remo");
+    expect(queued()).toHaveLength(0);
+  });
+
+  it("volver de la cancelación mantiene la protección y no envía borradores", () => {
+    editOptions(1);
+    press(page(), "Cancelar entrenamiento");
+    expect(text(page())).toContain("Se perderán las opciones");
+    const back = page().find((node) => text(node.props.children) === "Seguir entrenando")!;
+    expect(back.props["data-initial"]).toBeDefined();
+    press(page(), "Seguir entrenando");
+    press(page(), "Finalizar entrenamiento");
+    expect(text(page())).toContain("Volver a Remo");
+    expect(queued()).toHaveLength(0);
+  });
+
+  it("no bloquea por ediciones deshechas ni por cambios solo del servidor", () => {
+    editOptions(0, false, true);
+    editOptions(1, false, false, true);
+    press(page(), "Finalizar entrenamiento");
+    expect(text(page())).toContain("Sí, finalizar");
   });
 });
 

@@ -96,7 +96,7 @@ export function ExerciseBrowser({
                     <span className="block font-semibold break-words">{exercise.name}</span>
                     <span className="text-sm text-muted">
                       {MUSCLES[exercise.primary_muscle]} · {EQUIPMENT[exercise.equipment]}
-                      {exercise.custom && <span className="text-accent"> · Tuyo</span>}
+                      {exercise.custom && <span className="text-accent-ink"> · Tuyo</span>}
                     </span>
                   </>
                 );
@@ -106,10 +106,10 @@ export function ExerciseBrowser({
                 ) : (
                   <Link
                     href={`/ejercicios/${exercise.id}/evolucion`}
-                    className="min-w-0 flex-1 rounded-lg py-1 focus-visible:outline-2 focus-visible:outline-accent"
+                    className="min-w-0 flex-1 rounded-lg py-1 focus-visible:outline-2 focus-visible:outline-accent-ink"
                   >
                     {text}
-                    <ChartLine aria-label="Ver evolución" size={15} className="ml-2 inline text-accent" />
+                    <ChartLine aria-label="Ver evolución" size={15} className="ml-2 inline text-accent-ink" />
                   </Link>
                 );
               })()}
@@ -129,7 +129,7 @@ export function ExerciseBrowser({
                 <input type="hidden" name="favorite" value={String(exercise.favorite)} />
                 <ActionButton
                   aria-label={`${exercise.favorite ? "Quitar de" : "Añadir a"} favoritos: ${exercise.name}`}
-                  className={`flex size-12 items-center justify-center disabled:opacity-40 ${exercise.favorite ? "text-accent" : "text-muted"}`}
+                  className={`flex size-12 items-center justify-center disabled:opacity-40 ${exercise.favorite ? "text-accent-ink" : "text-muted"}`}
                 >
                   <Star aria-hidden size={20} fill={exercise.favorite ? "currentColor" : "none"} />
                 </ActionButton>

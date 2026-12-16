@@ -88,7 +88,7 @@ export function ExerciseForm({
             .map(([key, label]) => (
               <label
                 key={key}
-                className="flex min-h-10 items-center rounded-full border border-line px-3 text-sm has-checked:border-accent has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                className="flex min-h-10 items-center rounded-full border border-line px-3 text-sm has-checked:border-accent-ink has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-2 has-focus-visible:outline-accent-ink"
               >
                 <input
                   type="checkbox"

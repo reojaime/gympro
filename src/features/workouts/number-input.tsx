@@ -3,6 +3,25 @@
 import { useId, useState } from "react";
 import { formatNumber, parseNumber, typedNumber } from "./records";
 
+/**
+ * En el móvil, el teclado cubre media pantalla: tras abrirse, si el campo queda tapado
+ * por el teclado, por la cabecera fija o por el descanso, se desplaza lo justo para verlo.
+ * En el ordenador (puntero fino) no hace nada.
+ */
+function keepVisible(field: HTMLElement) {
+  if (!window.matchMedia("(pointer: coarse)").matches) return;
+  window.setTimeout(() => {
+    if (document.activeElement !== field) return;
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? window.innerHeight;
+    const header = document.querySelector("header.board")?.getBoundingClientRect().bottom ?? 0;
+    const rect = field.getBoundingClientRect();
+    const margin = 96; // la barra de descanso y un respiro
+    if (rect.top < header + 8) window.scrollBy({ top: rect.top - header - 16 });
+    else if (rect.bottom > height - margin) window.scrollBy({ top: rect.bottom - height + margin });
+  }, 300);
+}
+
 /** Campo numérico con teclado de móvil que admite coma o punto. Vacío = null. */
 export function NumberInput({
   value,
@@ -14,7 +33,15 @@ export function NumberInput({
   max = 1000,
   placeholder,
   className = "",
+  big = false,
+  id,
+  onEnter,
 }: {
+  /** Campo grande de las filas de serie: más alto y con cifra grande. */
+  big?: boolean;
+  id?: string;
+  /** Intro: pasa al siguiente campo (el valor se envía al salir de este). */
+  onEnter?: () => void;
   value: number | null;
   onValue: (value: number | null) => void;
   /** Valores que no se mandan mientras se escribe, solo al salir del campo. */
@@ -52,7 +79,10 @@ export function NumberInput({
         type="text"
         inputMode={whole ? "numeric" : "decimal"}
         autoComplete="off"
-        enterKeyHint="done"
+        // Mantener visibles los tres decimales en filas estrechas sin reducir la zona táctil.
+        style={big && text.length >= 6 ? { paddingInline: 2, fontSize: "1.125rem" } : undefined}
+        enterKeyHint={onEnter ? "next" : "done"}
+        id={id}
         aria-label={label}
         aria-invalid={parse(text) === undefined}
         aria-describedby={problem ? problemId : undefined}
@@ -62,6 +92,13 @@ export function NumberInput({
           setBefore(value);
           setProblem("");
           event.target.select();
+          keepVisible(event.target);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && onEnter) {
+            event.preventDefault();
+            onEnter();
+          }
         }}
         onChange={(event) => {
           setText(event.target.value);
@@ -76,7 +113,9 @@ export function NumberInput({
           setText(format(typed === undefined ? value : typed));
           setProblem("");
         }}
-        className={`input min-w-0 px-1 text-center text-lg font-semibold tabular-nums aria-invalid:border-danger ${className}`}
+        className={`input min-w-0 px-1 text-center font-semibold tabular-nums aria-invalid:border-danger ${
+          big ? "h-14 text-xl min-[360px]:text-2xl" : "text-lg"
+        } ${className}`}
       />
       {problem && (
         <span

@@ -25,7 +25,7 @@ export function DeleteAccountForm() {
         Entiendo que se borra todo y que no se puede deshacer.
       </label>
       <Feedback {...state} />
-      <button type="submit" disabled={pending} className="btn border-danger text-danger">
+      <button type="submit" disabled={pending} className="btn btn-danger">
         {pending ? "Un momento…" : "Eliminar mi cuenta"}
       </button>
     </form>

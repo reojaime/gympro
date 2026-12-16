@@ -375,9 +375,11 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsafe]);
 
+  // true indica que la cola local aceptó el cambio, incluso si solo está en memoria.
+  // La confirmación del servidor sigue dependiendo de flush.
   const push = useCallback(
     (change: Omit<Change, "op" | "prior" | "history">) => {
-      if (locked.current || !mine.current) return;
+      if (locked.current || !mine.current) return false;
       const full: Change = {
         ...change,
         op: crypto.randomUUID(),
@@ -388,11 +390,12 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
       if (!update((q) => enqueue(q, full))) {
         setRefused((n) => n + 1);
         setUnnoted(true);
-        return;
+        return false;
       }
       setWorkout((w) => applyQueue(w, [full]));
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => void flush(), 600);
+      return true;
     },
     [update, flush, historyMode, mine],
   );
@@ -417,11 +420,8 @@ export function useWorkout(userId: string, initial: Workout, historyMode = false
     },
     state: saveState({ problem, sending, pending: queue.length, verified, damaged }),
     flush,
-    /**
-     * Clave de la tarjeta de un ejercicio. Varía al rechazarse un cambio o descartar
-     * sus opciones: los campos se rehacen y enseñan solo lo apuntado.
-     */
-    cardKey: (exerciseId: string) => `${exerciseId}:${refused}:${redone[exerciseId] ?? 0}`,
+    /** Solo descartar las opciones en conflicto reinicia la tarjeta afectada. */
+    cardKey: (exerciseId: string) => `${exerciseId}:${redone[exerciseId] ?? 0}`,
     /** Cuántos cambios se han rechazado. */
     refused,
     /** Hay un rechazo que la persona aún no ha dado por leído. */

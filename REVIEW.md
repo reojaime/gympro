@@ -1,3 +1,104 @@
+# Avance local · 2026-12-15
+
+El [relevo de cierre F](docs/cierre-f.md) recoge también las huellas del parche de cola recibido. Revisar los conflictos con el mismo identificador y el orden de los pendientes ante lecturas fallidas.
+
+**Cierre F · sin aprobar ni publicar.** Comparar con la copia sin commit de `codex/rescate-borradores`. Revisar el desplazamiento solo al marcar una serie con descanso, el foco de teclado y la correspondencia del nombre accesible con el contador visible. [Relevo de F](docs/cierre-f.md).
+
+**Candidata conjunta `codex/rescate-borradores` · APROBADO para el relevo a Claude.** La revisión independiente del rescate se suma a las de Marcador A–D y E. El equipo de programación obtuvo 866/866 pruebas y la PWA superó 3/3 recorridos en Chrome Windows con cambios ya encolados. Quedan pendientes los iPhone y la decisión de Jaime. Sin autorización para commit, integración, publicación ni servicios remotos. [Relevo vigente y evidencias](docs/rescate-borradores.md).
+
+## Archivo histórico · estados anteriores
+
+### Marcador E antes de su revisión independiente
+
+Propuesta separada en `codex/marcador-e`. Revisar contra la copia sin commit de `codex/avance-local`, incluidos los archivos nuevos. Comprobar especialmente el retorno del foco, el acceso a avisos de guardado y la conservación de opciones al cerrar, mover, plegar o revisar borradores. La aprobación previa de A–D no incluye E. [Informe para el auditor](docs/marcador-e-relevo.md).
+
+## Base de A–D
+
+**15 de diciembre · APROBADO para el relevo a Claude.** La revisión independiente cubre las correcciones de tarjetas A–D de `codex/avance-local`. Jaime aún debe decidir. No hay autorización para hacer commit, fusionar ni publicar. La candidata E de `C:\Users\jaime\.codex\worktrees\marcador-e\GYMPRO` queda fuera del veredicto.
+
+**Riesgo medio confirmado que requiere decisión antes de publicar.** El auditor lo reprodujo en la entrega 1 congelada y en la candidata. Si falla la lectura del almacenamiento al guardar el segundo de dos borradores de opciones, se vuelven a montar las tarjetas y se pierden ambos borradores sin entrar en la cola. Aparece el aviso de cambio no apuntado, pero después se puede permitir finalizar. Ver `src/features/workouts/use-workout.ts`, líneas 389 y 424. El plegado normal sí conserva los borradores. El motor sigue intacto.
+
+El auditor comprobó en memoria dos borradores, el plegado, ambos clics de finalización, la salida de la corrección del historial, guardar uno y descartar otro, cambios externos, la desactivación de la confirmación de eliminación al plegar y los decimales. Verificó medidas y capturas. Programación obtuvo 172/172 pruebas dirigidas y 859/859 en el control completo. Las huellas coinciden con la revisión de `logger.tsx` (`e64889a6c476`), `exercise-card.tsx` (`c11ecb91d28f`), `number-input.tsx` (`6144ed836849`) y `tests/save-flow.test.ts` (`880016438ac8`).
+
+**PWA del 15 · 3/3 en Chrome 158 para Windows.** La compilación local `CGNw5-BsOhMlZuVXLdInP` conservó las cinco operaciones ficticias pendientes con el service worker real en instalación limpia, actualización desde entrega 1 y actualización interrumpida. El archivo incompleto quedó fuera de la caché. Los recorridos no cubren la instalación en el sistema operativo, iOS, hardware, autenticación ni sincronización remota. [Informe de la PWA](C:/Users/jaime/Documents/GYMPRO-evidencia-avance-local-2026-12-16/prueba-pwa/candidata-15/INFORME.md).
+
+Los archivos sin seguimiento son imprescindibles. Dirección verificó la coincidencia del texto OFL con ambas familias normalizando espacios y saltos, sin afirmar identidad binaria. Pendientes las pruebas en ambos iPhone. [Relevo y texto para Claude](docs/relevo-claude-2026-12-16.md).
+
+## Antecedentes
+
+**15 de diciembre · Marcador A–D antes de la revisión dirigida.** La auditoría adicional de la versión previa dio **APROBADO CON CORRECCIONES** para el relevo. Se bloquea la finalización y la salida de la corrección del historial mientras haya borradores de opciones, también plegados. Se corrigió el recorte de pesos largos. 172/172 pruebas dirigidas y `npm run check` completo con 859/859 pruebas. Chrome aislado comprobó la recuperación, el cierre y la lectura a 320, 360, 390 y 393 px. Los borradores viven en memoria hasta resolverlos. Pendientes los dos iPhone y la decisión de Jaime. Sin autorización para publicar. [Pruebas, límites y capturas](docs/relevo-claude-2026-12-16.md).
+
+**15 de diciembre · Candidata local.** Licencia común de Barlow incorporada y guía para los dos iPhone preparada. Las pruebas físicas esperan un entorno aislado confirmado. Dirección confirmó la coincidencia del texto de licencia normalizado. Sin cambios en la entrega 1 congelada ni autorización para publicar. [Guía](docs/prueba-iphone-2026-12-16.md) · [Procedencia y comprobación](docs/relevo-claude-2026-12-16.md)
+
+**APROBADO · Revisión independiente final dirigida.** El auditor dio el visto bueno a las dos correcciones de la candidata para el relevo a Claude, sin nuevos bloqueos. El parche congelado de entrega 1 sigue separado. No hay autorización para hacer commit, fusionar ni publicar.
+
+El auditor comprobó en memoria la pausa, la lectura antigua, la edición local, la reanudación remota con 24 segundos más, la reanudación local y el aviso largo. Revisó las capturas a 320 px. Las 855 pruebas y la ejecución en Chrome corresponden a programación. El auditor no las repitió. Se mantiene la cautela si la pausa remota suma cero segundos. Quedan pendientes los dos iPhone y la aprobación de Jaime.
+
+## Corrección de la candidata tras la revisión independiente
+
+Jaime comunicó **APROBADO CON CORRECCIONES** para la versión previa de 852 pruebas. El informe recibido no encontró bloqueos nuevos de guardado y señaló un defecto nuevo en FUT-001. Es independiente del parche de orden de entrega 1, cuyos archivos se conservan idénticos.
+
+- Reproducido en Chrome aislado con la API y las respuestas del servidor sustituidas. Tras pausa confirmada, lectura fallida y reanudación remota con 24 segundos más, quedaba una sola solicitud. Ahora hay dos y una liberación. Las notas locales y una lectura antigua no reactivan la pantalla. Si la pausa suma cero segundos se espera una señal inequívoca, como reanudar aquí.
+- A 320 px las dos decisiones del conflicto largo son accesibles. Se detectó además que, al editar notas, un fallo de escritura dejaba el aviso fuera de vista. La cabecera ahora conserva visible el aviso original si cabe. Si coinciden avisos más largos que el espacio reservado, se permite recorrerlos completos.
+- 168/168 pruebas dirigidas y `npm run check` con 855/855 en 35 archivos, lint, tipos y compilación correctos. `git diff --check` limpio. Pruebas anteriores de Chrome repetidas sin errores. [Relevo, capturas, licencias y limitaciones](docs/relevo-claude-2026-12-16.md).
+
+## Candidata anterior
+
+Candidata de programación en `codex/avance-local`, antes de la revisión independiente. El [relevo a Claude](docs/relevo-claude-2026-12-16.md) separa el parche congelado de entrega 1, FUT-001 y la presentación de Marcador A–D. Los informes anteriores que siguen pertenecen a la copia de partida.
+
+- La cola y la prueba de orden coinciden byte a byte con entrega 1. Se conserva el estado de guardado de esa entrega en una sola instancia. No se modificó el motor.
+- Pantalla encendida opcional por cuenta y dispositivo. Se probaron con dobles las denegaciones, promesas tardías, limpieza, pausa, cambio de cuenta, visibilidad, falta de soporte y bloqueo del almacenamiento.
+- Al recuperar Dominadas 4/4 se abre Remo si nadie ha interactuado. La edición manual, el foco y el plegado conservan la selección. Comprobado en Chrome aislado con cola local y datos ficticios.
+- Últimas pruebas dirigidas 165/165. `npm run check` final con lint, tipos, 852/852 en 35 archivos y compilación correcta. Sin pruebas en dispositivos físicos, VoiceOver, instalación real de PWA ni servicios remotos. Sin publicación.
+
+# Entrega 1 · Corrección de la semilla 2525 · 2026-12-14
+
+Pendiente de revisión de Claude y decisión del propietario. Rama local `codex/entrega-1`, HEAD `f8cdc6d`. El informe siguiente corresponde al parche previo de `waits`, que se conserva. Su veredicto no cubre esta ampliación.
+
+Con A ya guardado, añadir B y C sin conexión y cambiar primero el descanso de C a 60 s y luego el de B a 90 s renovaba los identificadores. Al guardar, `merge` enviaba B al final. El servidor asignaba posición por llegada y la pantalla acababa en «Guardado» con A-C-B y sin pendientes.
+
+Ahora `merge` conserva la cola local si la lectura es íntegra y la secuencia completa de identificadores de operación coincide con la base. Esto respeta también la posición que da `enqueue` a bajas y reordenaciones. Si difieren los identificadores o la lectura está dañada, sigue la combinación anterior. No cambia el formato ni se reconstruye el orden de colas ya invertidas.
+
+- Las dos regresiones nuevas de `tests/send-order.test.ts` fallaron antes del cambio con C-60, B-90. Guardan y releen cada edición, con escritura normal y con fallo y recuperación, y comprueban el envío de B antes de C.
+- Simulador adaptado en memoria, una pestaña, PGlite local, datos ficticios, 24 pasos por modo (`net` y `disk`). Antes de ampliar `merge`, 2525 falló en ambos modos. 333, 844, 1776 y 2782 dieron `order:changed` en ambos y 1022 solo en red.
+- Tras el cambio, esas seis semillas y 2067, 2920, 1403, 402 y 1373 terminaron en ambos modos con estado `saved`, cola vacía y sin diferencias detectadas (22/22). En 2525 el orden fue A-B-C con descansos 90, 90 y 60 s.
+- El primer `npm run check` detectó una implementación incompleta de Storage en la prueba. Corregida, la repetición superó lint, tipos, 825 pruebas en 33 archivos y compilación.
+
+Muestra dirigida. Sin campaña masiva, navegador, móviles, dos pestañas reales ni servicios remotos. Siguen pendientes los límites del informe anterior sobre rechazo definitivo y capitalización de UUID. Sin commit ni publicación.
+
+---
+
+# Arreglo del orden de envío sobre la entrega 1b
+
+2026-12-14 · Rama local `codex/entrega-1` desde `f8cdc6de94e9c889958bc84e371dd4ee5b9735b7`. Sin commit ni publicación del arreglo. Se verificaron los cuatro archivos de Claude antes de actualizar estos dos documentos.
+
+Al editar un ejercicio nuevo sin conexión, su alta podía quedar detrás de sus series o del orden que lo nombraba. Solo cambia `waits` en `src/features/workouts/queue.ts` (blob `0c1e0217696e7756d13afe28f8b2c5498708d9c5`). La primera operación del ejercicio determina si hay que esperar. Así una edición atrasada detrás de una baja no bloquea la serie que la baja necesita. Sin migraciones ni cambios de formato.
+
+## Verificación local de Codex
+
+- `npm run test -- tests/send-order.test.ts --reporter=verbose` superó los siete casos del archivo nuevo (blob `bc5526003e314e12f99d9915b564db8e745f5e6f`), incluidas colas antiguas, alta en conflicto y edición tras una baja.
+- `npm run check` superó lint, tipos, 823 pruebas en 33 archivos y compilación. Dependencias locales copiadas con idéntico lockfile. `git diff --check` correcto.
+- Comparación acotada con PostgreSQL en memoria (PGlite), datos ficticios y React simulado. Se adaptó en memoria `b1/tests/zz-fuzz.test.ts` para repetir solo seis semillas de una pestaña, 24 pasos, en modos de red y disco. Se desactivó la caché de módulos de Vitest y se comprobó la versión con una serie delante de su alta. Se descartó la primera comparación por reutilización de caché.
+
+| Semilla | Base f8cdc6d | Con arreglo |
+|---|---|---|
+| 2067 y 2920 | Una o tres series en conflicto tras editar el descanso del ejercicio nuevo | Guardado correcto |
+| 1403 | Orden distinto con cola vacía y estado Guardado tras reordenar, añadir otro ejercicio y editar el primero | Orden correcto |
+| 402 | Baja de serie pendiente por conflicto | Guardado correcto |
+| 1373 | Seis pendientes en disco, correcto en red | Guardado correcto |
+| 844 | Conflicto de orden al reordenar y quitar un ejercicio | Sigue pendiente de decisión en ambos modos |
+
+Con el parche, 10 de 12 terminaron con cola vacía, estado Guardado y sin diferencias detectadas por el simulador. Los otros dos mostraron el conflicto de orden. El simulador solo contrasta el contenido final completo de los campos que verifica cuando la cola queda vacía. Esta muestra dirigida no acredita la ausencia de pérdidas en general.
+
+## Evidencia anterior y límites
+
+Claude comunicó que en navegador con servidor simulado el ejercicio salió antes que su serie. También comunicó 6 casos de red y 5 de disco por 3.000 con una pestaña, frente a 31 y 21 en la base. Con dos pestañas comunicó 0 y 19 en ambas versiones. En la carpeta temporal se encontraron los resúmenes de la base, sin el desglose equivalente del parche. Con dos pestañas y disco, el registro de la base agrupa ocho avisos de Guardado con cola, seis bajas de altas sin enviar y cinco diferencias de notas. No se repitieron esas tandas ni se verificó que los 19 casos sean idénticos.
+
+La revisión previa de Codex del arreglo fue **aprobado con correcciones**. Tras el rechazo definitivo de un alta, una baja de serie puede adelantarse al alta renovada, sin pérdida demostrada. Un UUID escrito con distinta capitalización puede eludir la espera. No consta que la app lo genere normalmente. Ambos casos quedan fuera del parche recuperado.
+
+Sin nueva prueba de navegador, móviles, Safari, dos pestañas reales ni Supabase real. Pendiente de decisión del propietario sobre los riesgos y el commit. Publicar requiere autorización aparte, revisión y copia previa según [la guía](docs/publicar.md). Entrega 2 en pausa.
+
+---
 # Entrega 1b del guardado: no perder ni pisar
 
 2026-12-13 · rama `claude/guardado-fiable`, base `cd0e5a2`. **Aprobada por el propietario y en commit; sin subir y sin publicar.** La primera auditoría independiente la declaró no aprobada (D01 a D12) y se corrigieron D01 a D04; la segunda dejó D03-R1 y D04-R1; corregidos estos, **el veredicto técnico de Codex es APROBADO**. Plan: [plan v2](docs/plan-guardado-v2-2026-12-12.md), reglas 1, 3, 4, 5, 7 y 9. Sin migraciones; el formato de lo guardado en el móvil solo gana un campo opcional.

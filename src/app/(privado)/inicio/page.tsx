@@ -69,7 +69,7 @@ export default async function HomePage() {
       <ul className="grid grid-cols-2 gap-3">
         {counts.map(({ label, value }) => (
           <li key={label}>
-            <Link href="/historial/calendario" className="card flex h-full flex-col p-4 hover:border-accent">
+            <Link href="/historial/calendario" className="card flex h-full flex-col p-4 hover:border-accent-ink">
               <span className="text-4xl font-black tracking-tight tabular-nums">{value}</span>
               <span className="text-sm text-muted">
                 {value === 1 ? "entrenamiento" : "entrenamientos"} {label}
@@ -85,14 +85,14 @@ export default async function HomePage() {
             Último entrenamiento
           </h2>
           {last ? (
-            <Link href={`/entrenar/${last.id}`} className="card flex items-center gap-3 p-4 hover:border-accent">
+            <Link href={`/entrenar/${last.id}`} className="card flex items-center gap-3 p-4 hover:border-accent-ink">
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold break-words">{last.name}</span>
                 <span className="block text-sm text-muted first-letter:uppercase">
                   {date.format(new Date(last.startedAt))} · {clock(elapsedSeconds(last, 0))}
                 </span>
               </span>
-              <ChevronRight aria-hidden className="shrink-0 text-accent" />
+              <ChevronRight aria-hidden className="shrink-0 text-muted" />
             </Link>
           ) : (
             <p className="card p-4 text-sm text-muted">Todavía no has terminado ninguno.</p>
@@ -125,7 +125,7 @@ export default async function HomePage() {
                     href={`/ejercicios/${record.exerciseId}/evolucion`}
                     className="flex min-h-14 items-center gap-3 px-4 py-2"
                   >
-                    <Trophy aria-hidden size={18} className="shrink-0 text-accent" />
+                    <Trophy aria-hidden size={18} className="shrink-0 text-gold-ink" />
                     <span className="min-w-0 flex-1 break-words">{record.exerciseName}</span>
                     <strong className="shrink-0 tabular-nums">
                       {describeSet(record, record.loadType)}
@@ -154,7 +154,7 @@ export default async function HomePage() {
                 <li key={routine.id}>
                   <Link href={`/rutinas/${routine.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3">
                     <span className="min-w-0 flex-1 font-semibold break-words">{routine.name}</span>
-                    <ChevronRight aria-hidden className="text-accent" />
+                    <ChevronRight aria-hidden className="text-muted" />
                   </Link>
                 </li>
               ))}

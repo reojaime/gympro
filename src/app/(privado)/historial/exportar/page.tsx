@@ -73,7 +73,7 @@ export default async function ExportPage({
           </label>
         </div>
         <label className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" name="sin_notas" value="1" className="size-5 accent-accent" />
+          <input type="checkbox" name="sin_notas" value="1" className="size-5 accent-accent-ink" />
           No incluir mis notas personales
         </label>
         <button type="submit" name="formato" value="csv" className="btn btn-primary">

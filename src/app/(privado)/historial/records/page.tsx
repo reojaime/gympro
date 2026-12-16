@@ -80,7 +80,7 @@ export default async function RecordsPage() {
                 {recent.map((record, index) => (
                   <li key={index}>
                     <Link href={`/entrenar/${record.sessionId}`} className="flex items-start gap-3 px-4 py-3">
-                      <Trophy aria-hidden size={18} className="mt-0.5 shrink-0 text-accent" />
+                      <Trophy aria-hidden size={18} className="mt-0.5 shrink-0 text-gold-ink" />
                       <span className="min-w-0">
                         <span className="block font-semibold break-words">{record.exerciseName}</span>
                         <strong className="tabular-nums">{describeSet(record, record.loadType)}</strong>

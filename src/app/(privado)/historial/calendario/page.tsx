@@ -121,7 +121,7 @@ export default async function CalendarPage({
                         >
                           {Number(day.slice(8))}
                           {trained.length > 1 && (
-                            <span className="absolute -top-1 -right-0.5 rounded-full border border-accent bg-surface px-1 text-xs leading-4 text-text">
+                            <span className="absolute -top-1 -right-0.5 rounded-full border border-accent-ink bg-surface px-1 text-xs leading-4 text-text">
                               {trained.length}
                             </span>
                           )}
@@ -129,7 +129,7 @@ export default async function CalendarPage({
                       ) : (
                         <span
                           className={`mx-auto flex aspect-square w-full max-w-11 items-center justify-center rounded-full ${
-                            day === today ? "border border-accent font-bold" : "text-muted"
+                            day === today ? "border border-accent-ink font-bold" : "text-muted"
                           }`}
                         >
                           {Number(day.slice(8))}
@@ -168,7 +168,7 @@ export default async function CalendarPage({
                           {time.format(new Date(session.startedAt))} · {clock(session.durationSeconds)}
                         </span>
                       </span>
-                      <ChevronRight aria-hidden className="shrink-0 text-accent" />
+                      <ChevronRight aria-hidden className="shrink-0 text-muted" />
                     </Link>
                   </li>
                 )),

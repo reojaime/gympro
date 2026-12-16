@@ -138,7 +138,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
                   <OwnerField />
                   <input type="hidden" name="routine_id" value={id} />
                   <input type="hidden" name="id" value={day.id} />
-                  <ActionButton className="btn text-danger">
+                  <ActionButton className="btn btn-danger">
                     Sí, eliminar «{day.name}» y sus ejercicios
                   </ActionButton>
                 </form>
@@ -190,7 +190,7 @@ export default async function RoutinePage({ params }: { params: Promise<{ id: st
               <p className="text-sm text-muted">
                 No se puede deshacer. Tus entrenamientos ya registrados se conservan.
               </p>
-              <ActionButton className="btn text-danger">Sí, eliminar la rutina</ActionButton>
+              <ActionButton className="btn btn-danger">Sí, eliminar la rutina</ActionButton>
             </form>
           </details>
         </div>

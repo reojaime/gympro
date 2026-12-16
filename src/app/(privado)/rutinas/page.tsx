@@ -22,7 +22,7 @@ function RoutineLink({ routine }: { routine: RoutineSummary }) {
           {plural(routine.routine_days.length, "día")} · {plural(exercises, "ejercicio")}
         </span>
       </span>
-      <ChevronRight aria-hidden className="text-accent" />
+      <ChevronRight aria-hidden className="text-muted" />
     </Link>
   );
 }

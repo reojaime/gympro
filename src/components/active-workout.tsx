@@ -10,11 +10,11 @@ export function ActiveWorkout({ id, name, paused }: { id: string; name: string; 
   return (
     <Link
       href={`/entrenar/${id}`}
-      className="card flex items-center gap-3 border-accent p-3"
+      className="card flex items-center gap-3 border-accent-ink p-3"
     >
-      <Play aria-hidden className="shrink-0 text-accent" />
+      <Play aria-hidden className="shrink-0 text-accent-ink" />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-accent">
+        <span className="block text-sm font-semibold text-accent-ink">
           {paused ? "Entrenamiento en pausa" : "Entrenamiento en curso"}
         </span>
         <span className="block truncate">{name}</span>

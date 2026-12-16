@@ -33,7 +33,7 @@ function Wizard({ userId, exercises, routineNames, prompt }: Props) {
     return (
       <div className="card flex flex-col gap-3 p-4" role="status">
         <p className="flex items-center gap-2 text-lg font-bold">
-          <Check aria-hidden className="text-accent" />
+          <Check aria-hidden className="text-accent-ink" />
           {saved.created ? "Rutina guardada" : "Esta rutina ya estaba guardada"}
         </p>
         <p className="text-muted break-words">
@@ -129,7 +129,7 @@ function Source({ prompt, onDraft }: { prompt: string; onDraft: (draft: ImportDr
           <Copy aria-hidden size={18} />
           Copiar prompt para Gemini
         </button>
-        <p className="text-sm text-accent" aria-live="polite">
+        <p className="text-sm text-accent-ink" aria-live="polite">
           {copied}
         </p>
         <details>
@@ -474,7 +474,7 @@ function Preview({
                         </label>
                         <button
                           type="button"
-                          className="btn mt-3 text-danger"
+                          className="btn btn-danger mt-3"
                           onClick={() => setDay(d, { exercises: day.exercises.filter((_, i) => i !== e) })}
                         >
                           Quitar de este día

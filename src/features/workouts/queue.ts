@@ -111,14 +111,30 @@ function removeExercise(queue: Change[], rest: Change[], removal: Change): Chang
   return [...rest, { ...removal, data: { ...removal.data, known_ops: [...known, ...ours] } }];
 }
 
-/** El borrado de un ejercicio espera a que no quede nada de sus series. */
-const waits = (change: Change, queue: Change[]) =>
-  change.kind === "exercise_delete" &&
-  queue.some(
-    (c) =>
-      belongsTo(c, change.id) || (c.kind === "set_delete" && c.exerciseRowId === undefined),
+/**
+ * El borrado de un ejercicio espera a que no quede nada de sus series. Y nada de un
+ * ejercicio nuevo (una serie suya o un orden que lo nombra) sale antes que su alta.
+ * El alta es la primera entrada de su fila: una edición rezagada detrás de una baja
+ * no retiene nada, o la baja, la edición y las series se esperarían entre sí.
+ */
+function waits(change: Change, queue: Change[]) {
+  const adding = (id: unknown) => {
+    const first = queue.find((c) => keyOf(c) === `exercise:${id}`);
+    return first?.kind === "exercise" && first.base === 0;
+  };
+  // Las colas antiguas no guardaban la fila: queda lo que viaja al servidor.
+  if (change.kind === "set") {
+    return adding(change.set?.exerciseRowId ?? change.data.session_exercise_id);
+  }
+  if (change.kind === "order") return (change.data.ids as string[]).some(adding);
+  return (
+    change.kind === "exercise_delete" &&
+    queue.some(
+      (c) =>
+        belongsTo(c, change.id) || (c.kind === "set_delete" && c.exerciseRowId === undefined),
+    )
   );
-
+}
 /**
  * Lo siguiente que se puede enviar: la primera entrada de su fila, sin conflicto y sin
  * nada que tenga que salir antes.
@@ -338,7 +354,7 @@ const damagedKey = (userId: string, sessionId: string) => `${DAMAGED}${userId}:$
  * Colas que no se han podido escribir: viven mientras la página siga abierta. `base`
  * son las operaciones que había guardadas cuando se escribieron.
  */
-const inMemory = new Map<string, { queue: Change[]; base: string[] }>();
+const inMemory = new Map<string, { queue: Change[]; base: Change[] }>();
 /** La última cola leída o escrita en el dispositivo por esta página. */
 const known = new Map<string, Change[]>();
 /** Datos ilegibles que ni siquiera se pudieron apartar. */
@@ -520,11 +536,37 @@ export function rememberedQueue(userId: string, sessionId: string) {
  * delante de lo primero de aquí: lo que viene después sigue encadenado a ello. Ningún borrado de ejercicio da por vista una
  * serie que se escribió sin verlo, venga de un lado o del otro.
  */
-function merge(base: string[], disk: ReturnType<typeof parse>, mine: Change[]) {
-  const before = new Set(base);
+function merge(base: Change[], disk: ReturnType<typeof parse>, mine: Change[]) {
+  // El mismo op puede haber salido o recibido un conflicto desde la lectura.
+  // Comparar con la base permite también corregir un conflicto que ya se vio.
+  const before = new Map(base.map((c) => [c.op, c]));
   const here = new Map(mine.map((c) => [c.op, c]));
+  const changed = new Map<string, Change>();
+  for (const entry of disk.entries) {
+    const old = before.get(entry.op);
+    if (!old || JSON.stringify(old) === JSON.stringify(entry)) continue;
+    const local = here.get(entry.op);
+    // Si solo llegó la marca de envío, no ocultar un rechazo recibido aquí.
+    const conflict = local?.conflict;
+    changed.set(entry.op, !entry.conflict && conflict && conflict !== old.conflict
+      ? { ...entry, conflict }
+      : entry);
+  }
+
+  // Si las operaciones válidas siguen en su sitio, respetar el orden de enqueue
+  // aunque parse haya apartado datos ilegibles. saveQueue exige ponerlos a salvo.
+  // Si aquí se sustituyó una operación que entretanto cambió, conservar ambas.
+  if (
+    disk.entries.length === base.length &&
+    disk.entries.every((c, i) => c.op === base[i].op) &&
+    [...changed.keys()].every((op) => here.has(op))
+  ) {
+    return changed.size ? mine.map((c) => changed.get(c.op) ?? c) : mine;
+  }
+
+  const keepDisk = (c: Change) => !before.has(c.op) || changed.has(c.op);
   const there = new Set(ops(disk.entries));
-  const foreign = disk.entries.filter((c) => !here.has(c.op) && !before.has(c.op));
+  const foreign = disk.entries.filter((c) => !here.has(c.op) && keepDisk(c));
   // Con datos ilegibles, que falte no demuestra que se resolviera.
   const added = mine.filter((c) => !there.has(c.op) && !(disk.clean && before.has(c.op)));
   const rows = new Set(foreign.map(keyOf));
@@ -533,8 +575,12 @@ function merge(base: string[], disk: ReturnType<typeof parse>, mine: Change[]) {
   const apart = (c: Change) => ({ ...c, apart: true });
 
   const stored = disk.entries
-    .filter((c) => here.has(c.op) || !before.has(c.op))
-    .map((c) => here.get(c.op) ?? (unaware(c, added) ? apart(c) : c));
+    .filter((c) => here.has(c.op) || keepDisk(c))
+    .map((c) => {
+      const local = here.get(c.op);
+      if (local) return changed.get(c.op) ?? local;
+      return unaware(c, added) ? apart(c) : c;
+    });
   const rest = added.map((c) => {
     const first = rows.delete(keyOf(c));
     return first || unaware(c, foreign) ? apart(c) : c;
@@ -563,7 +609,7 @@ export function readQueue(userId: string, sessionId: string, storage?: Storage):
   known.set(key, disk.entries);
   if (!memory) return disk.entries;
   const queue = merge(memory.base, disk, memory.queue);
-  inMemory.set(key, { queue, base: ops(disk.entries) });
+  inMemory.set(key, { queue, base: disk.entries });
   return queue;
 }
 
@@ -578,13 +624,13 @@ export function saveQueue(userId: string, sessionId: string, queue: Change[], st
   const aside = damagedKey(userId, sessionId);
   const box = boxOf(storage);
   let next = queue;
-  let base = inMemory.get(key)?.base ?? ops(known.get(key) ?? []);
+  let base = inMemory.get(key)?.base ?? known.get(key) ?? [];
   if (box && box !== "blocked") {
     try {
       // Sin poder leer no se escribe: se pisaría lo que no se ha visto.
       const disk = parse(userId, sessionId, box.getItem(key), box);
       next = merge(base, disk, queue);
-      base = ops(disk.entries);
+      base = disk.entries;
       // Ni encima de datos ilegibles que aún no están a salvo.
       const damaged = damagedInMemory.get(aside);
       if (damaged !== undefined) {

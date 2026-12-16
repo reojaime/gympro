@@ -33,7 +33,7 @@ const HEIGHT = 220;
 const EDGE = { left: 44, right: 12, top: 12, bottom: 28 };
 
 const chip =
-  "min-h-11 rounded-lg border border-line px-3 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:text-accent";
+  "min-h-11 rounded-lg border border-line px-3 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-accent-ink aria-pressed:border-accent-ink aria-pressed:text-accent-ink";
 
 /** El peso que más días se ha usado: con él hay más que comparar. */
 function usualWeight(sessions: StatSession[], loadType: LoadType) {
@@ -206,7 +206,7 @@ export function EvolutionChart({
               role="group"
               aria-label={`Gráfico: ${title}, ${list.length} ${list.length === 1 ? "registro" : "registros"}. Usa las flechas para recorrerlos.`}
               onKeyDown={onKey}
-              className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent-ink"
             >
               <svg
                 aria-hidden
@@ -240,7 +240,7 @@ export function EvolutionChart({
                     fill="none"
                     strokeWidth={2}
                     strokeLinejoin="round"
-                    className="stroke-accent"
+                    className="stroke-accent-ink"
                   />
                 )}
                 {list.map((p, i) => (
@@ -250,7 +250,7 @@ export function EvolutionChart({
                     cy={y(p.value)}
                     r={i === index ? 7 : list.length > 60 ? 2.5 : 4.5}
                     strokeWidth={2}
-                    className="fill-accent stroke-surface"
+                    className="fill-accent-ink stroke-surface"
                   />
                 ))}
                 {last === first ? (

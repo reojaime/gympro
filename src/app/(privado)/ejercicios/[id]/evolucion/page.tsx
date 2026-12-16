@@ -88,7 +88,7 @@ export default async function ExerciseEvolutionPage({
               key={type}
               href={`/ejercicios/${id}/evolucion?carga=${type}`}
               aria-current={type === loadType ? "page" : undefined}
-              className="btn text-sm aria-[current=page]:border-accent aria-[current=page]:text-accent"
+              className="btn text-sm aria-[current=page]:border-accent-ink aria-[current=page]:text-accent-ink"
             >
               {LOAD_TYPES[type]}
             </Link>
@@ -137,7 +137,7 @@ export default async function ExerciseEvolutionPage({
           <div className="flex min-w-0 flex-col gap-5">
             <section aria-labelledby="marcas" className="card flex flex-col gap-3 p-4">
               <h2 id="marcas" className="flex items-center gap-2 text-lg font-bold">
-                <Trophy aria-hidden size={20} className="text-accent" />
+                <Trophy aria-hidden size={20} className="text-gold-ink" />
                 Tus marcas
               </h2>
               {marks.length === 0 ? (
@@ -219,7 +219,7 @@ export default async function ExerciseEvolutionPage({
             <ul className="flex flex-col gap-3">
               {sessions.slice(0, shown).map((session) => (
                 <li key={session.sessionId} className="card flex flex-col gap-1 p-4">
-                  <Link href={`/entrenar/${session.sessionId}`} className="block py-1 underline decoration-accent underline-offset-4">
+                  <Link href={`/entrenar/${session.sessionId}`} className="block py-1 underline decoration-accent-ink underline-offset-4">
                     <strong>{day(session.at)}</strong> · {session.sessionName}
                   </Link>
                   <SetList sets={session.sets} loadType={loadType} />

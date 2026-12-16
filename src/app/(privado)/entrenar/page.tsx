@@ -55,8 +55,8 @@ export default async function TrainPage({
             {open ? "Entrenamiento abierto" : "Empezar"}
           </h2>
           {open ? (
-            <div className="card flex flex-col gap-3 border-accent p-5">
-              <p className="text-sm font-semibold text-accent">
+            <div className="card flex flex-col gap-3 border-accent-ink p-5">
+              <p className="text-sm font-semibold text-accent-ink">
                 {open.status === "paused" ? "En pausa" : "En curso"}
               </p>
               <p className="text-2xl font-black tracking-tight break-words">{open.name}</p>
@@ -153,7 +153,7 @@ export default async function TrainPage({
                         {clock(elapsedSeconds(session, 0))}
                       </span>
                     </span>
-                    <ChevronRight aria-hidden className="shrink-0 text-accent" />
+                    <ChevronRight aria-hidden className="shrink-0 text-muted" />
                   </Link>
                 </li>
               ))}

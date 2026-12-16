@@ -30,6 +30,8 @@ const snapshot = (userId: string) =>
 describe("olvidar una cuenta eliminada", () => {
   it("borra sus cambios pendientes, su copia sin conexión y su borrador de importación", () => {
     const local = memory({
+      "gympro:pantalla:ana": "1",
+      "gympro:pantalla:luis": "1",
       "gympro:pendiente:ana:s1": "[]",
       "gympro:pendiente:ana:s2": "[]",
       "gympro:danada:ana:s3": "x",
@@ -39,7 +41,7 @@ describe("olvidar una cuenta eliminada", () => {
     });
     const session = memory({ "gympro:importar": JSON.stringify({ userId: "ana" }) });
     forgetAccount("ana", local, session);
-    expect(keys(local)).toEqual(["gympro:danada:luis:s5", "gympro:pendiente:luis:s4"]);
+    expect(keys(local)).toEqual(["gympro:danada:luis:s5", "gympro:pantalla:luis", "gympro:pendiente:luis:s4"]);
     expect(keys(session)).toEqual([]);
   });
 

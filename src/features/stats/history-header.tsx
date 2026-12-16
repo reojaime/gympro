@@ -26,7 +26,7 @@ export function HistoryHeader({ current }: { current: (typeof TABS)[number]["key
               <Link
                 href={tab.href}
                 aria-current={tab.key === current ? "page" : undefined}
-                className="flex min-h-11 items-center justify-center rounded-lg px-2 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:bg-surface aria-[current=page]:text-accent"
+                className="flex min-h-11 items-center justify-center rounded-lg px-2 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-accent-ink aria-[current=page]:bg-surface aria-[current=page]:text-accent-ink"
               >
                 {tab.label}
               </Link>

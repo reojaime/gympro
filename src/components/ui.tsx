@@ -22,7 +22,7 @@ export function PageHeader({
           {back.label}
         </Link>
       )}
-      <h1 className="text-3xl font-black tracking-tight break-words">{title}</h1>
+      <h1 className="text-4xl leading-none font-bold break-words">{title}</h1>
       {children && <p className="text-muted">{children}</p>}
     </header>
   );
@@ -30,7 +30,7 @@ export function PageHeader({
 
 export function EmptyState({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="card flex flex-col items-center gap-2 px-6 py-10 text-center">
+    <div className="card flex flex-col items-center gap-2 border-dashed border-line px-6 py-10 text-center">
       <p className="text-lg font-semibold">{title}</p>
       <p className="text-sm text-muted">{children}</p>
     </div>

@@ -39,7 +39,7 @@ export default async function RoutineExercisePage({
           <input type="hidden" name="routine_id" value={id} />
           <input type="hidden" name="id" value={item.id} />
           <p className="text-sm text-muted">Tus entrenamientos ya registrados se conservan.</p>
-          <ActionButton className="btn text-danger">Sí, quitarlo de la rutina</ActionButton>
+          <ActionButton className="btn btn-danger">Sí, quitarlo de la rutina</ActionButton>
         </form>
       </details>
       </div>

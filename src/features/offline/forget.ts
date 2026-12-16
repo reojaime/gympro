@@ -1,5 +1,6 @@
 // Tras eliminar una cuenta, se borra del dispositivo todo lo suyo y nada de otra.
 import { DRAFT_KEY, draftKey } from "@/features/routines/import/draft";
+import { screenKey } from "@/features/workouts/screen";
 import { forgetQueues } from "@/features/workouts/queue";
 import { ACCOUNT_KEY, SNAPSHOT_KEY } from "./snapshot";
 
@@ -15,6 +16,7 @@ function removeIfOwned(box: Storage, key: string, userId: string) {
 export function forgetAccount(userId: string, local?: Storage, session?: Storage) {
   const steps = [
     () => forgetQueues(userId, local),
+    () => (local ?? localStorage).removeItem(screenKey(userId)),
     () => removeIfOwned(local ?? localStorage, SNAPSHOT_KEY, userId),
     () => removeIfOwned(session ?? sessionStorage, DRAFT_KEY, userId),
     () => (session ?? sessionStorage).removeItem(draftKey(userId)),

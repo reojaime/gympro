@@ -5,13 +5,14 @@ import {
   ArrowUp,
   ChartLine,
   Check,
+  ChevronDown,
   History as HistoryIcon,
   Settings2,
   Trash2,
   Trophy,
 } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { NumberInput } from "./number-input";
 import { MachineSetup } from "./machine-setup";
 import {
@@ -28,9 +29,11 @@ import {
   stillCorrecting,
   targetsChanged,
 } from "./records";
+import { currentSetId, exerciseProgress } from "./progress";
 import { prepareSound } from "./rest-timer";
 import type { ExerciseRow, History, SetRow } from "./types";
 import type { WorkoutStore } from "./use-workout";
+import { WorkoutPanel } from "./workout-panel";
 
 export const shortDate = new Intl.DateTimeFormat("es-ES", {
   day: "numeric",
@@ -40,7 +43,10 @@ export const shortDate = new Intl.DateTimeFormat("es-ES", {
 });
 
 const WEIGHT_LABEL = { external: "kg", bodyweight: "Lastre", assisted: "Ayuda" } as const;
-const COLUMNS = "grid grid-cols-[2.25rem_minmax(0,1fr)_4.25rem_3.25rem_3rem] items-center gap-1";
+// Por debajo de 360 px todas las zonas táctiles miden 44 px de ancho como mínimo
+// (serie 44, anterior 48, reps 44, hecha 44; el peso se queda con el resto, ~52 px a 320 px).
+const COLUMNS =
+  "grid grid-cols-[2.75rem_3rem_minmax(0,1fr)_2.75rem_2.75rem] items-center gap-[3px] min-[360px]:grid-cols-[2.75rem_3.5rem_minmax(0,1fr)_3.5rem_3.5rem] min-[360px]:gap-1";
 
 function targetText(exercise: ExerciseRow) {
   const { targetSets, repsMin, repsMax, targetWeight, targetRir, targetRpe } = exercise;
@@ -54,6 +60,50 @@ function targetText(exercise: ExerciseRow) {
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** La marca anterior en dos líneas (peso y «×reps»): así cabe entera en la columna. */
+function TwoLines({ text }: { text: string }) {
+  const at = text.indexOf("×");
+  if (at < 0) return text;
+  return (
+    <>
+      <span className="block">{text.slice(0, at)}</span>
+      <span className="block">{text.slice(at)}</span>
+    </>
+  );
+}
+
+/** Solo tras un toque aceptado. No desplazar al recuperar una sesión ni al ajustar el tiempo. */
+function revealAfterSet(button: HTMLButtonElement) {
+  const row = button.closest("li");
+  const workout = button.closest("[data-entreno]");
+  if (!row || !workout) return;
+  const start = window.scrollY;
+  const focus = document.activeElement;
+  // El primer descanso se monta tras el primer tick. Esperar solo al pintado inicial.
+  let attempts = 0;
+  const measure = () => {
+    if (!button.isConnected || window.scrollY !== start || document.activeElement !== focus ||
+        button.getAttribute("aria-pressed") !== "true" || !button.getClientRects().length) return;
+    const timer = workout.querySelector("[data-descanso]");
+    if (!timer) {
+      if (++attempts < 5) requestAnimationFrame(measure);
+      return;
+    }
+
+    const next = row.nextElementSibling;
+    // Incluir el aviso provisional de esta serie y la fila siguiente si le toca.
+    const target = next?.matches('[aria-current="true"]') ? next : row;
+    const hidden = target.getBoundingClientRect().bottom - timer.getBoundingClientRect().top;
+    if (hidden <= 0) return;
+    const header = workout.querySelector("header.board");
+    const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+    // Si hay campos extra desplegados, preservar también el botón que se acaba de pulsar.
+    const room = button.getBoundingClientRect().top - top - 8;
+    if (room > 0) window.scrollBy({ top: Math.min(room, hidden + 8), behavior: "instant" });
+  };
+  requestAnimationFrame(measure);
 }
 
 export function ExerciseCard({
@@ -70,7 +120,21 @@ export function ExerciseCard({
   position,
   total,
   onMove,
+  open,
+  onToggle,
+  next,
+  onNext,
+  setDraftIds,
+  hasDrafts,
 }: {
+  setDraftIds: Dispatch<SetStateAction<string[]>>;
+  hasDrafts?: boolean;
+  /** Plegado, la tarjeta sigue montada y solo se oculta: no se pierde nada de lo escrito. */
+  open: boolean;
+  onToggle: () => void;
+  /** El ejercicio que viene después, si lo hay. */
+  next: { name: string } | null;
+  onNext: () => void;
   exercise: ExerciseRow;
   /** Series de esta tarjeta. */
   sets: SetRow[];
@@ -97,6 +161,15 @@ export function ExerciseCard({
   // Lo escrito en las opciones, hasta que se guarda, y cómo estaba al abrirlas.
   const [draft, setDraft] = useState(exercise);
   const [opened, setOpened] = useState(exercise);
+  // Solo cuenta lo que se ha editado aquí, aunque la fila cambie en otro dispositivo.
+  // Cerrar el panel o consultar el historial no resuelve el borrador.
+  const dirty = targetsChanged(draft, opened);
+  useEffect(() => {
+    if (!dirty) return;
+    const id = exercise.id;
+    setDraftIds((ids) => [...ids, id]);
+    return () => setDraftIds((ids) => ids.filter((other) => other !== id));
+  }, [dirty, exercise.id, setDraftIds]);
   const { session } = store.workout;
   const { loadType } = exercise;
   const last = history.sessions[0];
@@ -107,7 +180,7 @@ export function ExerciseCard({
     (a, b) => Number(b.warmup) - Number(a.warmup) || a.position - b.position,
   );
 
-  const toggleDone = (set: SetRow) => {
+  const toggleDone = (set: SetRow, button: HTMLButtonElement) => {
     setHint("");
     if (set.completed) {
       store.saveSet({ ...set, completed: false, completedAt: null, restEndsAt: null });
@@ -124,12 +197,13 @@ export function ExerciseCard({
     prepareSound();
     const now = Date.now();
     const rests = !historyMode && session.status === "active" && exercise.restSeconds > 0;
-    store.saveSet({
+    const accepted = store.saveSet({
       ...set,
       completed: true,
       completedAt: historyMode ? session.endedAt : new Date(now).toISOString(),
       restEndsAt: rests ? new Date(now + exercise.restSeconds * 1000).toISOString() : null,
     });
+    if (accepted && rests) revealAfterSet(button);
   };
 
   const addSet = (warmup: boolean) => {
@@ -153,59 +227,95 @@ export function ExerciseCard({
   /** Cambiar valores; sin repeticiones o sin peso la serie deja de estar hecha. */
   const edit = (set: SetRow, values: Partial<SetRow>) => {
     const next = afterEdit({ ...set, ...values }, loadType);
+    const accepted = store.saveSet(next);
     setHint(
-      set.completed && !next.completed
+      accepted && set.completed && !next.completed
         ? `Falta ${next.reps ? "el peso" : "las repeticiones"}: la serie ya no cuenta como hecha.`
         : "",
     );
-    store.saveSet(next);
   };
 
-  const toggle = (name: "history" | "options") => {
-    if (
-      panel === "options" &&
-      targetsChanged(draft, exercise) &&
-      !window.confirm("¿Cerrar sin guardar? Se perderán los cambios de este ejercicio.")
-    ) {
-      return;
-    }
-    const next = panel === name ? null : name;
-    if (next === "options") {
+  const showOptions = () => {
+    if (!dirty) {
       setDraft(exercise);
       setOpened(exercise);
     }
-    setPanel(next);
+    setPanel("options");
   };
   let number = 0;
+  const progress = exerciseProgress(sets);
+  const current = currentSetId(rows);
+  const bodyId = `cuerpo-${exercise.id}`;
+  const targetId = `objetivo-${exercise.id}`;
 
   return (
     <section aria-label={exercise.name} className="card flex flex-col gap-2 p-3 sm:p-4">
-      <div className="flex items-start gap-1">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg leading-tight font-bold break-words">{exercise.name}</h2>
-          <p className="text-sm text-muted">{targetText(exercise)}</p>
-        </div>
+      {/* Si la palabra más larga del nombre no cabe junto a los botones, estos bajan. */}
+      <div className="flex flex-wrap items-start gap-1">
+        <h2 className="max-w-full flex-1 text-lg leading-tight font-bold">
+          <button
+            type="button"
+            id={`ejercicio-${exercise.id}`}
+            onClick={onToggle}
+            aria-expanded={open}
+            aria-controls={bodyId}
+            aria-describedby={open ? targetId : undefined}
+            className="flex min-h-12 w-full items-center gap-2 text-left"
+          >
+            <span className="min-w-0 flex-1 break-words">{exercise.name}</span>{" "}
+            <span
+              className={`flex shrink-0 items-center gap-1 text-base tabular-nums ${
+                progress.complete ? "text-accent-ink" : "text-muted"
+              }`}
+            >
+              {progress.complete && <Check size={18} strokeWidth={3} />}
+              {progress.done}/{progress.total}
+              <span className="sr-only">{progress.total === 1 ? " serie hecha" : " series hechas"}</span>
+            </span>
+            <ChevronDown
+              aria-hidden
+              size={20}
+              className={`shrink-0 text-muted transition-transform duration-150 motion-reduce:transition-none ${
+                open ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+        </h2>
+        <div hidden={!open} className="ml-auto flex shrink-0 gap-1">
         <button
           type="button"
-          onClick={() => toggle("history")}
-          aria-expanded={panel === "history"}
+          id={`historial-${exercise.id}`}
+          onClick={() => setPanel("history")}
+          aria-haspopup="dialog"
           aria-label={`Historial de ${exercise.name}`}
-          className="btn w-12 shrink-0 px-0 aria-expanded:border-accent aria-expanded:text-accent"
+          className="btn w-12 shrink-0 px-0"
         >
           <HistoryIcon aria-hidden size={20} />
         </button>
         <button
           ref={optionsButton}
           type="button"
-          onClick={() => toggle("options")}
-          aria-expanded={panel === "options"}
+          id={`opciones-${exercise.id}`}
+          onClick={showOptions}
+          aria-haspopup="dialog"
           aria-label={`Opciones de ${exercise.name}`}
-          className="btn w-12 shrink-0 px-0 aria-expanded:border-accent aria-expanded:text-accent"
+          className="btn w-12 shrink-0 px-0"
         >
           <Settings2 aria-hidden size={20} />
         </button>
+        </div>
       </div>
 
+      <div id={bodyId} hidden={!open} className="flex flex-col gap-2">
+      {/* Fuera del botón: dentro, su nombre accesible lo taparía. */}
+      <p id={targetId} className="text-sm leading-snug text-muted">
+        {targetText(exercise)}
+      </p>
+      {dirty && (
+        <button type="button" aria-haspopup="dialog" className="btn text-sm" onClick={showOptions}>
+          Retomar opciones sin guardar
+        </button>
+      )}
       {setup !== null && (
         <MachineSetup
           userId={userId}
@@ -228,7 +338,7 @@ export function ExerciseCard({
         </p>
         {records.map(({ label, mark }) => (
           <p key={label} className="flex items-start gap-1.5">
-            <Trophy aria-hidden size={15} className="mt-0.5 shrink-0 text-accent" />
+            <Trophy aria-hidden size={15} className="mt-0.5 shrink-0 text-gold-ink" />
             <span>
               {label}: <strong>{describeSet(mark, loadType)}</strong>
               {"at" in mark && mark.at ? ` · ${shortDate.format(new Date(mark.at))}` : ""}
@@ -238,35 +348,58 @@ export function ExerciseCard({
         {exercise.notes && <p className="whitespace-pre-line text-muted">Nota: {exercise.notes}</p>}
       </div>
 
-      {panel === "history" && (
-        <>
+      {open && panel === "history" && (
+        <WorkoutPanel
+          title={`Historial de ${exercise.name}`}
+          triggerId={`historial-${exercise.id}`}
+          onClose={() => setPanel(null)}
+        >
           <PastSessions history={history} loadType={loadType} />
-          <Link href={`/ejercicios/${exercise.exerciseId}/evolucion`} className="btn text-sm">
-            <ChartLine aria-hidden size={18} />
-            Ver evolución y récords
-          </Link>
-        </>
+          {hasDrafts ? (
+            <p className="text-sm text-muted">
+              Guarda o descarta las opciones pendientes antes de salir a ver evolución y récords.
+            </p>
+          ) : (
+            <Link href={`/ejercicios/${exercise.exerciseId}/evolucion`} className="btn text-sm">
+              <ChartLine aria-hidden size={18} />
+              Ver evolución y récords
+            </Link>
+          )}
+        </WorkoutPanel>
       )}
-      {panel === "options" && (
+      {open && panel === "options" && (
         <Options
+          dirty={dirty}
+          onClose={() => setPanel(null)}
+          onDiscard={() => {
+            setDraft(opened);
+            setPanel(null);
+          }}
           draft={draft}
           setDraft={setDraft}
           onSave={(next) => {
             // Si cambió en otro sitio mientras se editaba, va sobre la versión que se
             // vio: el servidor avisará en vez de pisarlo.
             const version = targetsChanged(exercise, opened) ? opened.version : exercise.version;
-            store.saveExercise({ ...next, position: exercise.position, version });
+            if (!store.saveExercise({ ...next, position: exercise.position, version })) return;
+            setOpened(next);
             setPanel(null);
           }}
           onRemove={() => store.removeExercise(exercise)}
-          onMove={onMove}
+          onMove={(step) => {
+            // Al mover la tarjeta, el navegador puede retirar su diálogo de la capa modal.
+            setPanel(null);
+            onMove(step);
+            requestAnimationFrame(() => {
+              optionsButton.current?.focus({ preventScroll: true });
+              optionsButton.current?.scrollIntoView({ block: "center" });
+            });
+          }}
           // En el resto de ejercicios, el acceso a la configuración está aquí.
           onAddSetup={
-            setup === "" && !machine
+            setup === "" && !machine && !editingSetup
               ? () => {
-                  // Se cierran las opciones para ver solo el formulario, salvo que
-                  // haya cambios sin guardar en ellas.
-                  if (!targetsChanged(draft, exercise)) setPanel(null);
+                  setPanel(null);
                   setEditingSetup(true);
                 }
               : undefined
@@ -277,14 +410,15 @@ export function ExerciseCard({
         />
       )}
 
-      <div aria-hidden className={`${COLUMNS} text-center text-xs font-semibold text-muted`}>
+      <div aria-hidden className={`${COLUMNS} pl-[3px] text-center min-[360px]:pl-1.5 text-xs font-semibold text-muted`}>
         <span>Serie</span>
         <span>Anterior</span>
         <span>{WEIGHT_LABEL[loadType]}</span>
         <span>Reps</span>
         <span>Hecha</span>
       </div>
-      <ul className="flex flex-col gap-1">
+      {/* Reponer las cifras apuntadas tras un rechazo sin desmontar Opciones. */}
+      <ul key={store.refused} className="flex flex-col gap-1">
         {rows.map((set) => {
           const label = set.warmup ? "C" : String(++number);
           const name = set.warmup ? "calentamiento" : `serie ${label}`;
@@ -295,15 +429,22 @@ export function ExerciseCard({
               ? compareSets({ weight: set.weight, reps: set.reps }, previous, loadType)
               : null;
           return (
-            <li key={set.id} className={`rounded-xl py-0.5 ${set.completed ? "bg-accent/10" : ""}`}>
+            // Hecha: relleno y marca. La que toca: marca lateral. Calentamiento: borde discontinuo.
+            <li
+              key={set.id}
+              aria-current={set.id === current ? "true" : undefined}
+              className={`rounded-xl border-l-[3px] py-1 pl-0 min-[360px]:border-l-4 min-[360px]:pl-0.5 ${
+                set.id === current ? "border-accent-ink" : "border-transparent"
+              } ${set.completed ? "bg-accent-tint" : ""}`}
+            >
               <div className={COLUMNS}>
                 <button
                   type="button"
                   onClick={() => setOpenSet(openSet === set.id ? null : set.id)}
                   aria-expanded={openSet === set.id}
                   aria-label={`Más datos de ${name}`}
-                  className={`h-12 rounded-lg border border-line font-bold aria-expanded:border-accent ${
-                    set.warmup ? "text-muted" : ""
+                  className={`h-14 rounded-lg border text-lg font-bold aria-expanded:border-accent-ink ${
+                    set.warmup ? "border-dashed border-muted text-muted" : "border-line"
                   }`}
                 >
                   {label}
@@ -318,9 +459,9 @@ export function ExerciseCard({
                       ? copyPreviousLabel(previous, loadType, name)
                       : `Sin dato anterior para ${name}`
                   }
-                  className="h-12 min-w-0 rounded-lg text-sm whitespace-nowrap text-muted tabular-nums enabled:underline enabled:decoration-dotted enabled:underline-offset-4"
+                  className="h-14 w-full max-w-28 min-w-0 justify-self-center rounded-lg px-0 text-xs leading-tight whitespace-nowrap text-muted tabular-nums enabled:border enabled:border-dashed enabled:border-line enabled:text-text enabled:active:scale-95 min-[360px]:text-base"
                 >
-                  {previous ? shortSet(previous, loadType) : "—"}
+                  {previous ? <TwoLines text={shortSet(previous, loadType)} /> : "—"}
                 </button>
                 <NumberInput
                   label={`${WEIGHT_LABEL[loadType]} de ${name}`}
@@ -328,8 +469,13 @@ export function ExerciseCard({
                   onValue={(weight) => edit(set, { weight })}
                   hold={(weight) => stillCorrecting(set, { weight }, loadType)}
                   placeholder="—"
+                  big
+                  // Intro en el peso pasa a las repeticiones de la misma serie.
+                  onEnter={() => document.getElementById(`reps-${set.id}`)?.focus()}
                 />
                 <NumberInput
+                  id={`reps-${set.id}`}
+                  big
                   label={`Repeticiones de ${name}`}
                   value={set.reps}
                   onValue={(reps) => edit(set, { reps })}
@@ -339,10 +485,10 @@ export function ExerciseCard({
                 />
                 <button
                   type="button"
-                  onClick={() => toggleDone(set)}
+                  onClick={(event) => toggleDone(set, event.currentTarget)}
                   aria-pressed={set.completed}
                   aria-label={`Completar ${name}`}
-                  className="flex h-12 items-center justify-center rounded-lg border border-field-line text-muted aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-text"
+                  className="flex h-14 items-center justify-center rounded-xl border-2 border-field-line text-muted transition-transform duration-150 active:scale-95 motion-reduce:transition-none aria-pressed:border-accent-ink aria-pressed:bg-accent aria-pressed:text-accent-text"
                 >
                   <Check aria-hidden size={24} strokeWidth={3} />
                 </button>
@@ -351,7 +497,7 @@ export function ExerciseCard({
               {(comparison || record || set.rir !== null || set.rpe !== null) && (
                 <p className="flex flex-wrap gap-x-3 px-1 pt-0.5 text-xs">
                   {record && (
-                    <span role="status" className="flex items-center gap-1 font-bold text-accent">
+                    <span role="status" className="flex items-center gap-1 font-bold text-gold-ink">
                       <Trophy aria-hidden size={13} />
                       {record === "weight"
                         ? loadType === "assisted"
@@ -365,7 +511,7 @@ export function ExerciseCard({
                     <span
                       className={
                         comparison.trend === "up"
-                          ? "text-accent"
+                          ? "text-accent-ink"
                           : comparison.trend === "down"
                             ? "text-danger"
                             : "text-muted"
@@ -416,7 +562,7 @@ export function ExerciseCard({
                         store.removeSet(set);
                       }
                     }}
-                    className="btn self-end text-danger"
+                    className="btn btn-danger self-end"
                   >
                     <Trash2 aria-hidden size={18} />
                     Borrar serie
@@ -441,10 +587,23 @@ export function ExerciseCard({
         <button
           type="button"
           onClick={() => addSet(true)}
-          className="btn px-1 text-sm whitespace-nowrap text-muted min-[360px]:text-base"
+          className="btn btn-quiet px-1 text-sm whitespace-nowrap min-[360px]:text-base"
         >
           + Calentamiento
         </button>
+      </div>
+
+      {next && progress.complete && (
+        <button
+          type="button"
+          onClick={onNext}
+          aria-label={`Siguiente ejercicio: ${next.name}`}
+          className="btn btn-primary"
+        >
+          Siguiente ejercicio
+          <ChevronDown aria-hidden size={20} />
+        </button>
+      )}
       </div>
     </section>
   );
@@ -456,14 +615,14 @@ function PastSessions({ history, loadType }: { history: History; loadType: Exerc
   }
   const marks = [...history.bests].sort((a, b) => b.weight - a.weight);
   return (
-    <div className="flex max-h-80 flex-col gap-3 overflow-y-auto rounded-xl bg-raised p-3 text-sm">
+    <div className="flex flex-col gap-3">
       <div>
-        <h3 className="font-bold">Máximo de repeticiones con cada peso</h3>
+        <h3 className="mb-1 text-sm font-semibold text-muted">Máximo de repeticiones con cada peso</h3>
         <ul className="grid grid-cols-1 gap-x-4 min-[380px]:grid-cols-2">
           {marks.map((mark) => (
-            <li key={mark.weight} className="tabular-nums">
+            <li key={mark.weight} className="text-lg font-semibold tabular-nums">
               {describeSet(mark, loadType)}{" "}
-              <span className="text-muted">· {shortDate.format(new Date(mark.at))}</span>
+              <span className="text-sm font-normal text-muted">· {shortDate.format(new Date(mark.at))}</span>
             </li>
           ))}
         </ul>
@@ -477,7 +636,7 @@ function PastSessions({ history, loadType }: { history: History; loadType: Exerc
             </p>
             <ul>
               {past.sets.map((set, index) => (
-                <li key={index} className="tabular-nums">
+                <li key={index} className="text-lg tabular-nums">
                   {describeSet(set, loadType)}
                   {set.warmup && <span className="text-muted"> · calentamiento</span>}
                   {set.rir !== null && <span className="text-muted"> · RIR {formatNumber(set.rir)}</span>}
@@ -497,6 +656,9 @@ function PastSessions({ history, loadType }: { history: History; loadType: Exerc
 }
 
 function Options({
+  dirty,
+  onClose,
+  onDiscard,
   draft,
   setDraft,
   onSave,
@@ -507,6 +669,9 @@ function Options({
   total,
   setCount,
 }: {
+  dirty: boolean;
+  onClose: () => void;
+  onDiscard: () => void;
   draft: ExerciseRow;
   setDraft: Dispatch<SetStateAction<ExerciseRow>>;
   onSave: (next: ExerciseRow) => void;
@@ -517,7 +682,11 @@ function Options({
   total: number;
   setCount: number;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<"remove" | "discard" | null>(null);
+  const back = () => {
+    setConfirming(null);
+    requestAnimationFrame(() => document.getElementById(`${confirming}-${draft.id}`)?.focus());
+  };
   const field = (
     label: string,
     key: "targetSets" | "repsMin" | "repsMax" | "targetWeight" | "restSeconds" | "targetRir" | "targetRpe",
@@ -539,70 +708,95 @@ function Options({
     draft.repsMin !== null && draft.repsMax !== null && draft.repsMax < draft.repsMin;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-raised p-3">
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" disabled={position === 0} onClick={() => onMove(-1)} className="btn">
-          <ArrowUp aria-hidden size={18} />
-          Subir
-        </button>
-        <button type="button" disabled={position === total - 1} onClick={() => onMove(1)} className="btn">
-          <ArrowDown aria-hidden size={18} />
-          Bajar
-        </button>
-      </div>
-      {onAddSetup && (
-        <button type="button" onClick={onAddSetup} className="btn">
-          Añadir ajuste de la máquina
-        </button>
+    <WorkoutPanel
+      title={confirming === "remove" ? "¿Quitar el ejercicio?" : confirming ? "¿Descartar los cambios?" : `Opciones de ${draft.name}`}
+      triggerId={`opciones-${draft.id}`}
+      onClose={onClose}
+      onBack={confirming ? back : undefined}
+    >
+      {confirming ? (
+        <>
+          <p>{draft.name}</p>
+          {confirming === "remove" && setCount > 0 && (
+            <p className="text-danger">
+              {setCount === 1 ? "Se borrará también su serie." : `Se borrarán también sus ${setCount} series.`}
+            </p>
+          )}
+          {dirty && <p>Se perderán las opciones sin guardar de este ejercicio.</p>}
+          <button type="button" autoFocus onClick={back} className="btn">Volver a opciones</button>
+          <button type="button" onClick={confirming === "remove" ? onRemove : onDiscard} className="btn btn-danger">
+            {confirming === "remove" ? "Sí, quitarlo" : "Sí, descartar cambios"}
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-muted">Estos cambios solo afectan a este entrenamiento, no a tu rutina.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={position === 0} onClick={() => onMove(-1)} className="btn">
+              <ArrowUp aria-hidden size={18} />
+              Subir
+            </button>
+            <button type="button" disabled={position === total - 1} onClick={() => onMove(1)} className="btn">
+              <ArrowDown aria-hidden size={18} />
+              Bajar
+            </button>
+          </div>
+          {onAddSetup && (
+            <button type="button" onClick={onAddSetup} className="btn">
+              Añadir ajuste de la máquina
+            </button>
+          )}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {field("Series objetivo", "targetSets", { whole: true, min: 1, max: 20 })}
+            {field("Descanso (s)", "restSeconds", { whole: true, max: 3600 })}
+            {field("Reps mínimas", "repsMin", { whole: true, min: 1, max: 1000 })}
+            {field("Reps máximas", "repsMax", { whole: true, min: 1, max: 1000 })}
+            {field("Peso objetivo (kg)", "targetWeight", { max: 1000 })}
+            {field("RIR objetivo", "targetRir", { max: 10 })}
+            {field("RPE objetivo", "targetRpe", { min: 1, max: 10 })}
+          </div>
+          <label className="flex flex-col gap-1 text-xs font-semibold">
+            Notas de este ejercicio
+            <textarea
+              value={draft.notes}
+              maxLength={2000}
+              rows={2}
+              onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))}
+              className="input font-normal"
+            />
+          </label>
+          {invalid && (
+            <p role="alert" className="text-sm text-danger">
+              Las repeticiones máximas no pueden ser menos que las mínimas.
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={invalid}
+            onClick={() => onSave(draft)}
+            className="btn btn-primary"
+          >
+            Guardar cambios
+          </button>
+          {dirty && (
+            <>
+              <p className="text-sm text-muted">Puedes cerrar y retomar el borrador aquí. Guárdalo antes de salir o recargar.</p>
+              <button id={`discard-${draft.id}`} type="button" className="btn btn-quiet" onClick={() => setConfirming("discard")}>
+                Descartar cambios
+              </button>
+            </>
+          )}
+          <button
+            id={`remove-${draft.id}`}
+            type="button"
+            onClick={() => setConfirming("remove")}
+            className="btn btn-danger"
+          >
+            <Trash2 aria-hidden size={18} />
+            Quitar del entrenamiento
+          </button>
+        </>
       )}
-      <p className="text-xs text-muted">Estos cambios solo afectan a este entrenamiento, no a tu rutina.</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {field("Series objetivo", "targetSets", { whole: true, min: 1, max: 20 })}
-        {field("Descanso (s)", "restSeconds", { whole: true, max: 3600 })}
-        {field("Reps mínimas", "repsMin", { whole: true, min: 1, max: 1000 })}
-        {field("Reps máximas", "repsMax", { whole: true, min: 1, max: 1000 })}
-        {field("Peso objetivo (kg)", "targetWeight", { max: 1000 })}
-        {field("RIR objetivo", "targetRir", { max: 10 })}
-        {field("RPE objetivo", "targetRpe", { min: 1, max: 10 })}
-      </div>
-      <label className="flex flex-col gap-1 text-xs font-semibold">
-        Notas de este ejercicio
-        <textarea
-          value={draft.notes}
-          maxLength={2000}
-          rows={2}
-          onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))}
-          className="input font-normal"
-        />
-      </label>
-      {invalid && (
-        <p role="alert" className="text-sm text-danger">
-          Las repeticiones máximas no pueden ser menos que las mínimas.
-        </p>
-      )}
-      <button
-        type="button"
-        disabled={invalid}
-        onClick={() => onSave(draft)}
-        className="btn btn-primary"
-      >
-        Guardar cambios
-      </button>
-      <button
-        type="button"
-        onClick={() => (confirming ? onRemove() : setConfirming(true))}
-        className="btn text-danger"
-      >
-        <Trash2 aria-hidden size={18} />
-        {confirming ? "Pulsa otra vez para quitarlo" : "Quitar del entrenamiento"}
-      </button>
-      {confirming && setCount > 0 && (
-        <p role="alert" className="text-sm text-danger">
-          {setCount === 1
-            ? "Se borrará también su serie."
-            : `Se borrarán también sus ${setCount} series.`}
-        </p>
-      )}
-    </div>
+    </WorkoutPanel>
   );
 }
