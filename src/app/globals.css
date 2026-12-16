@@ -244,11 +244,18 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
 .series {
   display: flex;
   align-items: flex-end;
-  /* Todos los huecos juntos no pasan del 40 % del ancho, haya las series que haya. */
-  gap: min(3px, calc(40% / var(--series-n, 1)));
+  /* Un bloque por ejercicio: entre bloques, un hueco claro. */
+  gap: min(0.625rem, calc(30% / var(--series-n, 1)));
   height: 1.25rem;
 }
-.series > span {
+.series-group {
+  display: flex;
+  flex-basis: 0;
+  min-width: 0;
+  align-items: flex-end;
+  gap: min(2px, calc(20% / var(--series-n, 1)));
+}
+.series-group > span {
   position: relative;
   flex: 1;
   height: 0.75rem;
@@ -257,7 +264,7 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
   border-radius: 2px;
   background: var(--color-board-off);
 }
-.series > span::after {
+.series-group > span::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -266,22 +273,19 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
   transform-origin: bottom;
   transition: transform 160ms var(--ease-out);
 }
-.series > span[data-hecha]::after {
+.series-group > span[data-hecha]::after {
   transform: scaleY(1);
 }
-.series > span[data-record] {
+.series-group > span[data-record] {
   height: 1.25rem;
 }
-.series > span[data-record]::after {
+.series-group > span[data-record]::after {
   background: var(--color-gold);
   transform: scaleY(1);
   transition-duration: 400ms;
 }
-.series > span[data-hueco] {
-  margin-left: min(0.25rem, calc(20% / var(--series-n, 1)));
-}
 @media (prefers-reduced-motion: reduce) {
-  .series > span::after {
+  .series-group > span::after {
     transition: none;
   }
 }

@@ -269,7 +269,21 @@ export function ExerciseCard({
               }`}
             >
               {progress.complete && <Check size={18} strokeWidth={3} />}
-              {progress.done}/{progress.total}
+              {progress.total <= 6 ? (
+                <span aria-hidden className="flex gap-1">
+                  {Array.from({ length: progress.total }, (_, i) => (
+                    <span
+                      key={i}
+                      className={`size-2.5 rounded-full border-2 ${
+                        i < progress.done ? "border-accent-ink bg-accent-ink" : "border-current"
+                      }`}
+                    />
+                  ))}
+                </span>
+              ) : (
+                <span aria-hidden>{progress.done}/{progress.total}</span>
+              )}
+              <span className="sr-only">{progress.done}/{progress.total}</span>
               <span className="sr-only">{progress.total === 1 ? " serie hecha" : " series hechas"}</span>
             </span>
             <ChevronDown

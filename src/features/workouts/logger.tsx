@@ -398,6 +398,10 @@ function OpenWorkout({
           {progress.total > 0 && (
             <p aria-hidden className="text-sm text-board-muted">
               <strong className="font-bold text-board-text">
+                {progress.exercises.filter((e) => e.complete).length} de {progress.exercises.length}
+              </strong>{" "}
+              {progress.exercises.length === 1 ? "ejercicio" : "ejercicios"} ·{" "}
+              <strong className="font-bold text-board-text">
                 {progress.done} de {progress.total}
               </strong>{" "}
               {progress.total === 1 ? "serie" : "series"}

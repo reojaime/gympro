@@ -78,10 +78,24 @@ describe("barra de series", () => {
   it("el texto alternativo cuenta las series, en singular y en plural", () => {
     const exercises = [row("a", 0)];
     expect(seriesProgress(exercises, [], noHistory).label).toBe("Todavía no hay series");
-    expect(seriesProgress(exercises, [done("a1", "a", 0)], noHistory).label).toBe("1 de 1 serie hecha");
+    expect(seriesProgress(exercises, [done("a1", "a", 0)], noHistory).label).toBe("1 de 1 ejercicio hecho, 1 de 1 serie hecha");
     expect(
       seriesProgress(exercises, [done("a1", "a", 0), set("a2", "a", 1), set("a3", "a", 2)], noHistory).label,
-    ).toBe("1 de 3 series hechas");
+    ).toBe("0 de 1 ejercicio hecho, 1 de 3 series hechas");
+  });
+
+  it("agrupa las series por ejercicio y cuenta los ejercicios completos", () => {
+    const exercises = [row("a", 0), row("b", 1)];
+    const sets = [
+      done("a1", "a", 0), done("a2", "a", 1),
+      done("b1", "b", 0), set("b2", "b", 1), set("b3", "b", 2),
+    ];
+    const { exercises: spans, label } = seriesProgress(exercises, sets, noHistory);
+    expect(spans).toEqual([
+      { id: "a", done: 2, total: 2, complete: true },
+      { id: "b", done: 1, total: 3, complete: false },
+    ]);
+    expect(label).toBe("1 de 2 ejercicios hechos, 3 de 5 series hechas");
   });
 
   it("marca como récord la serie que bate el historial y lo dice en el texto", () => {
@@ -93,7 +107,7 @@ describe("barra de series", () => {
     const progress = seriesProgress([row("a", 0)], sets, past);
     expect(progress.segments.map((s) => s.record)).toEqual([true, false]);
     expect(progress.records).toBe(1);
-    expect(progress.label).toBe("2 de 2 series hechas, 1 récord");
+    expect(progress.label).toBe("1 de 1 ejercicio hecho, 2 de 2 series hechas, 1 récord");
   });
 
   it("una serie sin hacer nunca es récord", () => {
