@@ -368,13 +368,13 @@ function OpenWorkout({
     <PanelNotice value={notice}>
     <div data-entreno className="mx-auto flex w-full max-w-3xl flex-col gap-3 pb-20">
       {/* El marcador: nombre, tiempo, avance por series y estado real del guardado. */}
-      <header ref={measureBoard} className="board sticky top-0 z-[5] -mx-4 flex flex-col gap-2 rounded-b-2xl px-4 pt-3 pb-2 md:top-2 md:mx-0 md:rounded-2xl">
+      <header ref={measureBoard} className="board sticky top-0 z-[5] -mx-4 flex flex-col gap-1.5 rounded-b-2xl px-4 pt-2 pb-1.5 md:top-2 md:mx-0 md:rounded-2xl">
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-board-muted">
               {historyMode ? "Corrigiendo un entrenamiento" : paused ? "En pausa" : "Entrenando"}
             </p>
-            <h1 title={session.name} className="line-clamp-2 text-2xl leading-tight font-bold break-words">
+            <h1 title={session.name} className="line-clamp-2 text-xl leading-tight font-bold break-words">
               {session.name}
             </h1>
           </div>
@@ -669,7 +669,7 @@ function Elapsed({ session }: { session: Session }) {
   return (
     <p
       aria-label="Tiempo entrenado"
-      className="flex h-12 items-center text-[2rem] leading-none font-bold tabular-nums min-[26rem]:text-[2.75rem]"
+      className="flex h-12 items-center text-[1.75rem] leading-none font-bold tabular-nums min-[26rem]:text-[2.25rem]"
     >
       {now === null ? "--:--" : clock(elapsedSeconds(session, now))}
     </p>

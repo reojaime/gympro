@@ -249,10 +249,10 @@ export function ExerciseCard({
   const targetId = `objetivo-${exercise.id}`;
 
   return (
-    <section aria-label={exercise.name} className="card flex flex-col gap-2 p-3 sm:p-4">
+    <section aria-label={exercise.name} className="card flex flex-col gap-1.5 p-2.5 sm:p-4">
       {/* Si la palabra más larga del nombre no cabe junto a los botones, estos bajan. */}
       <div className="flex flex-wrap items-start gap-1">
-        <h2 className="max-w-full flex-1 text-lg leading-tight font-bold">
+        <h2 className="max-w-full flex-1 text-[1.2rem] leading-tight font-bold">
           <button
             type="button"
             id={`ejercicio-${exercise.id}`}
@@ -418,7 +418,7 @@ export function ExerciseCard({
         <span>Hecha</span>
       </div>
       {/* Reponer las cifras apuntadas tras un rechazo sin desmontar Opciones. */}
-      <ul key={store.refused} className="flex flex-col gap-1">
+      <ul key={store.refused} className="flex flex-col gap-0.5">
         {rows.map((set) => {
           const label = set.warmup ? "C" : String(++number);
           const name = set.warmup ? "calentamiento" : `serie ${label}`;
@@ -433,7 +433,7 @@ export function ExerciseCard({
             <li
               key={set.id}
               aria-current={set.id === current ? "true" : undefined}
-              className={`rounded-xl border-l-[3px] py-1 pl-0 min-[360px]:border-l-4 min-[360px]:pl-0.5 ${
+              className={`rounded-xl border-l-[3px] py-0.5 pl-0 min-[360px]:border-l-4 min-[360px]:pl-0.5 ${
                 set.id === current ? "border-accent-ink" : "border-transparent"
               } ${set.completed ? "bg-accent-tint" : ""}`}
             >
@@ -443,7 +443,7 @@ export function ExerciseCard({
                   onClick={() => setOpenSet(openSet === set.id ? null : set.id)}
                   aria-expanded={openSet === set.id}
                   aria-label={`Más datos de ${name}`}
-                  className={`h-14 rounded-lg border text-lg font-bold aria-expanded:border-accent-ink ${
+                  className={`h-11 rounded-lg border text-base font-bold aria-expanded:border-accent-ink ${
                     set.warmup ? "border-dashed border-muted text-muted" : "border-line"
                   }`}
                 >
@@ -459,7 +459,7 @@ export function ExerciseCard({
                       ? copyPreviousLabel(previous, loadType, name)
                       : `Sin dato anterior para ${name}`
                   }
-                  className="h-14 w-full max-w-28 min-w-0 justify-self-center rounded-lg px-0 text-xs leading-tight whitespace-nowrap text-muted tabular-nums enabled:border enabled:border-dashed enabled:border-line enabled:text-text enabled:active:scale-95 min-[360px]:text-base"
+                  className="h-11 w-full max-w-28 min-w-0 justify-self-center rounded-lg px-0 text-xs leading-tight whitespace-nowrap text-muted tabular-nums enabled:border enabled:border-dashed enabled:border-line enabled:text-text enabled:active:scale-95 min-[360px]:text-sm"
                 >
                   {previous ? <TwoLines text={shortSet(previous, loadType)} /> : "—"}
                 </button>
@@ -488,7 +488,7 @@ export function ExerciseCard({
                   onClick={(event) => toggleDone(set, event.currentTarget)}
                   aria-pressed={set.completed}
                   aria-label={`Completar ${name}`}
-                  className="flex h-14 items-center justify-center rounded-xl border-2 border-field-line text-muted transition-transform duration-150 active:scale-95 motion-reduce:transition-none aria-pressed:border-accent-ink aria-pressed:bg-accent aria-pressed:text-accent-text"
+                  className="flex h-11 items-center justify-center rounded-xl border-2 border-field-line text-muted transition-transform duration-150 active:scale-95 motion-reduce:transition-none aria-pressed:border-accent-ink aria-pressed:bg-accent aria-pressed:text-accent-text"
                 >
                   <Check aria-hidden size={24} strokeWidth={3} />
                 </button>

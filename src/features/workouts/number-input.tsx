@@ -80,7 +80,7 @@ export function NumberInput({
         inputMode={whole ? "numeric" : "decimal"}
         autoComplete="off"
         // Mantener visibles los tres decimales en filas estrechas sin reducir la zona táctil.
-        style={big && text.length >= 6 ? { paddingInline: 2, fontSize: "1.125rem" } : undefined}
+        style={big && text.length >= 6 ? { paddingInline: 2, fontSize: "1rem" } : undefined}
         enterKeyHint={onEnter ? "next" : "done"}
         id={id}
         aria-label={label}
@@ -114,7 +114,7 @@ export function NumberInput({
           setProblem("");
         }}
         className={`input min-w-0 px-1 text-center font-semibold tabular-nums aria-invalid:border-danger ${
-          big ? "h-14 text-xl min-[360px]:text-2xl" : "text-lg"
+          big ? "h-11 text-lg min-[360px]:text-xl" : "text-lg"
         } ${className}`}
       />
       {problem && (

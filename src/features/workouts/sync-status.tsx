@@ -84,7 +84,7 @@ export function SyncStatus({ store }: { store: WorkoutStore }) {
       </div>
 
       {state === "offline" && pending > 0 && storageOk && (
-        <p className="text-sm text-muted">
+        <p className="sr-only">
           Sigue entrenando: queda guardado en este dispositivo y se enviará al volver la conexión.
           No cierres sesión ni borres los datos del navegador.
         </p>
