@@ -238,8 +238,8 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
 }
 
 /*
- * Barra de series: una por ejercicio, llena según sus series hechas. Lima = avance;
- * dorado = récord. El color nunca va solo: el texto alternativo lo cuenta.
+ * Barra de series: una por ejercicio, verde (lima) si tiene al menos una serie hecha.
+ * El récord no cambia el color: el texto alternativo lo cuenta.
  */
 .series {
   display: flex;
@@ -263,10 +263,6 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
   width: var(--fill, 0%);
   background: var(--color-accent);
   transition: width 160ms var(--ease-out);
-}
-.series-bar[data-record]::after {
-  background: var(--color-gold);
-  transition-duration: 400ms;
 }
 @media (prefers-reduced-motion: reduce) {
   .series-bar::after {
