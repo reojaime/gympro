@@ -238,8 +238,9 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
 }
 
 /*
- * Barra de series: una por ejercicio, verde (lima) si tiene al menos una serie hecha.
- * El récord no cambia el color: el texto alternativo lo cuenta.
+ * Barra de series: una por ejercicio. Verde (lima) con todas sus series hechas, amarilla
+ * con alguna hecha, apagada sin ninguna. El récord no cambia el color: lo cuenta el texto
+ * alternativo.
  */
 .series {
   display: flex;
@@ -263,6 +264,9 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
   width: var(--fill, 0%);
   background: var(--color-accent);
   transition: width 160ms var(--ease-out);
+}
+.series-bar[data-parcial]::after {
+  background: #facc15;
 }
 @media (prefers-reduced-motion: reduce) {
   .series-bar::after {

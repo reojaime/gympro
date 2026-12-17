@@ -67,7 +67,7 @@ export type ExerciseSpan = {
   total: number;
   records: number;
   complete: boolean;
-  /** Al menos una serie hecha: el ejercicio cuenta como hecho en la barra. */
+  /** Al menos una serie hecha: la barra del ejercicio se enciende (amarilla si faltan series). */
   touched: boolean;
 };
 
@@ -132,7 +132,7 @@ export function seriesProgress(
   const done = segments.filter((s) => s.done).length;
   const total = segments.length;
   const records = segments.filter((s) => s.record).length;
-  const finished = spans.filter((s) => s.touched).length;
+  const finished = spans.filter((s) => s.complete).length;
   const label =
     total === 0
       ? "Todavía no hay series"
