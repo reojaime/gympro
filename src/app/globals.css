@@ -239,13 +239,13 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
 
 /*
  * Barra de series: una por ejercicio, llena según sus series hechas. Lima = avance;
- * dorado y más alto = récord. El color nunca va solo: el texto alternativo lo cuenta.
+ * dorado = récord. El color nunca va solo: el texto alternativo lo cuenta.
  */
 .series {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: min(0.625rem, calc(30% / var(--series-n, 1)));
-  height: 1.25rem;
+  height: 0.75rem;
 }
 .series-bar {
   position: relative;
@@ -263,9 +263,6 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
   width: var(--fill, 0%);
   background: var(--color-accent);
   transition: width 160ms var(--ease-out);
-}
-.series-bar[data-record] {
-  height: 1.25rem;
 }
 .series-bar[data-record]::after {
   background: var(--color-gold);
