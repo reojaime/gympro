@@ -564,7 +564,12 @@ function merge(base: Change[], disk: ReturnType<typeof parse>, mine: Change[]) {
     return changed.size ? mine.map((c) => changed.get(c.op) ?? c) : mine;
   }
 
-  const keepDisk = (c: Change) => !before.has(c.op) || changed.has(c.op);
+  // Una entrada que aquí ya se resolvió no vuelve porque otra instancia solo la marcara
+  // como enviada; sí vuelve si cambió de verdad (por ejemplo, con un conflicto).
+  const withoutMark = (c: Change) => JSON.stringify({ ...c, sent: undefined });
+  const keepDisk = (c: Change) =>
+    !before.has(c.op) ||
+    (changed.has(c.op) && withoutMark(before.get(c.op)!) !== withoutMark(c));
   const there = new Set(ops(disk.entries));
   const foreign = disk.entries.filter((c) => !here.has(c.op) && keepDisk(c));
   // Con datos ilegibles, que falte no demuestra que se resolviera.

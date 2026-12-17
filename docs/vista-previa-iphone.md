@@ -32,3 +32,12 @@ Si alguna falla, el vuelta atrás exige vaciar primero la cola desde la versión
 
 ## Vuelta atrás
 Vercel → Deployments → Instant Rollback (solo a la inmediatamente anterior en el plan gratuito). Etiqueta de respaldo en `ce97d72`. La base de datos no cambia: esta candidata no trae migraciones.
+
+## Vuelta atrás segura (hallazgo de la auditoría del 17-12-2026)
+**Reproducido.** La cola nueva puede guardar dos entradas de una misma fila (una ya enviada sin respuesta y otra posterior). Si la versión anterior (`3a20c9b`) edita una tercera vez esa fila antes de vaciar la cola, la deja en el orden «tercera → segunda»: el servidor termina con el valor más antiguo. Leer y enviar sin editar sí es seguro (pruebas A–F).
+
+**Solución elegida: procedimiento, sin tocar código.** La versión anterior vacía la cola sola al abrirse con conexión, en el orden guardado. El riesgo solo existe si alguien **edita** antes de que acabe de vaciarse.
+1. **Antes de publicar y antes de volver atrás:** en los dos móviles, «Guardado en la nube» y ningún «cambio pendiente». Si alguno tiene pendientes, abrir la app con conexión en la versión actual y esperar a que se vacíe.
+2. **Volver atrás con pendientes (urgencia):** hacer el Instant Rollback, y en cada móvil abrir la app **con conexión sin tocar ningún campo** hasta ver «Guardado en la nube». Solo entonces apuntar.
+3. Si un móvil estuvo sin conexión con varias ediciones de una misma fila, no editar esa fila en la versión anterior hasta que se vacíe.
+4. Preferir **corregir hacia delante** (nuevo commit) antes que volver a `3a20c9b` si hay pendientes que no se han podido vaciar.

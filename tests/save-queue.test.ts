@@ -524,6 +524,30 @@ describe("leer no es adivinar (P1, P2, P3)", () => {
     expect(ops(loadQueue("res", "s", storage))).toEqual(["n"]);
   });
 
+  it("lo confirmado aquí no reaparece porque otra instancia lo marque como enviado", () => {
+    const { data, fail, storage } = box();
+    saveQueue("res2", "s", [change("a")], storage);
+    fail.write = () => true;
+    saveQueue("res2", "s", [change("a"), notes("n", "nuevas", "")], storage);
+    // El servidor confirmó «a»: aquí se quita, aunque el disco no deje escribir.
+    saveQueue("res2", "s", [notes("n", "nuevas", "")], storage);
+    fail.write = null;
+    // Otra instancia, que aún la tenía, la marca como enviada.
+    data.set(key("res2"), JSON.stringify([change("a", { sent: true })]));
+    expect(ops(loadQueue("res2", "s", storage))).toEqual(["n"]);
+  });
+
+  it("un conflicto que otra instancia recibió sobre algo ya resuelto aquí sí se conserva", () => {
+    const { data, fail, storage } = box();
+    saveQueue("res3", "s", [change("a")], storage);
+    fail.write = () => true;
+    saveQueue("res3", "s", [change("a"), notes("n", "nuevas", "")], storage);
+    saveQueue("res3", "s", [notes("n", "nuevas", "")], storage);
+    fail.write = null;
+    data.set(key("res3"), JSON.stringify([change("a", { sent: true, conflict: "changed" })]));
+    expect(ops(loadQueue("res3", "s", storage))).toEqual(["a", "n"]);
+  });
+
   it("no se escribe encima de cambios guardados que esta página nunca ha visto", () => {
     const { data, storage } = box();
     data.set(key("nv"), JSON.stringify([notes("n", "guardadas", "")]));

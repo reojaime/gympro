@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { rememberScroll, restoreScrollSoon } from "./keyboard-scroll";
 import { formatNumber, parseNumber, typedNumber } from "./records";
 
 /**
@@ -8,24 +9,17 @@ import { formatNumber, parseNumber, typedNumber } from "./records";
  * por el teclado, por la cabecera fija o por el descanso, se desplaza lo justo para verlo.
  * En el ordenador (puntero fino) no hace nada.
  */
-// Posición de la página antes de abrir el teclado: al cerrarlo se vuelve a ella.
-let scrollOrigin: number | null = null;
-
 function editing() {
   const active = document.activeElement;
-  return active instanceof HTMLInputElement && active.type !== "checkbox" ||
-    active instanceof HTMLTextAreaElement;
+  return (
+    (active instanceof HTMLInputElement && active.type !== "checkbox") ||
+    active instanceof HTMLTextAreaElement
+  );
 }
 
 function restoreScroll() {
   if (!window.matchMedia("(pointer: coarse)").matches) return;
-  window.setTimeout(() => {
-    // Si se pasa a otro campo, el teclado sigue abierto: se conserva el origen.
-    if (editing() || scrollOrigin === null) return;
-    const origin = scrollOrigin;
-    scrollOrigin = null;
-    if (Math.abs(window.scrollY - origin) > 2) window.scrollTo({ top: origin, behavior: "auto" });
-  }, 250);
+  restoreScrollSoon(window, editing);
 }
 
 function keepVisible(field: HTMLElement) {
@@ -112,7 +106,7 @@ export function NumberInput({
           setBefore(value);
           setProblem("");
           event.target.select();
-          if (scrollOrigin === null) scrollOrigin = window.scrollY;
+          rememberScroll(window);
           keepVisible(event.target);
         }}
         onKeyDown={(event) => {

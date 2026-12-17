@@ -30,6 +30,7 @@ import {
   targetsChanged,
 } from "./records";
 import { currentSetId, exerciseProgress } from "./progress";
+import { dropScroll } from "./keyboard-scroll";
 import { prepareSound } from "./rest-timer";
 import type { ExerciseRow, History, SetRow } from "./types";
 import type { WorkoutStore } from "./use-workout";
@@ -76,6 +77,8 @@ function TwoLines({ text }: { text: string }) {
 
 /** Solo tras un toque aceptado. No desplazar al recuperar una sesión ni al ajustar el tiempo. */
 function revealAfterSet(button: HTMLButtonElement) {
+  // Este desplazamiento manda: la vuelta al origen tras cerrar el teclado no lo deshace.
+  dropScroll();
   const row = button.closest("li");
   const workout = button.closest("[data-entreno]");
   if (!row || !workout) return;
