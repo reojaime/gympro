@@ -17,9 +17,14 @@ function editing() {
   );
 }
 
+/** Desplazamiento suave, salvo para quien pide menos movimiento. */
+function gentle(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 function restoreScroll() {
   if (!window.matchMedia("(pointer: coarse)").matches) return;
-  restoreScrollSoon(window, editing);
+  restoreScrollSoon(window, editing, gentle());
 }
 
 function keepVisible(field: HTMLElement) {
@@ -31,8 +36,8 @@ function keepVisible(field: HTMLElement) {
     const header = document.querySelector("header.board")?.getBoundingClientRect().bottom ?? 0;
     const rect = field.getBoundingClientRect();
     const margin = 96; // la barra de descanso y un respiro
-    if (rect.top < header + 8) window.scrollBy({ top: rect.top - header - 16 });
-    else if (rect.bottom > height - margin) window.scrollBy({ top: rect.bottom - height + margin });
+    if (rect.top < header + 8) window.scrollBy({ top: rect.top - header - 16, behavior: gentle() });
+    else if (rect.bottom > height - margin) window.scrollBy({ top: rect.bottom - height + margin, behavior: gentle() });
   }, 300);
 }
 

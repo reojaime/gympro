@@ -217,7 +217,7 @@ html[data-theme="light"] [role="status"].text-accent:not(.board *) {
   /* Al soltar el campo, la cabecera tarda en volver: si volviera al instante, taparía
      lo que se está tocando antes de que llegue el clic. */
   [data-entreno] > header.board {
-    transition: top 0s linear 0.4s;
+    transition: top 0.2s ease-out 0.4s;
   }
   [data-entreno]:has(input:not([type="checkbox"]):focus, textarea:focus) > header.board {
     top: calc(-1 * var(--board-tuck, 0px));

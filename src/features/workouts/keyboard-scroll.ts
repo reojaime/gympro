@@ -2,7 +2,10 @@
 // Si entretanto se hizo un desplazamiento a propósito (p. ej. subir la fila siguiente tras
 // marcar una serie), ese manda y no se deshace.
 
-export type Page = { scrollY: number; scrollTo(options: { top: number }): void };
+export type Page = {
+  scrollY: number;
+  scrollTo(options: { top: number; behavior?: ScrollBehavior }): void;
+};
 
 /** Posición de la página antes de abrir el teclado. */
 let origin: number | null = null;
@@ -20,12 +23,16 @@ export function dropScroll() {
 }
 
 /** Al soltar un campo: si el teclado se cierra de verdad, volver al origen. */
-export function restoreScrollSoon(page: Page, editing: () => boolean) {
+export function restoreScrollSoon(
+  page: Page,
+  editing: () => boolean,
+  behavior: ScrollBehavior = "auto",
+) {
   setTimeout(() => {
     // Si se pasa a otro campo, el teclado sigue abierto: se conserva el origen.
     if (editing() || origin === null) return;
     const to = origin;
     origin = null;
-    if (Math.abs(page.scrollY - to) > 2) page.scrollTo({ top: to });
+    if (Math.abs(page.scrollY - to) > 2) page.scrollTo({ top: to, behavior });
   }, RESTORE_AFTER_MS);
 }
