@@ -1,3 +1,74 @@
+# Cronómetro de descanso: doble toque y pausa · 2026-12-24
+
+**Fase / tarea:** correcciones T-01, T-02 y Q-01 de la auditoría integral.
+**Rama y commits:** `claude/cronometro`, desde `6f2b603`: `4ab1f25` (arreglo) y `6c464b0` (pruebas en navegador). En `main` y publicado el 2026-12-24 con autorización del propietario.
+**Estado:** sin auditoría independiente. El propietario pidió no usar agentes externos en este encargo. **La fase no se cierra hasta hacerla.**
+
+## Objetivo
+Que cada serie marcada conserve su descanso, y que en pausa se vea por qué no empieza.
+
+## Causa
+- **T-01.** «Saltar» aparece en la misma columna que «Hecha», y las filas pueden subir justo después de marcar. Un segundo toque sin querer saltaba el descanso, desmarcaba la serie o marcaba la siguiente. Dos toques en «Saltar» marcaban la fila de detrás.
+- **T-02.** En pausa no se crea descanso, y el único aviso estaba arriba, fuera de la vista.
+
+Está reproducido en Chromium. Que fuera la causa de lo observado en el iPhone del propietario es la explicación con más respaldo, no un hecho demostrado.
+
+## Cambios
+| Archivo | Cambio |
+|---|---|
+| `src/features/workouts/repeat-tap.ts` (nuevo) | Reconoce el toque repetido: durante 600 ms ignora otro toque en el mismo botón, a menos de 30 px del primero o en «Saltar» |
+| `src/features/workouts/logger.tsx` | Aplica el filtro a la pantalla del entrenamiento y muestra la franja de pausa en lugar de la tarjeta de arriba |
+| `src/features/workouts/rest-timer.tsx` | Franja `PauseBar`, en el sitio del cronómetro, con «Reanudar» y el error si no se puede |
+| `src/features/workouts/exercise-card.tsx` | Una línea: identifica el botón «Hecha» |
+| `tests/repeat-tap.test.ts` (nuevo) | 7 pruebas del filtro |
+| `tests/browser/` (nuevo) | 19 pruebas con toques de dedo simulados sobre la pantalla real, con datos inventados |
+
+Sin cambios en base de datos, cola de guardado, acceso, service worker ni dependencias.
+
+## Decisiones
+- El primer toque actúa al instante. Solo se filtra el segundo, y solo si el primero fue en «Hecha», «Saltar» o «Reanudar».
+- **En pausa se pueden seguir marcando series.** Reanudar necesita conexión, y bloquearlas impediría apuntar sin cobertura.
+- No se ha tocado `visualViewport` ni el posicionamiento: no había pruebas de que hiciera falta.
+- Las pruebas de navegador usan el Chrome o Edge instalado y el Vite que trae Vitest, sin dependencias nuevas.
+
+## Comprobaciones
+| Comprobación | Resultado |
+|---|---|
+| Pruebas de navegador con el código sin corregir | Fallan 12 de 19, por el motivo esperado |
+| Las mismas con el arreglo | 19 de 19 |
+| `npm run check` | Lint, tipos, 907/907 pruebas en 38 archivos, ninguna omitida, y compilación correcta |
+| App compilada con el SQL de las migraciones en PGlite, en local | 10/10: doble toque, guardado único, recarga, «Saltar», pausa, reanudar y desmarcar |
+| Campo enfocado, antes y después, en Chromium | Con un toque, misma posición del cronómetro. Sin teclado real |
+| Aspecto del aviso a 393 px, y a 320 px en claro con error | Sin desplazamiento horizontal |
+| iPhone, antes de publicar | Siete pasos correctos, según el propietario: doble toque, saltar, desmarcar, teclado abierto, pausa, reanudar y bloqueo de 20 segundos |
+| Web publicada, sin iniciar sesión | Sirve el código nuevo; `/login`, `/sin-conexion`, el manifiesto y `sw.js` responden 200 |
+| Cuentas reales, después de publicar | Historial y rutinas correctos en los dos móviles, según el propietario |
+
+## Pruebas que no se ejecutaron
+- Sonido al terminar el descanso y uso sin conexión en el iPhone. Sin conexión solo está probado en Chromium.
+- `npm run copia` y `npm run verify:*`: trabajan contra el Supabase real y no estaban autorizados. No había migraciones.
+- El panel de Vercel no se consultó. La publicación se comprobó en la propia web.
+
+## Riesgos pendientes
+- «Saltar» pulsado a propósito menos de 0,6 s después de marcar se ignora, y hay que repetirlo.
+- Si el teclado mueve las filas entre los dos toques, el segundo podría caer en otra fila sin que se reconozca como repetido. En la misma serie y en «Saltar» sí se reconoce.
+- Si falla «Reanudar», la franja crece y puede tapar unos 23 px de «Cancelar entrenamiento» al final de la página.
+- Sin Chrome ni Edge, las 19 pruebas de navegador se omiten, y Vitest lo indica.
+- Siguen abiertos S-01 a S-07 ([PROGRESS.md](PROGRESS.md)).
+
+## Volver atrás
+Vercel → `gympro` → **Deployments** → **Instant Rollback**. La versión anterior es `6f2b603`, que tiene la misma cola de guardado y la misma base de datos, así que no le afecta S-02. Ese riesgo solo existe al volver a `3a20c9b`.
+
+## Tareas manuales del propietario
+1. Comprobar en el iPhone el sonido al terminar el descanso y un entrenamiento sin conexión.
+2. Decidir qué se hace con los siete archivos del diagnóstico en `codex/cierre-f`.
+3. Autorizar la auditoría independiente.
+
+## Siguiente paso propuesto
+Auditoría independiente, en solo lectura, de `git diff 6f2b603 6c464b0`. Conviene revisar el filtro de toques, que no oculte pulsaciones voluntarias y la franja de pausa sin conexión.
+
+---
+
 # Avance local · 2026-12-15
 
 El [relevo de cierre F](docs/cierre-f.md) recoge también las huellas del parche de cola recibido. Revisar los conflictos con el mismo identificador y el orden de los pendientes ante lecturas fallidas.

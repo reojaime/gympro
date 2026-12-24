@@ -1,4 +1,36 @@
-# Estado de GYMPRO (actualizado 2026-12-16)
+# Estado de GYMPRO (actualizado 2026-12-24)
+
+**Publicado: `6c464b0` en `main`, el 2026-12-24**, con autorización del propietario, en https://gympro-livid.vercel.app. Arregla el cronómetro de descanso:
+- **Doble toque (T-01):** un segundo toque sin querer ya no salta el descanso, no desmarca la serie ni marca la siguiente.
+- **Pausa (T-02):** una franja fija abajo avisa de que el descanso no empieza y permite reanudar.
+- **Pruebas (Q-01):** 26 nuevas, 19 de ellas en un navegador real. `npm run check` con 907/907 en 38 archivos.
+
+Sin migraciones ni cambios en la cola de guardado, el acceso o las dependencias. El propietario confirmó los siete pasos de prueba en los iPhone antes de publicar y, después, que el historial y las rutinas se ven bien en los dos móviles. [Informe](REVIEW.md).
+
+**Publicación anterior: `6f2b603`, el 2026-12-18** (fecha según el registro de Git; no se había anotado aquí). Sustituyó a `3a20c9b` e incluye la tercera ronda de auditorías, las entregas 1a y 1b del guardado, el arreglo del orden de envío, la candidata cierre F (`470047b`: Marcador A–F, rescate de borradores y pantalla encendida) y nueve commits posteriores de barra de ejercicios, teclado y correcciones de auditoría. 881/881 pruebas.
+
+## Pendiente
+- **Auditoría independiente del arreglo del cronómetro.** No se hizo por decisión del propietario en ese encargo. Sin ella, la fase no se cierra.
+- **En el iPhone, con la versión publicada:** sonido al terminar el descanso y uso sin conexión.
+- **Diagnóstico temporal del descanso:** siete archivos sin commit en el worktree de `codex/cierre-f`. No están publicados. El propietario decide si se conservan o se borran.
+- **Entregas 2a y 2b del guardado:** aplazadas, fuera de la versión publicada. El código experimental `99c6fdc` sigue excluido.
+- **Hallazgos de la auditoría integral de diciembre, sin corregir:**
+
+| Id | Hallazgo | Gravedad |
+|---|---|---|
+| S-01 | Si falla el servicio de acceso, abrir una página lleva a «Iniciar sesión» | Media |
+| S-02 | Volver a `3a20c9b` con cambios pendientes puede guardar un valor antiguo ([procedimiento](docs/vista-previa-iphone.md)) | Media |
+| S-03 | Envíos que llegan muy tarde y en desorden pueden pisar lo último | Media |
+| S-04 | Aviso falso «También se cambió en otro dispositivo» | Baja |
+| S-05 | Tras publicar, una pantalla antigua da un error genérico y no pide recargar | Baja |
+| S-06 | Un envío sin respuesta se queda en «Guardando…» sin límite | Baja |
+| S-07 | Un RIR de 1,25 se guarda como 1,3 sin avisar | Baja |
+
+## Archivo histórico · estados anteriores
+
+Lo que sigue describe cada momento tal como se escribió. Donde dice «sin publicar» o «sin autorización», manda lo de arriba.
+
+### 16 de diciembre
 
 **2026-12-16 · Claude retoma el desarrollo principal.** `codex/cierre-f` queda como candidata de publicación y se confirma en commit local sobre `f8cdc6d`. Comprobado por Claude: `npm run check` con 874/874 pruebas en 35 archivos, sin secretos ni contenido experimental (99c6fdc) y sin migraciones nuevas. Fuera de alcance: entregas 2a y 2b. Pendiente: revisión independiente de la ampliación de 874, prueba en los dos iPhone y autorización del propietario para vista previa, integración y publicación. Sin push, sin despliegues. Vista previa: [docs/vista-previa-iphone.md](docs/vista-previa-iphone.md).
 
@@ -8,7 +40,7 @@ La candidata de cierre F incluye también el parche de cola y sus cinco regresio
 
 **Candidata conjunta `codex/rescate-borradores` · APROBADO para el relevo a Claude.** La revisión independiente del rescate se suma a las de Marcador A–D y E. El equipo de programación obtuvo 866/866 pruebas y la PWA superó 3/3 recorridos en Chrome Windows con cambios ya encolados. Quedan pendientes los iPhone y la decisión de Jaime. Sin autorización para commit, integración, publicación ni servicios remotos. [Relevo vigente y evidencias](docs/rescate-borradores.md).
 
-## Archivo histórico · estados anteriores
+### 15 de diciembre y anteriores
 
 **15 de diciembre · Marcador E, propuesta local sin aprobar.** En `codex/marcador-e`, Historial del ejercicio, Opciones, Añadir ejercicio y las confirmaciones de cierre usan paneles inferiores. Se ha actualizado la presentación del resumen. Cerrar Opciones conserva la edición en memoria y la finalización sigue exigiendo resolverla. Sigue pendiente el riesgo heredado ante un fallo de lectura local. [Alcance, pruebas y límites de E](docs/marcador-e-relevo.md).
 
@@ -54,7 +86,7 @@ Los archivos sin seguimiento son imprescindibles. Dirección verificó la coinci
 
 ## Supabase
 Proyecto de pruebas `gympro` (ref `pdxrlickzbayqmjyxjia`, eu-central-1, gratuito). Registro cerrado, contraseña mínima 12, 2 cuentas.
-Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`, `20261209200740_exercise_library`, `20261209200753_routine_functions`, `20261209203424_routine_reliability`, `20261209222403_workout_logging`, `20261209232619_workout_reliability`, `20261210000636_history_stats`, `20261210090754_records_per_kind`, `20261210124143_delete_account`, `20261210150028_import_routine`. No añadir a la segunda persona como miembro de la organización.
+Aplicadas: `20261209191330_initial_schema`, `20261209194421_start_workout_lock`, `20261209200740_exercise_library`, `20261209200753_routine_functions`, `20261209203424_routine_reliability`, `20261209222403_workout_logging`, `20261209232619_workout_reliability`, `20261210000636_history_stats`, `20261210090754_records_per_kind`, `20261210124143_delete_account`, `20261210150028_import_routine`, `20261210202826_more_exercises`, `20261211151355_exercise_setups`. No añadir a la segunda persona como miembro de la organización.
 
 ## Antes de publicar
 - Recuperación de contraseña: **manual** (README), decidido el 2026-12-10. Si algún día se añade correo: poner `EMAIL_RECOVERY_ENABLED = true` y probar la recuperación (comprobar que el token trae `amr` = `recovery`).
