@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es-ES" data-theme="dark" style="--font-barlow: Barlow; --font-barlow-condensed: Condensed">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pruebas en navegador</title>
+    <!-- Las mismas letras que src/app/layout.tsx: de ellas dependen las medidas. -->
+    <style>
+      @font-face { font-family: Barlow; font-weight: 400; src: url(/src/app/fonts/barlow-400.woff2); }
+      @font-face { font-family: Barlow; font-weight: 600; src: url(/src/app/fonts/barlow-600.woff2); }
+      @font-face { font-family: Barlow; font-weight: 700; src: url(/src/app/fonts/barlow-700.woff2); }
+      @font-face { font-family: Condensed; font-weight: 600; src: url(/src/app/fonts/barlow-condensed-600.woff2); }
+      @font-face { font-family: Condensed; font-weight: 700; src: url(/src/app/fonts/barlow-condensed-700.woff2); }
+    </style>
+  </head>
+  <body class="min-h-dvh antialiased">
+    <div id="raiz"></div>
+    <script type="module" src="./page.tsx"></script>
+  </body>
+</html>
