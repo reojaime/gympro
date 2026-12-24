@@ -502,6 +502,7 @@ export function ExerciseCard({
                 />
                 <button
                   type="button"
+                  data-un-toque="hecha"
                   onClick={(event) => toggleDone(set, event.currentTarget)}
                   aria-pressed={set.completed}
                   aria-label={`Completar ${name}`}

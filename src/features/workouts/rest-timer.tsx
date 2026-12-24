@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, Timer, X } from "lucide-react";
+import { BellRing, Pause, Timer, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { clock } from "./records";
 
@@ -28,6 +28,56 @@ function alertRestEnd() {
     tone.start(audio.currentTime + start);
     tone.stop(audio.currentTime + start + 0.15);
   }
+}
+
+/** Sitio fijo de abajo: lo comparten el descanso y el aviso de pausa. */
+const bottomBar = (noNav: boolean) =>
+  `fixed inset-x-0 z-10 px-3 pb-2 md:pb-4 ${
+    noNav
+      ? "bottom-[env(safe-area-inset-bottom)]"
+      : "bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 md:left-24 lg:left-60"
+  }`;
+
+/** En pausa, donde saldría el cronómetro: se ve antes y después de marcar una serie. */
+export function PauseBar({
+  busy,
+  error,
+  onResume,
+  noNav = false,
+}: {
+  busy: boolean;
+  /** Por qué no se ha podido reanudar. */
+  error: string;
+  onResume: () => void;
+  noNav?: boolean;
+}) {
+  return (
+    <div data-descanso className={bottomBar(noNav)}>
+      <div className="board mx-auto flex max-w-md items-center gap-2 rounded-2xl border border-board-line p-2 shadow-lg">
+        <Pause aria-hidden className="hidden shrink-0 text-accent min-[360px]:block" />
+        <div className="min-w-0 flex-1 text-sm leading-snug">
+          <p role="status">
+            <strong className="block text-base font-bold">Entrenamiento en pausa</strong>
+            <span className="text-board-muted">Puedes marcar series, pero el descanso no empieza.</span>
+          </p>
+          {error && (
+            <p role="alert" className="pt-1 text-board-danger">
+              {error}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          data-un-toque="reanudar"
+          disabled={busy}
+          onClick={onResume}
+          className="btn btn-primary shrink-0 px-3"
+        >
+          Reanudar
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -85,11 +135,7 @@ export function RestTimer({
   return (
     <div
       data-descanso
-      className={`fixed inset-x-0 z-10 px-3 pb-2 md:pb-4 ${
-        noNav
-          ? "bottom-[env(safe-area-inset-bottom)]"
-          : "bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 md:left-24 lg:left-60"
-      }`}
+      className={bottomBar(noNav)}
     >
       {/* Existe desde antes de terminar: así el lector de pantalla anuncia el final. */}
       <p className="sr-only" aria-live="assertive">
@@ -130,6 +176,7 @@ export function RestTimer({
         )}
         <button
           type="button"
+          data-un-toque="saltar"
           onClick={onClose}
           aria-label={over ? "Cerrar aviso" : undefined}
           className="btn min-w-11 px-2 min-[360px]:px-3"

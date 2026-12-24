@@ -13,7 +13,8 @@ import { loadExerciseHistory, setWorkoutStatus } from "./actions";
 import { ExerciseCard } from "./exercise-card";
 import { exerciseToOpen, seriesProgress, visibleExercise } from "./progress";
 import { clock, elapsedSeconds, historyOf, setsOfExercise, totals } from "./records";
-import { RestTimer } from "./rest-timer";
+import { createTapGuard } from "./repeat-tap";
+import { PauseBar, RestTimer } from "./rest-timer";
 import { awaitingResume, watchScreen } from "./screen";
 import { SeriesBar } from "./series-bar";
 import { SyncStatus } from "./sync-status";
@@ -96,6 +97,7 @@ function OpenWorkout({
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
   const [copyFailed, setCopyFailed] = useState(false);
+  const [repeatedTap] = useState(createTapGuard);
   const { session, sets } = store.workout;
   const exercises = [...store.workout.exercises].sort((a, b) => a.position - b.position);
   const paused = session.status === "paused";
@@ -366,7 +368,15 @@ function OpenWorkout({
 
   return (
     <PanelNotice value={notice}>
-    <div data-entreno className="mx-auto flex w-full max-w-3xl flex-col gap-3 pb-20">
+    <div
+      data-entreno
+      className="mx-auto flex w-full max-w-3xl flex-col gap-3 pb-20"
+      onClickCapture={(event) => {
+        if (!repeatedTap(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
       {/* El marcador: nombre, tiempo, avance por series y estado real del guardado. */}
       <header ref={measureBoard} className="board sticky top-0 z-[5] -mx-4 flex flex-col gap-1.5 rounded-b-2xl px-4 pt-2 pb-1.5 md:top-2 md:mx-0 md:rounded-2xl">
         <div className="flex items-center gap-2 sm:gap-3">
@@ -414,21 +424,6 @@ function OpenWorkout({
       </header>
 
       <div inert={blocked} className={`flex flex-col gap-3 ${closing ? "opacity-60" : ""}`}>
-        {paused && (
-          <div className="card flex flex-col gap-2 border-accent-ink p-4 text-center">
-            <p className="font-semibold">Entrenamiento en pausa. El tiempo no cuenta.</p>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void changeStatus("active")}
-              className="btn btn-primary"
-            >
-              <Play aria-hidden size={18} />
-              Reanudar
-            </button>
-          </div>
-        )}
-
         {copyFailed && (
           <p id="aviso-copia" tabIndex={-1} role="alert" className="text-sm text-danger">
             Este dispositivo no ha podido guardar la copia para abrir el entrenamiento sin
@@ -511,7 +506,7 @@ function OpenWorkout({
         </label>
       </div>
 
-      {error && !confirm && (
+      {error && !confirm && !paused && (
         <p role="alert" className="card border-danger p-3 text-sm text-danger">
           {error}
         </p>
@@ -620,6 +615,16 @@ function OpenWorkout({
         </WorkoutPanel>
       ) : null}
 
+      {paused && (
+        <div inert={blocked}>
+          <PauseBar
+            noNav={noNav}
+            busy={busy}
+            error={confirm ? "" : error}
+            onResume={() => void changeStatus("active")}
+          />
+        </div>
+      )}
       {!historyMode && !paused && resting?.restEndsAt && (
         <div inert={blocked}>
           <RestTimer
