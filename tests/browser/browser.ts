@@ -11,9 +11,11 @@ import { createViteServer } from "vitest/node";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const doubles = fileURLToPath(new URL("./doubles.tsx", import.meta.url));
 
-export const browserPath = [
+const browserPath = [
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  `${process.env.LOCALAPPDATA}/Google/Chrome/Application/chrome.exe`,
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "/usr/bin/google-chrome",
 ].find((path) => existsSync(path));
@@ -24,8 +26,19 @@ export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve,
 
 export type Point = { x: number; y: number };
 
-async function serve() {
-  const server = await createViteServer({
+type Cleanup = (() => unknown)[];
+
+/** Nada se espera sin límite: si algo se cuelga, falla, lo dice y se cierra lo demás. */
+const limit = <T>(promise: Promise<T>, what: string, ms = 15_000) =>
+  Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error(`${what}: sin respuesta en ${ms / 1000} s`)), ms).unref();
+    }),
+  ]);
+
+async function serve(cleanup: Cleanup) {
+  const created = createViteServer({
     root,
     configFile: false,
     // Sin leer archivos .env: aquí no hacen falta y podrían tener valores reales.
@@ -48,14 +61,43 @@ async function serve() {
       },
     ],
   });
-  await server.listen();
+  const server = await limit(created, "Preparar el servidor de pruebas");
+  cleanup.push(() => limit(server.close(), "Cerrar el servidor de pruebas", 5_000));
+  await limit(server.listen(), "Arrancar el servidor de pruebas");
   return server;
 }
 
 export async function openBrowser() {
+  // Omitirlas en silencio daría por buena una pantalla que nadie ha probado.
+  if (!browserPath) throw new Error("Estas pruebas necesitan Chrome o Edge instalado.");
+  // Lo que se abre se cierra, también si falla a medio arrancar. En orden inverso.
+  const cleanup: Cleanup = [];
+  const close = async () => {
+    const failed: unknown[] = [];
+    // Que falle un paso no deja sin hacer los demás.
+    for (let step = cleanup.pop(); step; step = cleanup.pop()) {
+      try {
+        await step();
+      } catch (error) {
+        failed.push(error);
+      }
+    }
+    if (failed.length) throw new AggregateError(failed, "No se ha podido cerrar todo.");
+  };
+  try {
+    return { ...(await launch(browserPath, cleanup)), close };
+  } catch (error) {
+    // Interesa por qué no arrancó, no lo que falle al recoger.
+    await close().catch(() => {});
+    throw error;
+  }
+}
+
+async function launch(path: string, cleanup: Cleanup) {
   const profile = mkdtempSync(join(tmpdir(), "gympro-navegador-"));
-  const server = await serve();
-  const child = spawn(browserPath!, [
+  cleanup.push(() => rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  const server = await serve(cleanup);
+  const child = spawn(path, [
     "--headless=new",
     "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
@@ -67,7 +109,12 @@ export async function openBrowser() {
     "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
     "about:blank",
   ]);
-  const address = await new Promise<string>((resolve, reject) => {
+  const exited = new Promise((resolve) => child.once("exit", resolve).once("error", resolve));
+  cleanup.push(async () => {
+    child.kill();
+    await limit(exited, "Cerrar el navegador", 5_000);
+  });
+  const started = new Promise<string>((resolve, reject) => {
     let output = "";
     child.once("error", reject);
     child.once("exit", () => reject(new Error(`El navegador no ha arrancado: ${output}`)));
@@ -78,9 +125,19 @@ export async function openBrowser() {
     });
   });
 
-  const socket = new WebSocket(address);
-  await new Promise((resolve) => socket.addEventListener("open", resolve, { once: true }));
+  const socket = new WebSocket(await limit(started, "Arrancar el navegador", 20_000));
+  cleanup.push(() => socket.close());
+  const opened = new Promise((resolve, reject) => {
+    socket.addEventListener("open", resolve, { once: true });
+    socket.addEventListener("error", () => reject(new Error("No se ha podido conectar con el navegador.")), { once: true });
+  });
+  await limit(opened, "Conectar con el navegador");
   const waiting = new Map<number, (message: { result?: unknown; error?: unknown }) => void>();
+  // Si se corta, lo que esperaba respuesta falla en vez de quedarse esperando.
+  socket.addEventListener("close", () => {
+    for (const answer of waiting.values()) answer({ error: "conexión cerrada" });
+    waiting.clear();
+  });
   socket.addEventListener("message", ({ data }) => {
     const message = JSON.parse(String(data));
     waiting.get(message.id)?.(message);
@@ -88,14 +145,23 @@ export async function openBrowser() {
   });
   let last = 0;
   let sessionId: string | undefined;
-  const send = <T = unknown>(method: string, params: object = {}) =>
-    new Promise<T>((resolve, reject) => {
+  const send = <T = unknown>(method: string, params: object = {}) => {
+    const answered = new Promise<T>((resolve, reject) => {
+      if (socket.readyState !== WebSocket.OPEN) return reject(new Error(`${method}: conexión cerrada`));
       const id = ++last;
       waiting.set(id, ({ result, error }) =>
         error ? reject(new Error(`${method}: ${JSON.stringify(error)}`)) : resolve(result as T),
       );
       socket.send(JSON.stringify({ id, method, params, sessionId }));
     });
+    return limit(answered, method);
+  };
+
+  // Por las buenas, para que cierre también sus procesos y suelte el perfil.
+  cleanup.push(async () => {
+    sessionId = undefined;
+    await limit(send("Browser.close").then(() => exited), "Cerrar el navegador", 5_000).catch(() => {});
+  });
 
   const { targetId } = await send<{ targetId: string }>("Target.createTarget", { url: "about:blank" });
   ({ sessionId } = await send<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true }));
@@ -119,7 +185,7 @@ export async function openBrowser() {
 
   /** Espera a que la condición se cumpla en la página (también mientras carga). */
   const until = async (condition: () => unknown) => {
-    for (const end = Date.now() + 8_000; Date.now() < end; await wait(20)) {
+    for (const end = Date.now() + 15_000; Date.now() < end; await wait(20)) {
       if (await evaluate<boolean>(`Boolean((${condition})())`).catch(() => false)) return;
     }
     throw new Error(`No se ha cumplido: ${condition}`);
@@ -134,23 +200,28 @@ export async function openBrowser() {
     run,
     until,
     /** Un toque de dedo. */
-    tap: (point: Point) => touch(point, Date.now() / 1000),
+    tap: (point: Point, at = Date.now()) => touch(point, at / 1000),
     /**
-     * Dos toques separados `gap` ms. La hora va en el propio toque: aunque el equipo
-     * vaya cargado, para la página están separados exactamente eso. Devuelve el botón que
-     * había bajo el segundo: así consta que la prueba ha dado donde quería.
+     * Dos toques separados `gap` ms, el segundo sobre `under` (su nombre o su texto). La
+     * hora va en el propio toque: para la página están separados exactamente eso, aunque el
+     * equipo vaya cargado y haya que esperar más a que la pantalla cambie.
      */
-    async tapTwice(first: Point, gap: number, second = first) {
+    async tapTwice(first: Point, gap: number, under: string, second = first) {
       const at = Date.now() / 1000;
       await touch(first, at);
       await wait(gap);
-      const under = await run(({ x, y }) => {
-        const button = document.elementFromPoint(x, y)?.closest("button");
-        return button ? (button.getAttribute("aria-label") ?? button.textContent) : null;
-      }, second);
-      await touch(second, at + gap / 1000);
-      return under;
+      let found: string | null = null;
+      for (const end = Date.now() + 5_000; Date.now() < end; await wait(20)) {
+        found = await run(({ x, y }) => {
+          const button = document.elementFromPoint(x, y)?.closest("button");
+          return button ? (button.getAttribute("aria-label") ?? button.textContent) : null;
+        }, second);
+        if (found === under) return touch(second, at + gap / 1000);
+      }
+      throw new Error(`Bajo el segundo toque debía estar «${under}» y está «${found}».`);
     },
+    resize: (width = SCREEN.width) =>
+      send("Emulation.setDeviceMetricsOverride", { ...SCREEN, width, deviceScaleFactor: 3, mobile: true }),
     offline: (offline: boolean) =>
       send("Network.emulateNetworkConditions", {
         offline,
@@ -163,6 +234,12 @@ export async function openBrowser() {
       await send("Page.navigate", { url: url.href });
       await until(() => document.querySelector("[data-entreno]") && document.fonts.status === "loaded");
     },
+    /** Borra lo guardado, ya sin página: así nada de la prueba anterior escribe después. */
+    async clear() {
+      await send("Page.navigate", { url: "about:blank" });
+      const { origin } = new URL(server.resolvedUrls!.local[0]);
+      await send("Storage.clearDataForOrigin", { origin, storageTypes: "local_storage" });
+    },
     async reload() {
       await run(() => void document.body.setAttribute("data-antes", ""));
       await send("Page.reload");
@@ -171,15 +248,6 @@ export async function openBrowser() {
     async screenshot() {
       const { data } = await send<{ data: string }>("Page.captureScreenshot", { format: "png" });
       return Buffer.from(data, "base64");
-    },
-    async close() {
-      const closed = new Promise((resolve) => child.once("exit", resolve));
-      sessionId = undefined;
-      await send("Browser.close").catch(() => child.kill());
-      await closed;
-      socket.close();
-      await server.close();
-      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     },
   };
 }

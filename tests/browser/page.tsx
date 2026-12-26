@@ -2,7 +2,7 @@
 import { createRoot } from "react-dom/client";
 import { AppNav } from "@/components/app-nav";
 import { Logger } from "@/features/workouts/logger";
-import type { Workout } from "@/features/workouts/types";
+import type { History, Workout } from "@/features/workouts/types";
 import "@/app/globals.css";
 import { readServer, writeServer } from "./doubles";
 
@@ -58,6 +58,25 @@ function invented(): Workout {
   };
 }
 
+/** Con `?anterior`, la última vez se hicieron las mismas series con menos peso. */
+const history: History = {
+  bests: [],
+  sessions: options.has("anterior")
+    ? [
+        {
+          exercise: uuid(4),
+          loadType: "external",
+          sessionId: uuid(5),
+          at: "2026-01-01T10:00:00.000Z",
+          name: "Entrenamiento inventado",
+          sessionNotes: "",
+          notes: "",
+          sets: Array.from({ length: 12 }, () => ({ weight: 50, reps: 8, rir: null, rpe: null, warmup: false })),
+        },
+      ]
+    : [],
+};
+
 // Al recargar se conserva lo que hubiera, como con el servidor real.
 if (!readServer()) writeServer(invented());
 
@@ -65,7 +84,7 @@ createRoot(document.getElementById("raiz")!).render(
   <>
     <AppNav />
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-6 pb-28">
-      <Logger userId={USER} initial={readServer()!} history={{ bests: [], sessions: [] }} library={[]} />
+      <Logger userId={USER} initial={readServer()!} history={history} library={[]} />
     </main>
   </>,
 );

@@ -1,7 +1,7 @@
 # Estado de GYMPRO (actualizado 2026-12-24)
 
 **Publicado: `6c464b0` en `main`, el 2026-12-24**, con autorización del propietario, en https://gympro-livid.vercel.app. Arregla el cronómetro de descanso:
-- **Doble toque (T-01):** un segundo toque sin querer ya no salta el descanso, no desmarca la serie ni marca la siguiente.
+- **Doble toque (T-01):** en los casos habituales, un segundo toque sin querer ya no salta el descanso, no desmarca la serie ni marca la siguiente. Quedan dos excepciones, A-01 y A-02 (abajo).
 - **Pausa (T-02):** una franja fija abajo avisa de que el descanso no empieza y permite reanudar.
 - **Pruebas (Q-01):** 26 nuevas, 19 de ellas en un navegador real. `npm run check` con 907/907 en 38 archivos.
 
@@ -9,8 +9,18 @@ Sin migraciones ni cambios en la cola de guardado, el acceso o las dependencias.
 
 **Publicación anterior: `6f2b603`, el 2026-12-18** (fecha según el registro de Git; no se había anotado aquí). Sustituyó a `3a20c9b` e incluye la tercera ronda de auditorías, las entregas 1a y 1b del guardado, el arreglo del orden de envío, la candidata cierre F (`470047b`: Marcador A–F, rescate de borradores y pantalla encendida) y nueve commits posteriores de barra de ejercicios, teclado y correcciones de auditoría. 881/881 pruebas.
 
+**Auditoría independiente de Codex (2026-12-24): NO APROBADO.** Con el código publicado, dos series marcadas deprisa por los bordes que casi se tocan pueden dejar la segunda sin marcar (A-01), y un doble toque con el dedo desviado 30 px o más puede marcar la siguiente (A-02). Tres intentos de corrección tampoco fueron aprobados (D-01, C-01 y F-01). La quinta revisión lo aprobó con tres correcciones pequeñas y, una vez aplicadas, Codex dio el **APROBADO**. Está en la rama `claude/cronometro-2`, **sin publicar**. [Informe](REVIEW.md).
+
 ## Pendiente
-- **Auditoría independiente del arreglo del cronómetro.** No se hizo por decisión del propietario en ese encargo. Sin ella, la fase no se cierra.
+- **Publicar la corrección de A-01 y A-02,** con autorización del propietario, y probarla en el iPhone. La fase se cierra cuando él la apruebe.
+- **Hallazgos de esa auditoría sin corregir.** B-01 y B-02 ya existían antes del arreglo:
+
+| Id | Hallazgo | Gravedad |
+|---|---|---|
+| B-01 | Si «Reanudar» llega al servidor pero falla la lectura posterior, la pantalla sigue en pausa. Las series marcadas mientras tanto no descansan. Pulsar otra vez «Reanudar» lo arregla | Media |
+| B-02 | Con un descanso en marcha, pausar y marcar otra serie hace que ese descanso no vuelva al reanudar | Media |
+| B-03 | Al reanudar, el foco se pierde. Falta comprobarlo con VoiceOver, y que la franja no tape controles con texto grande | Media |
+
 - **En el iPhone, con la versión publicada:** sonido al terminar el descanso y uso sin conexión.
 - **Diagnóstico temporal del descanso:** siete archivos sin commit en el worktree de `codex/cierre-f`. No están publicados. El propietario decide si se conservan o se borran.
 - **Entregas 2a y 2b del guardado:** aplazadas, fuera de la versión publicada. El código experimental `99c6fdc` sigue excluido.
@@ -21,7 +31,7 @@ Sin migraciones ni cambios en la cola de guardado, el acceso o las dependencias.
 | S-01 | Si falla el servicio de acceso, abrir una página lleva a «Iniciar sesión» | Media |
 | S-02 | Volver a `3a20c9b` con cambios pendientes puede guardar un valor antiguo ([procedimiento](docs/vista-previa-iphone.md)) | Media |
 | S-03 | Envíos que llegan muy tarde y en desorden pueden pisar lo último | Media |
-| S-04 | Aviso falso «También se cambió en otro dispositivo» | Baja |
+| S-04 | Aviso falso «También se cambió en otro dispositivo». Causa probable identificada el 2026-12-24 ([detalle](REVIEW.md)) | Baja |
 | S-05 | Tras publicar, una pantalla antigua da un error genérico y no pide recargar | Baja |
 | S-06 | Un envío sin respuesta se queda en «Guardando…» sin límite | Baja |
 | S-07 | Un RIR de 1,25 se guarda como 1,3 sin avisar | Baja |

@@ -1,8 +1,138 @@
+# Corrección tras las auditorías del cronómetro · 2026-12-24
+
+**Fase / tarea:** hallazgos de las cinco auditorías independientes de Codex sobre el filtro del doble toque y sus pruebas.
+**Rama y commit:** `claude/cronometro-2`, sobre `a97885c`. Commit y subida de esta rama autorizados por el propietario el 2026-12-26; `main` no cambia.
+**Estado:** corregido y **aprobado por Codex** el 2026-12-24. **Sin publicar.** Falta probarlo en el iPhone y la aprobación del propietario.
+
+## Primera auditoría, sobre `6f2b603..6c464b0` (lo publicado): NO APROBADO
+| Id | Hallazgo | Comprobado | Qué se ha hecho |
+|---|---|---|---|
+| A-01 | Dos «Hecha» distintas a menos de 30 px y 600 ms: la segunda se ignora sin avisar | En Chrome, a 28 y 18 px | Corregido |
+| A-02 | Si las filas suben y el dedo se desvía 30 px o más, se marca la siguiente | En Chrome, a 34 y 48 px | Corregido dentro del botón pulsado (ver riesgos) |
+| A-03 | El filtro puede ignorar un botón normal cercano, incluso tras otro toque válido | Prueba del filtro | Corregido tras otro toque válido. Junto al primer toque se mantiene, por C-02 |
+| A-04 | Dos activaciones rápidas del mismo botón con el teclado cuentan como una | Prueba del filtro | Se mantiene: es intencionado |
+| A-05 | Las pruebas pueden dejar el navegador o su perfil si falla el arranque | Provocando fallos | Corregido (ver D-02) |
+| B-01 | «Reanudar» llega al servidor, falla la lectura y la pantalla sigue en pausa | En Chrome | Pendiente. Anterior al arreglo. Pulsarlo otra vez lo resuelve |
+| B-02 | Un descanso en marcha se pierde al pausar y marcar otra serie | En Chrome | Pendiente. Anterior al arreglo |
+| B-03 | Al reanudar se pierde el foco; la franja puede tapar controles si crece | El foco, en Chrome | Pendiente |
+| B-04 | Eventos atípicos de Safari | No | Sin evidencia de que ocurran |
+| B-05 | Pruebas que podían pasar con un guardado incorrecto | Leyendo las pruebas | Reforzadas (ver C-03), salvo la recarga sin red |
+| B-06 | Sin navegador, las pruebas se omitían y la comprobación podía darse por buena | Leyendo el código | Ahora fallan y lo dicen |
+
+**Discrepancia.** Codex da gravedad alta a A-01 y A-02, porque una serie puede quedar sin registrar o registrarse de más. Claude les da gravedad media: exigen toques descentrados, el resultado se ve en pantalla y se corrige con otro toque. Los dos coinciden en que había que corregirlos antes de cerrar la fase.
+
+## Segunda auditoría, sobre el primer intento: NO APROBADO
+| Id | Hallazgo | Comprobado | Qué se ha hecho |
+|---|---|---|---|
+| D-01 | Un doble toque algo desviado marca la serie que aparece al cerrar el aviso, al saltar o al subir las filas | En Chrome, los tres casos | Corregido |
+| D-02 | Tres fallos de arranque o cierre podían dejar recursos abiertos | Provocando los tres | Corregido, con F-03 |
+| D-03 | La prueba de recarga aceptaba un descanso reiniciado | Leyendo la prueba | Corregido |
+| D-04 | Ninguna prueba vigilaba la excepción del teclado | Quitándola | Corregido |
+| R-01 | El botón encoge al pulsarlo y reducía la zona protegida | Prueba del filtro | El margen desde el dedo ya no depende del tamaño. El sitio del botón puede medir hasta 1,4 px menos por lado |
+| R-02 | Tocar un hueco borraba la protección | Prueba del filtro | Corregido |
+
+## Tercera auditoría, sobre el segundo intento: NO APROBADO
+Aquel intento medía 30 px desde el borde del botón, no desde el dedo, y protegía una zona demasiado grande.
+
+| Id | Hallazgo | Comprobado | Qué se ha hecho |
+|---|---|---|---|
+| C-01 | Si las filas suben un poco, se ignora un toque en el centro de la serie siguiente | En Chrome | Corregido |
+| C-02 | En la última serie, un doble toque algo desviado añade un calentamiento | En Chrome | Corregido |
+| C-03 | El servidor simulado no miraba los datos que viajan | Estropeando esos datos: ahora las pruebas fallan | Corregido |
+| R-03 | El banco podía esperar sin límite a un navegador que no contesta | Con un navegador que no contesta | Corregido, con F-03 |
+| R-04 | Al salirse de «Saltar» se podía marcar la serie que asoma por encima | En Chrome | Corregido |
+| E-01 | La causa de S-04 se daba por más segura de lo demostrado | — | Redactado de nuevo (abajo) |
+
+## Cuarta auditoría, sobre el tercer intento: NO APROBADO
+| Id | Hallazgo | Comprobado | Qué se ha hecho |
+|---|---|---|---|
+| F-01 | Al desmarcar una serie, el segundo toque marca la siguiente, que estaba tapada por el descanso | En Chrome | Corregido. La versión publicada sí lo protegía |
+| F-02 | Este informe describía mal las diferencias con la versión publicada | Leyendo las dos | Corregido. Además se vuelve a proteger lo que no es un botón, como la casilla de calentamiento |
+| F-03 | Quedaban esperas sin límite al conectar con el navegador y al cerrarlo | Provocándolas | Corregido: esas esperas, y las de abrir y cerrar el servidor de pruebas, tienen límite |
+| R-05 | «Ya no influye» era demasiado rotundo en R-01 | — | Redactado de nuevo (arriba) |
+| R-06 | Ninguna prueba vigilaba el sitio que ocupaban «Saltar» y «Reanudar» | Quitándolo | Corregido |
+
+## Quinta auditoría, sobre el cuarto intento: APROBADO CON CORRECCIONES
+| Id | Hallazgo | Comprobado | Qué se ha hecho |
+|---|---|---|---|
+| Q-01 | Si las filas se mueven 1 o 2 px, se podía marcar una serie en un punto que antes era un hueco | Prueba del filtro | Corregido |
+| Q-02 | Quedaba una espera sin límite al preparar el servidor de pruebas | Provocándola | Corregido |
+| Q-03 | La prueba del teclado no incluía «Saltar» | Quitando esa protección | Corregido |
+| R-07 | `tapTwice` mira qué hay bajo el dedo justo antes del toque, no después | — | Se deja: exigiría un cambio de pantalla en ese instante |
+| R-08 | Solo se tiene en cuenta lo que tapa la franja de abajo, no la cabecera | — | Se deja: Codex no encontró ninguna secuencia que lo provoque |
+
+## Regla actual
+Al pulsar «Hecha», «Saltar», «Cerrar aviso» o el «Reanudar» de abajo se anota dónde ha tocado el dedo, qué sitio ocupaba el botón y qué tapaba la franja de abajo. Si es «Hecha», también dónde está cada una de las demás. Durante 600 ms se ignora:
+1. el mismo botón;
+2. «Saltar» o «Cerrar aviso»;
+3. cualquier otra cosa, si el dedo sigue a menos de 30 px del primer toque o dentro del sitio que ocupaba el botón pulsado.
+
+La excepción a la tercera son dos «Hecha» seguidas: la segunda vale si ese punto ya era suyo, estaba a la vista y no se ha movido más de 2 px. Los toques sin posición (teclado) solo cumplen las dos primeras. La espera termina antes si se toca otro botón o enlace y ese toque se atiende.
+
+**Frente a la versión publicada cambian tres cosas:**
+- **Atiende** la «Hecha» de al lado si ya estaba ahí, quieta y a la vista (A-01).
+- **Ignora** lo que llega al sitio del botón pulsado aunque el dedo se haya desviado 30 px o más (A-02).
+- **Tocar otro botón termina la espera** (A-03). Por ejemplo, «Hecha», «+15» y «Saltar» en menos de 0,6 s: la publicada ignora «Saltar» y ahora se atiende.
+
+## Cambios
+| Archivo | Cambio |
+|---|---|
+| `src/features/workouts/repeat-tap.ts` | La regla anterior. Es el único cambio en la app |
+| `tests/repeat-tap.test.ts` | De 7 a 32 pruebas. Cada toque lo recibe el botón que haya de verdad en ese punto, y se vigilan los límites exactos |
+| `tests/browser/rest.test.ts` | De 19 a 30 pruebas: bordes, desvíos, pantalla de 320 px, desplazamientos pequeños, última serie, serie tapada, varias seguidas con comparación, y descanso que sigue por donde iba tras recargar (con menos de 2 s de margen) |
+| `tests/browser/browser.ts` | Recoge todo aunque falle un paso, no espera sin límite, limpia entre pruebas sin página abierta y espera a que la pantalla cambie antes del segundo toque |
+| `tests/browser/doubles.tsx` | El servidor simulado trata versiones y reintentos como la base de datos, y guarda los datos que viajan |
+| `tests/browser/page.tsx` | Opción de tener una sesión anterior |
+
+## Comprobaciones
+| Comprobación | Resultado |
+|---|---|
+| Pruebas de C-01, C-02 y R-04 con el segundo intento, y de F-01 con el tercero | Fallan en Chrome, las cuatro |
+| Comparación con la versión publicada, por cálculo: 14,7 millones de pares de toques, a los dos anchos, con filas que suben o bajan y con la franja | Ninguna diferencia fuera de las dos primeras de arriba. La tercera, con pruebas del filtro |
+| Cambiando cada parte de la regla y sus límites (22 variantes) | Siempre falla alguna prueba |
+| Pruebas de navegador sin el filtro | Fallan 18 de 30: detectan su ausencia |
+| Enviando mal al servidor si la serie está hecha | Falla la prueba de guardado |
+| Siete fallos provocados al preparar, arrancar, conectar, usar y cerrar el navegador y su servidor | Avisan y no dejan procesos ni perfiles |
+| Lint, tipos, pruebas y compilación | Los cuatro pasos de `npm run check`, correctos: 943/943 pruebas en 38 archivos. Las pruebas se pasaron en tres partes a la vez. Variables ficticias, sin conexión a Supabase |
+
+`tapTwice` da la hora dentro del propio toque. Sirve para comprobar el filtro, no para medir la velocidad real de un iPhone.
+
+## S-04, causa probable (sin corregir)
+Al preparar estas pruebas se ha reproducido el aviso falso «También se cambió en otro dispositivo»: 5 de 24 intentos con el equipo cargado. En los cinco, el segundo cambio de la serie salió con la versión anterior y sin referencia al primero.
+
+El mecanismo que encaja: un cambio se envía 0,6 s después del último toque. Cuando el servidor lo confirma, se retira de la cola; si se vuelve a tocar esa serie (por ejemplo, «Saltar») antes de que la pantalla use la versión nueva, `saveSet` toma la antigua (`use-workout.ts`). Falta reproducir esa secuencia paso a paso para darla por segura.
+
+No se pierden datos, pero hay que elegir en el aviso. No depende del filtro: ese código no ha cambiado. No se corrige aquí porque afecta al guardado. La prueba de «Saltar» espera al guardado para no toparse con él.
+
+## No probado
+- La corrección en el iPhone, Safari ni VoiceOver.
+- Abrir o recargar la aplicación sin red en estas pruebas: usan la página ya abierta.
+- Medidas con texto ampliado.
+
+## Riesgos pendientes
+- Un doble toque que se desvía 30 px o más y además se sale del botón pulsado puede actuar sobre lo que haya debajo. Ya pasaba en la versión publicada.
+- Un doble toque en el borde entre dos series quietas puede marcar las dos: no se distingue de dos toques a propósito.
+- Un toque voluntario se ignora si llega en menos de 0,6 s, junto al primero, y cae en otro tipo de botón o en una serie que estaba tapada o se acaba de mover hasta ahí. Ya pasaba, salvo cuando el dedo se desvía 30 px o más dentro del sitio del botón pulsado.
+- «Saltar» pulsado a propósito menos de 0,6 s después de marcar se ignora, salvo que se haya tocado otro botón entre medias.
+- Sin Chrome ni Edge, `npm run check` falla. Es intencionado.
+
+## Tareas manuales del propietario
+1. Poner `claude/cronometro-2` como rama de `gympro-pruebas` en Vercel y desplegarla (no tocar `gympro`).
+2. En el iPhone: marcar varias series muy seguidas, y repetir el doble toque abajo del todo y en «Cerrar aviso».
+3. Si va bien, autorizar la publicación en `main`.
+
+## Verificación de Q-01 a Q-03 por Codex: APROBADO
+Sin defectos pendientes dentro de lo revisado. Lo comprobó ejecutando el filtro y sus 32 pruebas en memoria, y leyendo el resto. No ejecutó las pruebas de navegador ni la compilación: esos resultados son de Claude.
+
+---
+
 # Cronómetro de descanso: doble toque y pausa · 2026-12-24
+
+> Informe del cambio publicado en `6c464b0`. La auditoría posterior no lo aprobó: ver arriba. Se corrigen aquí dos frases inexactas.
 
 **Fase / tarea:** correcciones T-01, T-02 y Q-01 de la auditoría integral.
 **Rama y commits:** `claude/cronometro`, desde `6f2b603`: `4ab1f25` (arreglo) y `6c464b0` (pruebas en navegador). En `main` y publicado el 2026-12-24 con autorización del propietario.
-**Estado:** sin auditoría independiente. El propietario pidió no usar agentes externos en este encargo. **La fase no se cierra hasta hacerla.**
+**Estado:** publicado antes de la auditoría independiente, que después dio **NO APROBADO**.
 
 ## Objetivo
 Que cada serie marcada conserve su descanso, y que en pausa se vea por qué no empieza.
@@ -26,7 +156,7 @@ Está reproducido en Chromium. Que fuera la causa de lo observado en el iPhone d
 Sin cambios en base de datos, cola de guardado, acceso, service worker ni dependencias.
 
 ## Decisiones
-- El primer toque actúa al instante. Solo se filtra el segundo, y solo si el primero fue en «Hecha», «Saltar» o «Reanudar».
+- El primer toque actúa al instante. Después de «Hecha», «Saltar» o «Reanudar» se ignoran durante 600 ms los toques en el mismo botón, a menos de 30 px o en «Saltar», aunque entre medias haya otro válido (A-03).
 - **En pausa se pueden seguir marcando series.** Reanudar necesita conexión, y bloquearlas impediría apuntar sin cobertura.
 - No se ha tocado `visualViewport` ni el posicionamiento: no había pruebas de que hiciera falta.
 - Las pruebas de navegador usan el Chrome o Edge instalado y el Vite que trae Vitest, sin dependencias nuevas.
@@ -51,7 +181,7 @@ Sin cambios en base de datos, cola de guardado, acceso, service worker ni depend
 
 ## Riesgos pendientes
 - «Saltar» pulsado a propósito menos de 0,6 s después de marcar se ignora, y hay que repetirlo.
-- Si el teclado mueve las filas entre los dos toques, el segundo podría caer en otra fila sin que se reconozca como repetido. En la misma serie y en «Saltar» sí se reconoce.
+- Si las filas se mueven y el dedo se desvía 30 px o más, el segundo toque marca otra fila (A-02). Y dos series marcadas deprisa por los bordes pueden quedarse en una (A-01).
 - Si falla «Reanudar», la franja crece y puede tapar unos 23 px de «Cancelar entrenamiento» al final de la página.
 - Sin Chrome ni Edge, las 19 pruebas de navegador se omiten, y Vitest lo indica.
 - Siguen abiertos S-01 a S-07 ([PROGRESS.md](PROGRESS.md)).
@@ -62,10 +192,6 @@ Vercel → `gympro` → **Deployments** → **Instant Rollback**. La versión an
 ## Tareas manuales del propietario
 1. Comprobar en el iPhone el sonido al terminar el descanso y un entrenamiento sin conexión.
 2. Decidir qué se hace con los siete archivos del diagnóstico en `codex/cierre-f`.
-3. Autorizar la auditoría independiente.
-
-## Siguiente paso propuesto
-Auditoría independiente, en solo lectura, de `git diff 6f2b603 6c464b0`. Conviene revisar el filtro de toques, que no oculte pulsaciones voluntarias y la franja de pausa sin conexión.
 
 ---
 
